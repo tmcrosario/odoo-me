@@ -20,3 +20,4 @@
 | TASK-012 | El 1er pase de las compras DEM sale de Compras y Suministros | Ale Gallo | L | Done | IDEA 13. Suite 282/0/0; UI verificada. Junco confirmó que no se ve afectado |
 | TASK-013 | Fojas actuales del expediente | Ale Gallo | L | Done | `current_fojas` calculado, no almacenado. Suite 288/0/0; UI verificada |
 | TASK-014 | El Responsable corrige las fojas de ingreso | Ale Gallo | L | Done | Suite 293/0/0; UI verificada. Cambia la regla de bloqueo + propaga a los pases automáticos; sin historial (IDEA 14) |
+| TASK-015 | Validaciones de fecha de ingreso en hora local | sin asignar | L | Draft | IDEA 7: comparan contra UTC; prioridad baja; en pausa hasta el análisis del dev de `tmc` |

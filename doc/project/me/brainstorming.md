@@ -382,6 +382,9 @@ aplica **de acá en adelante**. El código existente de `me` tiene comentarios q
 > Surgieron en la revisión adversarial del margen de 60 s de `_check_date_not_future`. **No se
 > tocaron** (fuera de alcance); verificados leyendo el código. El proceso Odoo corre en UTC.
 
+> **2026-11-27:** los dos primeros ítems de `me` pasaron a **EPIC-007/TASK-015** (Draft, en pausa: el usuario eligió hacerla con
+> prioridad baja, pero antes la analiza el dev de `tmc`). En horario laboral (7:00-14:00 locales) no se disparan.
+
 ### Pendiente
 
 - [ ] **`intake_date` no futura se chequea contra la fecha UTC** (`document_exp.py:437`,
