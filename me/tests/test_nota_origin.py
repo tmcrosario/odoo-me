@@ -2,6 +2,8 @@ from odoo import exceptions, fields
 from odoo.tests import tagged
 from odoo.tests.common import TransactionCase
 
+from .common import current_classifier
+
 
 @tagged("post_install", "-at_install")
 class TestNotaOrigin(TransactionCase):
@@ -56,6 +58,7 @@ class TestNotaOrigin(TransactionCase):
                 "code": "TEST-JURNT",
                 "dependence_id": self.jur.id,
                 "parent_id": adm.id,
+                "institutional_classifier_ids": [(4, current_classifier(self.env).id)],
             }
         )
 
@@ -159,6 +162,7 @@ class TestNotaOrigin(TransactionCase):
                 "code": "TEST-OJURT",
                 "dependence_id": otra_jur.id,
                 "parent_id": self.env.ref("tmc_data.tmc_dependence_adm").id,
+                "institutional_classifier_ids": [(4, current_classifier(self.env).id)],
             }
         )
         exp = self.env["me.document_exp"].create(

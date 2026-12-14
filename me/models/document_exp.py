@@ -429,7 +429,7 @@ class DocumentExp(models.Model):
         adm = self.env.ref("tmc_data.tmc_dependence_adm", raise_if_not_found=False)
         if adm:
             orders = self.env["tmc.dependence_order"].search(
-                [("parent_id", "=", adm.id)]
+                [("parent_id", "=", adm.id), ("in_current_classifier", "=", True)]
             )
             jurisdictions = orders.mapped("dependence_id")
         else:
@@ -443,7 +443,10 @@ class DocumentExp(models.Model):
         for record in self:
             if record.jurisdiction_dependence:
                 sub_orders = self.env["tmc.dependence_order"].search(
-                    [("parent_id", "=", record.jurisdiction_dependence.id)]
+                    [
+                        ("parent_id", "=", record.jurisdiction_dependence.id),
+                        ("in_current_classifier", "=", True),
+                    ]
                 )
                 record.allowed_sub_dependence_ids = sub_orders.mapped("dependence_id")
             else:
@@ -685,7 +688,12 @@ class DocumentExp(models.Model):
         # _compute_allowed_sub_dependences, computed for that jurisdiction).
         valid_sources = (
             self.env["tmc.dependence_order"]
-            .search([("parent_id", "=", jurisdiction.id)])
+            .search(
+                [
+                    ("parent_id", "=", jurisdiction.id),
+                    ("in_current_classifier", "=", True),
+                ]
+            )
             .mapped("dependence_id")
         )
         if valid_sources:

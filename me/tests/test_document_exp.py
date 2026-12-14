@@ -5,6 +5,8 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import tagged
 from odoo.tests.common import TransactionCase
 
+from .common import current_classifier
+
 
 @tagged("post_install", "-at_install")
 class TestDocumentExp(TransactionCase):
@@ -247,17 +249,33 @@ class TestDocumentExp(TransactionCase):
             self.skipTest("tmc_data.tmc_dependence_adm no disponible en esta DB")
         Dep = self.env["tmc.dependence"]
         Order = self.env["tmc.dependence_order"]
+        current = [(4, current_classifier(self.env).id)]
         jur = Dep.create({"name": "Jur Con Sub Test", "abbreviation": "JURW"})
         Order.create(
-            {"code": "TEST-JURW", "dependence_id": jur.id, "parent_id": adm.id}
+            {
+                "code": "TEST-JURW",
+                "dependence_id": jur.id,
+                "parent_id": adm.id,
+                "institutional_classifier_ids": current,
+            }
         )
         src = Dep.create({"name": "Source Test", "abbreviation": "SRCW"})
         Order.create(
-            {"code": "TEST-SRCW", "dependence_id": src.id, "parent_id": jur.id}
+            {
+                "code": "TEST-SRCW",
+                "dependence_id": src.id,
+                "parent_id": jur.id,
+                "institutional_classifier_ids": current,
+            }
         )
         jur_nosub = Dep.create({"name": "Jur Sin Sub Test", "abbreviation": "JURN"})
         Order.create(
-            {"code": "TEST-JURN", "dependence_id": jur_nosub.id, "parent_id": adm.id}
+            {
+                "code": "TEST-JURN",
+                "dependence_id": jur_nosub.id,
+                "parent_id": adm.id,
+                "institutional_classifier_ids": current,
+            }
         )
         return jur, src, jur_nosub
 
@@ -560,7 +578,7 @@ class TestDocumentExp(TransactionCase):
     def test_tmc_has_thirteen_internal_dependences_in_nomenclator(self):
         """
         Verifica que TMC tiene exactamente 13 dependencias internas en
-        tmc.dependence_order con parent_id = TMC (rango 1.13.80–1.13.99).
+        tmc.dependence_order con parent_id = TMC (rango 1.13.02–1.13.14).
         Requiere que los datos de odoo-tmc-data estén cargados.
         """
         dep_tmc = self.env["tmc.dependence"].search(
@@ -571,8 +589,8 @@ class TestDocumentExp(TransactionCase):
         internal_orders = self.env["tmc.dependence_order"].search(
             [
                 ("parent_id", "=", dep_tmc.id),
-                ("code", ">=", "1.13.80"),
-                ("code", "<=", "1.13.99"),
+                ("code", ">=", "1.13.02"),
+                ("code", "<=", "1.13.14"),
             ]
         )
         self.assertEqual(
@@ -639,8 +657,8 @@ class TestDocumentExp(TransactionCase):
         internal_orders = self.env["tmc.dependence_order"].search(
             [
                 ("parent_id", "=", dep_tmc.id),
-                ("code", ">=", "1.13.80"),
-                ("code", "<=", "1.13.99"),
+                ("code", ">=", "1.13.02"),
+                ("code", "<=", "1.13.14"),
             ]
         )
         found_abbreviations = set(internal_orders.mapped("dependence_id.abbreviation"))
@@ -728,11 +746,13 @@ class TestSourceDependence(TransactionCase):
         )
 
         # Registros en tmc.dependence_order: child_a y child_b bajo dep_jur_test
+        classifier = current_classifier(self.env)
         self.env["tmc.dependence_order"].create(
             {
                 "code": "9.99.01",
                 "parent_id": self.dep_jur_test.id,
                 "dependence_id": self.dep_child_a.id,
+                "institutional_classifier_ids": [(4, classifier.id)],
             }
         )
         self.env["tmc.dependence_order"].create(
@@ -740,6 +760,7 @@ class TestSourceDependence(TransactionCase):
                 "code": "9.99.02",
                 "parent_id": self.dep_jur_test.id,
                 "dependence_id": self.dep_child_b.id,
+                "institutional_classifier_ids": [(4, classifier.id)],
             }
         )
 
@@ -1143,6 +1164,7 @@ class TestRequiredFields017(TransactionCase):
                 "code": "9.98.01",
                 "parent_id": self.dep_jur_with_children.id,
                 "dependence_id": self.dep_sub.id,
+                "institutional_classifier_ids": [(4, current_classifier(self.env).id)],
             }
         )
 
@@ -2481,7 +2503,7 @@ class TestArchivoDependence025(TransactionCase):
     Verifica:
     - La dependencia ARCH existe en el nomenclador con nombre "Archivo".
     - ARCH tiene is_internal=True.
-    - ARCH aparece en tmc.dependence_order con código 1.13.91 y parent=TMC.
+    - ARCH aparece en tmc.dependence_order con código 1.13.13 y parent=TMC.
     - ARCH es seleccionable como destino de un movimiento estándar.
     - Movimiento a ARCH sin salida previa no genera has_reentry=True.
     - Salida a externo seguida de movimiento a ARCH sí genera has_reentry=True.
@@ -2572,7 +2594,7 @@ class TestArchivoDependence025(TransactionCase):
         self.assertTrue(self.dep_arch.is_internal)
 
     def test_archivo_is_child_of_tmc_in_nomenclator(self):
-        """ARCH aparece en tmc.dependence_order con código 1.13.91 y parent=TMC."""
+        """ARCH aparece en tmc.dependence_order con código 1.13.13 y parent=TMC."""
         self.assertTrue(self.dep_arch, "La dependencia ARCH debe existir")
         dep_tmc = self.env["tmc.dependence"].search(
             [("abbreviation", "=", "TMC")], limit=1
@@ -2584,7 +2606,7 @@ class TestArchivoDependence025(TransactionCase):
             limit=1,
         )
         self.assertTrue(order, "ARCH debe tener entrada en tmc.dependence_order")
-        self.assertEqual(order.code, "1.13.91")
+        self.assertEqual(order.code, "1.13.13")
         self.assertEqual(order.parent_id, dep_tmc)
 
     def test_archivo_selectable_as_movement_destination(self):
@@ -2620,7 +2642,7 @@ class TestLegajoDependence026(TransactionCase):
     Verifica:
     - La dependencia LEG existe con nombre 'Adjunto a Legajo'.
     - LEG tiene is_internal=True.
-    - LEG aparece en tmc.dependence_order con código 1.13.92 y parent=TMC.
+    - LEG aparece en tmc.dependence_order con código 1.13.14 y parent=TMC.
     - Crear un movimiento con destino LEG sin legajo_number lanza ValidationError.
     - Crear un movimiento con destino LEG con legajo_number funciona correctamente.
     - Crear un movimiento con destino distinto de LEG no requiere legajo_number.
@@ -2721,7 +2743,7 @@ class TestLegajoDependence026(TransactionCase):
         self.assertTrue(self.dep_leg.is_internal)
 
     def test_leg_is_child_of_tmc_in_nomenclator(self):
-        """LEG aparece en tmc.dependence_order con código 1.13.92 y parent=TMC."""
+        """LEG aparece en tmc.dependence_order con código 1.13.14 y parent=TMC."""
         self.assertTrue(self.dep_leg, "La dependencia LEG debe existir")
         dep_tmc = self.env["tmc.dependence"].search(
             [("abbreviation", "=", "TMC")], limit=1
@@ -2733,7 +2755,7 @@ class TestLegajoDependence026(TransactionCase):
             limit=1,
         )
         self.assertTrue(order, "LEG debe tener entrada en tmc.dependence_order")
-        self.assertEqual(order.code, "1.13.92")
+        self.assertEqual(order.code, "1.13.14")
         self.assertEqual(order.parent_id, dep_tmc)
 
     def test_movement_to_leg_without_legajo_number_raises(self):
