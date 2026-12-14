@@ -17,16 +17,14 @@ Usar español rioplatense en:
 
 - `README.md`
 - `AGENTS.md`
-- `CLAUDE.md`
-- `.claude/commands/*.md`
 - `doc/framework/*.md` (metodología: workflow, delivery_modes, agents_and_artifacts,
   testing_policy, git_policy, documentation_policy, etc.)
 - `doc/epics/templates/*.md`
 - `doc/tasks/templates/*.md`
 - `doc/project/**/*.md`
 
-Estos archivos sirven para operar el framework, coordinar, registrar decisiones y
-cerrar documentación.
+Estos archivos sirven para operar el framework, coordinar, registrar decisiones y cerrar
+documentación.
 
 ## Inglés técnico
 
@@ -45,8 +43,9 @@ Default para odoo-me:
 
 - task cards y epic cards: español rioplatense;
 - execution reports: español rioplatense;
-- user-visible Odoo strings: inglés + i18n `es_AR` (política por módulo). El formato del `.po`
-  (`#. module:` y `#. odoo-python`) está en `doc/framework/odoo_development_rules.md` → *Translations (i18n)*.
+- user-visible Odoo strings: inglés + i18n `es_AR` (política por módulo). El formato del
+  `.po` (`#. module:` y `#. odoo-python`) está en
+  `doc/framework/odoo_development_rules.md` → _Translations (i18n)_.
 
 ## Por qué no todo en español
 
@@ -60,6 +59,6 @@ El inglés técnico suele ser más corto y preciso para instrucciones sobre cód
 - `ACL`
 - `migrations`
 
-Traducir todo puede aumentar tokens y ambigüedad sin mejorar la implementación.
-Los términos técnicos Odoo/Python pueden quedar en inglés aunque el texto esté en
-español (`recordset`, `domain`, `cron`, `model`, `environment`, etc.).
+Traducir todo puede aumentar tokens y ambigüedad sin mejorar la implementación. Los
+términos técnicos Odoo/Python pueden quedar en inglés aunque el texto esté en español
+(`recordset`, `domain`, `cron`, `model`, `environment`, etc.).
