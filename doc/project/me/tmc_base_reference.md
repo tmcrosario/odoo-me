@@ -122,10 +122,10 @@ Topics may be organized using parent-child relationships.
 
 Model:
 
-`tmc.institutional_classifier`
+`tmc.classifier`
 
-Represents the official nomenclator used to organize institutional dependencies by
-period.
+Represents the official budget classifier (institutional, source, function and object)
+by period. Dependence orders link to institutional classifiers only.
 
 ---
 
@@ -209,12 +209,12 @@ propósito.
 
 Modelo del base (`_order = "code"`) que ordena las dependencias en árbol: cada registro
 tiene `code`, la `dependence_id` que representa, su padre (`parent_id`, otra
-`tmc.dependence`) y los nomencladores (`institutional_classifier_ids`) en los que
+`tmc.dependence`) y los clasificadores institucionales (`classifier_ids`) en los que
 figura. **De él depende todo el filtrado de origen de `me`:**
 
 - **Jurisdicciones** ofrecidas (`allowed_jurisdiction_ids`): las dependencias hijas de
-  `adm` (`tmc_dependence_adm`), de **todos** los nomencladores cargados (multi-año, a
-  propósito).
+  `adm` (`tmc_dependence_adm`), del clasificador institucional vigente
+  (`in_current_classifier`).
 - **Reparticiones** ofrecidas (`allowed_sub_dependence_ids`): las dependencias cuyo
   `parent_id` es la jurisdicción elegida.
 - `action_set_origin_from_junco` valida jurisdicción y repartición contra este mismo

@@ -770,9 +770,9 @@ msgstr "Importante"
 #. odoo-python
 #: code:addons/me/models/document_exp.py:0
 msgid ""
-"Invalid jurisdiction: it is not a valid DEM jurisdiction in the nomenclador."
+"Invalid jurisdiction: it is not a valid DEM jurisdiction in the classifier."
 msgstr ""
-"Jurisdicción inválida: no es una jurisdicción DEM válida del nomenclador."
+"Jurisdicción inválida: no es una jurisdicción DEM válida del clasificador."
 
 #. module: me
 #. odoo-python

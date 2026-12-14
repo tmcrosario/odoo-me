@@ -29,7 +29,7 @@ class TestMeSecurity(TransactionCase):
             [("abbreviation", "=", "EXP")], limit=1
         )
         self.assertTrue(
-            self.dem and self.exp_type, "master data del nomenclador requerida"
+            self.dem and self.exp_type, "master data del clasificador requerida"
         )
         # expediente base creado como admin → su tmc.document padre es el target GD
         self.exp = self.env["me.document_exp"].create(

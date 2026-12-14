@@ -17,7 +17,7 @@ class DocumentExp(models.Model):
         string="Document",
     )
 
-    # Field for filtering jurisdiction (first-level nodes 1.XX.00 in the nomenclator)
+    # Field for filtering jurisdiction (first-level nodes 1.XX.00 in the classifier)
     allowed_jurisdiction_ids = fields.Many2many(
         "tmc.dependence",
         compute="_compute_allowed_jurisdictions",
@@ -651,7 +651,7 @@ class DocumentExp(models.Model):
 
         JUNCO calls this instead of writing directly because write() rejects any
         non-manager write that is not a movement. Scope (DEM only) and values (against
-        the nomenclador in tmc.dependence_order) are validated here, BEFORE elevating,
+        the classifier in tmc.dependence_order) are validated here, BEFORE elevating,
         so the security boundary stays in ME. Only jurisdiction_dependence and
         source_dependence_id are written. Idempotent: re-calling with the same values
         is a safe no-op write (used from JUNCO's inverse, which may run on every save).
@@ -681,7 +681,7 @@ class DocumentExp(models.Model):
             raise exceptions.UserError(
                 self.env._(
                     "Invalid jurisdiction: it is not a valid DEM jurisdiction in the "
-                    "nomenclador."
+                    "classifier."
                 )
             )
         # Sub-dependences valid for the jurisdiction being set (mirror of

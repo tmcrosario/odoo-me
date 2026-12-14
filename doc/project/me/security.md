@@ -114,11 +114,11 @@ Si el usuario **no** es `me.group_manager` y **no** hay contexto
   manager.").
 - **Canal EPIC-004 (`me_origin_from_junco`):** excepción restringida a exactamente
   `jurisdiction_dependence` / `source_dependence_id`, para que JUNCO complete el origen
-  de un DEM vía `action_set_origin_from_junco()` (valida DEM-only + nomenclador, eleva
-  con `sudo()`). También **rechaza con `UserError` los expedientes con tema Nota**
-  (defensa en profundidad: lo que impide llegar desde JUNCO es solo un domain de vista).
-  No referencia grupos de `junco` (evita dependencia inversa); seguridad = validación
-  interna + superficie mínima.
+  de un DEM vía `action_set_origin_from_junco()` (valida DEM-only + clasificador
+  vigente, eleva con `sudo()`). También **rechaza con `UserError` los expedientes con
+  tema Nota** (defensa en profundidad: lo que impide llegar desde JUNCO es solo un
+  domain de vista). No referencia grupos de `junco` (evita dependencia inversa);
+  seguridad = validación interna + superficie mínima.
 
 ### `me.document_exp.create()` (`me/models/document_exp.py`)
 

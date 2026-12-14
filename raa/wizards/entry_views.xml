@@ -14,7 +14,7 @@
                         <field name="period" />
                         <field
                             name="dependence_id"
-                            context="{'search_default_filter_actual_nomenclator': True}"
+                            context="{'search_default_filter_current_classifier': True}"
                             default_focus="1"
                             options="{'no_create': True}"
                         />

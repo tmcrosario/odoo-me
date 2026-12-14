@@ -240,10 +240,10 @@ class TestDocumentExp(TransactionCase):
         vals.pop("source_dependence_id", None)
         return self.env["me.document_exp"].create(vals)
 
-    def _wire_nomenclator(self):
+    def _wire_classifier(self):
         """Crear jurisdicciones DEM válidas bajo tmc_dependence_adm para que el método
         action_set_origin_from_junco pueda validarlas. Devuelve (jur_con_sub, source,
-        jur_sin_sub). Saltea el test si el nomenclador de tmc_data no está disponible."""
+        jur_sin_sub). Saltea el test si el clasificador de tmc_data no está disponible."""
         adm = self.env.ref("tmc_data.tmc_dependence_adm", raise_if_not_found=False)
         if not adm:
             self.skipTest("tmc_data.tmc_dependence_adm no disponible en esta DB")
@@ -256,7 +256,7 @@ class TestDocumentExp(TransactionCase):
                 "code": "TEST-JURW",
                 "dependence_id": jur.id,
                 "parent_id": adm.id,
-                "institutional_classifier_ids": current,
+                "classifier_ids": current,
             }
         )
         src = Dep.create({"name": "Source Test", "abbreviation": "SRCW"})
@@ -265,7 +265,7 @@ class TestDocumentExp(TransactionCase):
                 "code": "TEST-SRCW",
                 "dependence_id": src.id,
                 "parent_id": jur.id,
-                "institutional_classifier_ids": current,
+                "classifier_ids": current,
             }
         )
         jur_nosub = Dep.create({"name": "Jur Sin Sub Test", "abbreviation": "JURN"})
@@ -274,7 +274,7 @@ class TestDocumentExp(TransactionCase):
                 "code": "TEST-JURN",
                 "dependence_id": jur_nosub.id,
                 "parent_id": adm.id,
-                "institutional_classifier_ids": current,
+                "classifier_ids": current,
             }
         )
         return jur, src, jur_nosub
@@ -292,7 +292,7 @@ class TestDocumentExp(TransactionCase):
 
     def test_set_origin_from_junco_sets_fields(self):
         """Happy path: el método escribe jurisdiction + source en un DEM vacío."""
-        jur, src, _ = self._wire_nomenclator()
+        jur, src, _ = self._wire_classifier()
         exp = self._create_dem_without_origin(99995)
         exp.action_set_origin_from_junco(jur.id, src.id)
         self.assertEqual(exp.jurisdiction_dependence, jur)
@@ -300,7 +300,7 @@ class TestDocumentExp(TransactionCase):
 
     def test_set_origin_from_junco_source_optional(self):
         """source_id=False es válido para una jurisdicción sin sub-dependencias."""
-        _, _, jur_nosub = self._wire_nomenclator()
+        _, _, jur_nosub = self._wire_classifier()
         exp = self._create_dem_without_origin(99996)
         exp.action_set_origin_from_junco(jur_nosub.id)
         self.assertEqual(exp.jurisdiction_dependence, jur_nosub)
@@ -320,8 +320,8 @@ class TestDocumentExp(TransactionCase):
             exp.action_set_origin_from_junco(self.dep_jur.id)
 
     def test_set_origin_from_junco_invalid_jurisdiction_raises(self):
-        """Jurisdicción fuera del nomenclador (no hija de adm) → UserError."""
-        self._wire_nomenclator()
+        """Jurisdicción fuera del clasificador (no hija de adm) → UserError."""
+        self._wire_classifier()
         exp = self._create_dem_without_origin(99998)
         bogus = self.env["tmc.dependence"].create(
             {"name": "Bogus Jur", "abbreviation": "BOGUS"}
@@ -331,7 +331,7 @@ class TestDocumentExp(TransactionCase):
 
     def test_set_origin_from_junco_invalid_source_raises(self):
         """source que no es hijo de la jurisdicción → UserError."""
-        jur, _, _ = self._wire_nomenclator()
+        jur, _, _ = self._wire_classifier()
         exp = self._create_dem_without_origin(99999)
         bogus_src = self.env["tmc.dependence"].create(
             {"name": "Bogus Src", "abbreviation": "BSRC"}
@@ -341,7 +341,7 @@ class TestDocumentExp(TransactionCase):
 
     def test_set_origin_from_junco_idempotent(self):
         """Llamar 2 veces con los mismos valores no falla (se llama en el inverse)."""
-        jur, src, _ = self._wire_nomenclator()
+        jur, src, _ = self._wire_classifier()
         exp = self._create_dem_without_origin(99980)
         exp.action_set_origin_from_junco(jur.id, src.id)
         exp.action_set_origin_from_junco(jur.id, src.id)
@@ -351,7 +351,7 @@ class TestDocumentExp(TransactionCase):
     def test_set_origin_from_junco_callable_by_non_manager(self):
         """Un no-manager (me.group_user) NO puede escribir la jurisdicción con un write
         crudo (guard), pero SÍ a través del método controlado (canal JUNCO, D-4)."""
-        jur, src, _ = self._wire_nomenclator()
+        jur, src, _ = self._wire_classifier()
         exp = self._create_dem_without_origin(99981)
         user = self.env["res.users"].create(
             {
@@ -575,7 +575,7 @@ class TestDocumentExp(TransactionCase):
         )
         self.assertEqual(record.computed_name, "Unnamed Document")
 
-    def test_tmc_has_thirteen_internal_dependences_in_nomenclator(self):
+    def test_tmc_has_thirteen_internal_dependences_in_classifier(self):
         """
         Verifica que TMC tiene exactamente 13 dependencias internas en
         tmc.dependence_order con parent_id = TMC (rango 1.13.02–1.13.14).
@@ -752,7 +752,7 @@ class TestSourceDependence(TransactionCase):
                 "code": "9.99.01",
                 "parent_id": self.dep_jur_test.id,
                 "dependence_id": self.dep_child_a.id,
-                "institutional_classifier_ids": [(4, classifier.id)],
+                "classifier_ids": [(4, classifier.id)],
             }
         )
         self.env["tmc.dependence_order"].create(
@@ -760,7 +760,7 @@ class TestSourceDependence(TransactionCase):
                 "code": "9.99.02",
                 "parent_id": self.dep_jur_test.id,
                 "dependence_id": self.dep_child_b.id,
-                "institutional_classifier_ids": [(4, classifier.id)],
+                "classifier_ids": [(4, classifier.id)],
             }
         )
 
@@ -786,6 +786,20 @@ class TestSourceDependence(TransactionCase):
         expediente = self.env["me.document_exp"].create(self.base_vals)
         self.assertIn(self.dep_child_a, expediente.allowed_sub_dependence_ids)
         self.assertIn(self.dep_child_b, expediente.allowed_sub_dependence_ids)
+        self.assertNotIn(self.dep_unrelated, expediente.allowed_sub_dependence_ids)
+
+    def test_allowed_sub_dependence_ids_excludes_non_current_classifier(self):
+        """Una orden fuera del clasificador vigente no se ofrece como repartición."""
+        order = self.env["tmc.dependence_order"].create(
+            {
+                "code": "9.99.03",
+                "parent_id": self.dep_jur_test.id,
+                "dependence_id": self.dep_unrelated.id,
+            }
+        )
+        self.assertFalse(order.in_current_classifier)
+        expediente = self.env["me.document_exp"].create(self.base_vals)
+        self.assertIn(self.dep_child_a, expediente.allowed_sub_dependence_ids)
         self.assertNotIn(self.dep_unrelated, expediente.allowed_sub_dependence_ids)
 
     def test_allowed_sub_dependence_ids_empty_without_jurisdiction(self):
@@ -1138,7 +1152,7 @@ class TestRequiredFields017(TransactionCase):
                 }
             )
 
-        # Jurisdicción sin hijos en el nomenclador
+        # Jurisdicción sin hijos en el clasificador
         self.dep_jur_no_children = self.env["tmc.dependence"].create(
             {
                 "name": "Jurisdiccion Sin Hijos 017",
@@ -1146,7 +1160,7 @@ class TestRequiredFields017(TransactionCase):
             }
         )
 
-        # Jurisdicción con hijos en el nomenclador
+        # Jurisdicción con hijos en el clasificador
         self.dep_jur_with_children = self.env["tmc.dependence"].create(
             {
                 "name": "Jurisdiccion Con Hijos 017",
@@ -1164,7 +1178,7 @@ class TestRequiredFields017(TransactionCase):
                 "code": "9.98.01",
                 "parent_id": self.dep_jur_with_children.id,
                 "dependence_id": self.dep_sub.id,
-                "institutional_classifier_ids": [(4, current_classifier(self.env).id)],
+                "classifier_ids": [(4, current_classifier(self.env).id)],
             }
         )
 
@@ -1880,7 +1894,7 @@ class TestJurisdictionConditional012(TransactionCase):
     """Tests para #012 — Comportamiento condicional de jurisdicción y repartición.
 
     Cubre:
-    - allowed_jurisdiction_ids: retorna las ~21 jurisdicciones madre del nomenclador
+    - allowed_jurisdiction_ids: retorna las ~21 jurisdicciones madre del clasificador
     - Regla 1 TMC: auto-asignación de jurisdiction_dependence = TMC
     - Regla 2 CM: auto-asignación interna CM, movimiento CM→TMC generado
     - Regla 3 (EPIC-004): DEM sin jurisdiction_dependence ahora se crea (la completa JUNCO)
@@ -1969,7 +1983,7 @@ class TestJurisdictionConditional012(TransactionCase):
         return vals
 
     def test_allowed_jurisdiction_ids_includes_major_bodies(self):
-        """allowed_jurisdiction_ids retorna las ~21 jurisdicciones madre del nomenclador.
+        """allowed_jurisdiction_ids retorna las ~21 jurisdicciones madre del clasificador.
         Requiere tmc_data: incluye secretarías además de DEM/TMC/CM."""
         record = self.env["me.document_exp"].new({})
         jur_ids = record.allowed_jurisdiction_ids
@@ -2104,7 +2118,7 @@ class TestHasReentry021(TransactionCase):
             }
         )
 
-        # Jurisdicción aislada: no tiene hijos en el nomenclador,
+        # Jurisdicción aislada: no tiene hijos en el clasificador,
         # evita disparar _check_source_dependence_required.
         self.dep_jur = self.env["tmc.dependence"].create(
             {
@@ -2305,7 +2319,7 @@ class TestSearchFilters022023024(TransactionCase):
             }
         )
 
-        # Jurisdicción aislada: sin hijos en nomenclador, evita constraint source_dependence.
+        # Jurisdicción aislada: sin hijos en clasificador, evita constraint source_dependence.
         self.dep_jur = self.env["tmc.dependence"].create(
             {
                 "name": "Jurisdiccion 022 Test",
@@ -2501,7 +2515,7 @@ class TestArchivoDependence025(TransactionCase):
     """Tests para #025 — Archivo del TMC como destino de movimiento.
 
     Verifica:
-    - La dependencia ARCH existe en el nomenclador con nombre "Archivo".
+    - La dependencia ARCH existe en el clasificador con nombre "Archivo".
     - ARCH tiene is_internal=True.
     - ARCH aparece en tmc.dependence_order con código 1.13.13 y parent=TMC.
     - ARCH es seleccionable como destino de un movimiento estándar.
@@ -2546,7 +2560,7 @@ class TestArchivoDependence025(TransactionCase):
             }
         )
 
-        # Jurisdicción aislada: sin hijos en nomenclador, evita constraint source_dependence.
+        # Jurisdicción aislada: sin hijos en clasificador, evita constraint source_dependence.
         self.dep_jur = self.env["tmc.dependence"].create(
             {
                 "name": "Jurisdiccion 025 Test",
@@ -2584,7 +2598,7 @@ class TestArchivoDependence025(TransactionCase):
     def test_archivo_dependence_exists(self):
         """La dependencia ARCH existe con nombre 'Archivo'."""
         self.assertTrue(
-            self.dep_arch, "La dependencia ARCH debe existir en el nomenclador"
+            self.dep_arch, "La dependencia ARCH debe existir en el clasificador"
         )
         self.assertEqual(self.dep_arch.name, "Archivo")
 
@@ -2593,7 +2607,7 @@ class TestArchivoDependence025(TransactionCase):
         self.assertTrue(self.dep_arch, "La dependencia ARCH debe existir")
         self.assertTrue(self.dep_arch.is_internal)
 
-    def test_archivo_is_child_of_tmc_in_nomenclator(self):
+    def test_archivo_is_child_of_tmc_in_classifier(self):
         """ARCH aparece en tmc.dependence_order con código 1.13.13 y parent=TMC."""
         self.assertTrue(self.dep_arch, "La dependencia ARCH debe existir")
         dep_tmc = self.env["tmc.dependence"].search(
@@ -2733,7 +2747,7 @@ class TestLegajoDependence026(TransactionCase):
     def test_leg_dependence_exists(self):
         """La dependencia LEG existe con nombre 'Adjunto a Legajo'."""
         self.assertTrue(
-            self.dep_leg, "La dependencia LEG debe existir en el nomenclador"
+            self.dep_leg, "La dependencia LEG debe existir en el clasificador"
         )
         self.assertEqual(self.dep_leg.name, "Adjunto a Legajo")
 
@@ -2742,7 +2756,7 @@ class TestLegajoDependence026(TransactionCase):
         self.assertTrue(self.dep_leg, "La dependencia LEG debe existir")
         self.assertTrue(self.dep_leg.is_internal)
 
-    def test_leg_is_child_of_tmc_in_nomenclator(self):
+    def test_leg_is_child_of_tmc_in_classifier(self):
         """LEG aparece en tmc.dependence_order con código 1.13.14 y parent=TMC."""
         self.assertTrue(self.dep_leg, "La dependencia LEG debe existir")
         dep_tmc = self.env["tmc.dependence"].search(
@@ -4199,7 +4213,7 @@ class TestPurchaseFirstMovement(TransactionCase):
             "tmc_data.tmc_dependence_comp", raise_if_not_found=False
         )
         if not (self.dem and self.cm and self.tmc and self.mesa and self.comp):
-            self.skipTest("Faltan dependencias del nomenclador en esta DB")
+            self.skipTest("Faltan dependencias del clasificador en esta DB")
         self.doc_type = self.env["tmc.document_type"].search(
             [("abbreviation", "=", "EXP")], limit=1
         )
@@ -4300,7 +4314,7 @@ class TestCurrentFojas(TransactionCase):
         self.dem = Dep.search([("abbreviation", "=", "DEM")], limit=1)
         self.mesa = Dep.search([("abbreviation", "=", "ME")], limit=1)
         if not (self.dem and self.mesa):
-            self.skipTest("Faltan dependencias del nomenclador en esta DB")
+            self.skipTest("Faltan dependencias del clasificador en esta DB")
         self.office = Dep.create(
             {"name": "Oficina Fojas Test", "abbreviation": "OFT", "is_internal": True}
         )

@@ -562,7 +562,7 @@ proceso; ME los usa además para decidir qué se exige al cargar (Workflow 1, pa
    Es **obligatorio al alta**, pero solo en la vista y solo para expedientes nuevos.
 2. El **subtema** aparece solo si el tema tiene subtemas para ofrecer: en **Licitación**
    se acota a los 2 subtipos reales (Privada y Pública); en Nota se ofrecen sus 4 hijos
-   directos; Contratación Directa (4 hijos en el nomenclador) y Concurso de Precios no
+   directos; Contratación Directa (4 hijos en el clasificador) y Concurso de Precios no
    ofrecen subtema, así que no aparece (EPIC-007/TASK-005). Es **obligatorio para
    Licitación** en expedientes nuevos.
 3. Al elegir el tema, `is_licitacion` e `is_nota` se recalculan **en vivo** (dependen de

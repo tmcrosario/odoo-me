@@ -13,7 +13,7 @@ implementado en este repo**). ME **extiende, no reemplaza** ese modelo. Ver
 [`tmc_base_reference.md`](tmc_base_reference.md).
 
 `depends`: `["tmc", "tmc_data"]`. `tmc_data` es necesario porque
-`me/data/dependence_data.xml` referencia registros del nomenclador definidos en ese
+`me/data/dependence_data.xml` referencia registros del clasificador definidos en ese
 módulo (ej. `tmc_data.tmc_dependence_tmc`); sin declararlo, una instalación fresca de
 `me` falla por orden de carga (Odoo no respeta el orden del `-i`, usa los `depends`).
 
@@ -54,11 +54,12 @@ Modelos extendidos por `me` vía `_inherit` (no son `_name` propios): `tmc.depen
   ingresar; TMC/CM se autoasignan en `create()`). Para DEM de compras,
   `jurisdiction_dependence` y `source_dependence_id` los completa **JUNCO** vía el
   método público `action_set_origin_from_junco(jurisdiction_id, source_id=False)`
-  (valida DEM-only + nomenclador `tmc.dependence_order`, `sudo()` acotado, idempotente).
-  **Excepción: DEM con tema Nota** (TASK-002): una Nota no va a JUNCO, así que ME carga
-  jurisdicción (obligatoria) y repartición al ingreso, y `action_set_origin_from_junco`
-  **rechaza** las Notas con `UserError`. Ver [`security.md`](security.md) (canal de
-  escritura) y [`business_rules.md`](business_rules.md).
+  (valida DEM-only + clasificador vigente `tmc.dependence_order`, `sudo()` acotado,
+  idempotente). **Excepción: DEM con tema Nota** (TASK-002): una Nota no va a JUNCO, así
+  que ME carga jurisdicción (obligatoria) y repartición al ingreso, y
+  `action_set_origin_from_junco` **rechaza** las Notas con `UserError`. Ver
+  [`security.md`](security.md) (canal de escritura) y
+  [`business_rules.md`](business_rules.md).
 - **Temas raíz del expediente (junco:EPIC-011)**: `_EXP_ROOT_TOPIC_XMLIDS` fija **por
   código** los 4 temas raíz admitidos para EXP, resueltos **por XML ID** contra
   `tmc_data` (licitación, nota, contratación directa, concurso de precios). El computed
@@ -126,7 +127,7 @@ Extraído del registro de Odoo (`me_test`, 2026-10-02): solo los campos **defini
 | `dependence_abbreviation`        | Char                       | no                            | no   | Abreviatura del origen, para condiciones `invisible`/`readonly`/`required` de la vista                                                                            |
 | `allowed_exp_topic_ids`          | M2m `tmc.document_topic`   | no                            | no   | Los 4 temas raíz admitidos (domain de `main_topic_id`)                                                                                                            |
 | `allowed_secondary_topic_ids`    | M2m `tmc.document_topic`   | no                            | no   | Subtemas ofrecidos: Licitación → Privada/Pública; el resto → los hijos del tema                                                                                   |
-| `allowed_jurisdiction_ids`       | M2m `tmc.dependence`       | no                            | no   | Jurisdicciones ofrecidas (todos los nomencladores cargados)                                                                                                       |
+| `allowed_jurisdiction_ids`       | M2m `tmc.dependence`       | no                            | no   | Jurisdicciones ofrecidas (clasificador vigente)                                                                                                                   |
 | `allowed_sub_dependence_ids`     | M2m `tmc.dependence`       | no                            | no   | Reparticiones hijas de la jurisdicción (`tmc.dependence_order`)                                                                                                   |
 
 ### `me.document_movement`

@@ -47,7 +47,7 @@ class TestNotaOrigin(TransactionCase):
             [("abbreviation", "=", "ME")], limit=1
         ) or Dep.create({"name": "Mesa de Entradas", "abbreviation": "ME"})
 
-        # Jurisdicción válida del nomenclador (colgada de adm) para que
+        # Jurisdicción válida del clasificador (colgada de adm) para que
         # action_set_origin_from_junco pueda validarla.
         adm = self.env.ref("tmc_data.tmc_dependence_adm", raise_if_not_found=False)
         if not adm:
@@ -58,7 +58,7 @@ class TestNotaOrigin(TransactionCase):
                 "code": "TEST-JURNT",
                 "dependence_id": self.jur.id,
                 "parent_id": adm.id,
-                "institutional_classifier_ids": [(4, current_classifier(self.env).id)],
+                "classifier_ids": [(4, current_classifier(self.env).id)],
             }
         )
 
@@ -162,7 +162,7 @@ class TestNotaOrigin(TransactionCase):
                 "code": "TEST-OJURT",
                 "dependence_id": otra_jur.id,
                 "parent_id": self.env.ref("tmc_data.tmc_dependence_adm").id,
-                "institutional_classifier_ids": [(4, current_classifier(self.env).id)],
+                "classifier_ids": [(4, current_classifier(self.env).id)],
             }
         )
         exp = self.env["me.document_exp"].create(

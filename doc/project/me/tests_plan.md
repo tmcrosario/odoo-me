@@ -183,9 +183,10 @@ path completo**. Copiar el path del `command:` de `develop.yml`. Para una clase 
 3. ~~**MEDIA — Regla de poseedor cubierta solo en el camino del formulario**~~
    **Cerrado** (EPIC-007/TASK-006): el `create()` directo de un no-poseedor se rechaza y
    está cubierto en `TestMovementPoseedor027`.
-4. **BAJA — Jurisdicción multi-año**: el comportamiento intencional de no filtrar por
-   año no tiene test directo. _Recomendación:_ test que confirme que el dominio incluye
-   jurisdicciones de más de un nomenclador cargado.
+4. **BAJA — Jurisdicciones del clasificador vigente**: `allowed_sub_dependence_ids`
+   excluye las órdenes fuera del clasificador vigente
+   (`test_allowed_sub_dependence_ids_excludes_non_current_classifier`). _Recomendación:_
+   test equivalente para `allowed_jurisdiction_ids`.
 5. **BAJA — Continuidad / append-only de movimientos**: no implementado y sin test
    (coincide con "Limitaciones conocidas"). Si se implementa el enforcement, agregar
    tests.

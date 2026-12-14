@@ -251,7 +251,7 @@ class TestFojasMovimiento(TransactionCase):
                 }
             )
 
-        # Jurisdicción sin hijos en el nomenclador para no disparar
+        # Jurisdicción sin hijos en el clasificador para no disparar
         # _check_source_dependence_required (#017)
         self.dep_jur = self.env["tmc.dependence"].create(
             {

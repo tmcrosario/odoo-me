@@ -89,7 +89,7 @@ una dependencia jurisdiccional externa, pasa por el TMC, y llega a la Mesa de En
 Este flujo inicial es fijo y automático.
 
 **Observed in code:** El módulo depende de `tmc` y `tmc_data` (`me/__manifest__.py`:
-`"depends": ["tmc", "tmc_data"]`); `tmc_data` aporta el nomenclador y los temas que ME
+`"depends": ["tmc", "tmc_data"]`); `tmc_data` aporta el clasificador y los temas que ME
 referencia por xmlid (`tmc_data.tmc_document_topic_*`). `raa` no se declara: depende de
 `me` (ver §9.7).
 
