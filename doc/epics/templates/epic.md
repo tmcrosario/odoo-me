@@ -1,9 +1,6 @@
 # EPIC-001 — Título
 
-Estado: Draft  
-Riesgo global: bajo/medio/alto  
-Módulo: `me` / `raa`  
-Owner: sin asignar
+Estado: Draft Riesgo global: bajo/medio/alto Módulo: `me` / `raa` Owner: sin asignar
 
 ## Objetivo
 
@@ -25,7 +22,9 @@ No incluye:
 
 ## Módulos afectados
 
-> Cuando el proyecto consumidor tiene más de un addon (Q-C1/C2 del análisis), declarar acá módulo principal y secundarios. En proyectos single-addon, marcar `N/A`. Las tasks de la épica heredan `Módulo:` por defecto y pueden hacer override puntual.
+> Cuando el proyecto consumidor tiene más de un addon (Q-C1/C2 del análisis), declarar
+> acá módulo principal y secundarios. En proyectos single-addon, marcar `N/A`. Las tasks
+> de la épica heredan `Módulo:` por defecto y pueden hacer override puntual.
 
 - Módulo principal:
 - Módulos secundarios afectados: N/A / `<modulo_a>`, `<modulo_b>`, ...
@@ -38,7 +37,7 @@ No incluye:
 ## Tasks
 
 | Task | Título | Responsable | Modo | Módulo | Estado |
-| --- | --- | --- | --- | --- | --- |
+| ---- | ------ | ----------- | ---- | ------ | ------ |
 
 ## Preguntas abiertas
 

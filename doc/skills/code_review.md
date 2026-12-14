@@ -1,7 +1,7 @@
 # Skill: code review
 
-Usar esta skill para la revisión crítica de cambios de código Odoo, en la sesión
-VS Code + Claude. Source of truth: `doc/skills/`.
+Usar esta skill para la revisión crítica de cambios de código Odoo, en la sesión VS
+Code + Claude. Source of truth: `doc/skills/`.
 
 ## Enfoque
 
@@ -26,33 +26,35 @@ VS Code + Claude. Source of truth: `doc/skills/`.
 
 ### 3. Reglas de negocio
 
-- Comparar implementación contra la task/spec y
-  `doc/project/<modulo>/business_rules.md` cuando aplique.
+- Comparar implementación contra la task/spec y `doc/project/<modulo>/business_rules.md`
+  cuando aplique.
 - Marcar reglas nuevas no documentadas, validaciones faltantes o transiciones
   inconsistentes.
 
 ### 4. Compatibilidad Odoo
 
 - Chequear uso de Python / Odoo API.
-- Chequear sintaxis XML / vistas para la versión Odoo target. En Odoo 19: `<list>` (no `<tree>`) y
-  nada de `attrs`/`states`/`statusbar_colors` (`doc/framework/odoo_development_rules.md` →
-  *XML And Views For Odoo 19+*).
-- Strings de UI en inglés con la traducción `es_AR` en el `.po`: toda entrada con `#. module:` y las
-  de código Python además con `#. odoo-python`; si no, `es_AR` no carga o el mensaje sale en inglés
-  (mismo doc → *Translations (i18n)*).
-- Comentarios solo del porqué no obvio, sin etiquetas ni meta-notas (mismo doc → *General Principles*).
+- Chequear sintaxis XML / vistas para la versión Odoo target. En Odoo 19: `<list>` (no
+  `<tree>`) y nada de `attrs`/`states`/`statusbar_colors`
+  (`doc/framework/odoo_development_rules.md` → _XML And Views For Odoo 19+_).
+- Strings de UI en inglés con la traducción `es_AR` en el `.po`: toda entrada con
+  `#. module:` y las de código Python además con `#. odoo-python`; si no, `es_AR` no
+  carga o el mensaje sale en inglés (mismo doc → _Translations (i18n)_).
+- Comentarios solo del porqué no obvio, sin etiquetas ni meta-notas (mismo doc →
+  _General Principles_).
 - Revisar campos computados, constraints, lógica `onchange` y comportamiento batch.
 
 ### 5. Seguridad
 
-- Modelos nuevos requieren consideración de ACL (entrada en `ir.model.access.csv` o `N/A` con motivo).
+- Modelos nuevos requieren consideración de ACL (entrada en `ir.model.access.csv` o
+  `N/A` con motivo).
 - Cambios de permisos requieren análisis explícito por rol.
 - Caminos negativos sensibles deben tener test o quedar documentados como gap.
 
 ### 6. Antipatrones
 
-- Declarar explícitamente que ningún antipatrón de `doc/framework/antipatterns.md` aplica antes
-  de dar `Ready` (o listar cuáles aplican).
+- Declarar explícitamente que ningún antipatrón de `doc/framework/antipatterns.md`
+  aplica antes de dar `Ready` (o listar cuáles aplican).
 
 ### 7. Tests y regresiones
 

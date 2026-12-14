@@ -1,9 +1,6 @@
 # EPIC-XXX / TASK-YYY — Título
 
-Estado: Draft  
-Modo: M  
-Riesgo: medio  
-Módulo: heredado de la épica / `me` / `raa`  
+Estado: Draft Modo: M Riesgo: medio Módulo: heredado de la épica / `me` / `raa`
 Responsable: sin asignar
 
 ## Asignación
@@ -45,13 +42,16 @@ No incluye:
 
 ## Verifier / close gate
 
-> Cuando el modo lo exige (ver `doc/framework/delivery_modes.md`). Resultado de `doc/skills/close_gate.md`: `Ready` / `Blocked` y findings.
+> Cuando el modo lo exige (ver `doc/framework/delivery_modes.md`). Resultado de
+> `doc/skills/close_gate.md`: `Ready` / `Blocked` y findings.
 
 Pendiente.
 
 ## Tests evidenciados
 
-> **Bloque obligatorio en M/FULL**. `/doc-close` no cierra la task si está ausente o vacío. Aceptado: `Estado: PENDIENTE USER-RUN` o `Estado: N/A + motivo` para casos sin tests automatizables.
+> **Bloque obligatorio en M/FULL**. `/doc-close` no cierra la task si está ausente o
+> vacío. Aceptado: `Estado: PENDIENTE USER-RUN` o `Estado: N/A + motivo` para casos sin
+> tests automatizables.
 
 - Estado: OK / PENDIENTE USER-RUN / N/A + motivo
 - Comando:
@@ -65,7 +65,8 @@ Pendiente.
 
 ## Docs canónicas
 
-Actualizar ahora / diferir (con registro) / N/A. Ver `doc/framework/documentation_policy.md`.
+Actualizar ahora / diferir (con registro) / N/A. Ver
+`doc/framework/documentation_policy.md`.
 
 ## Bloqueos
 

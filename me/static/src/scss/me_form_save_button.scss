@@ -25,11 +25,14 @@
 }
 
 // White background at rest (matching the "New" button).
-.o_form_statusbar .o_me_form_save_button.btn-outline-primary:not(:hover):not(:focus):not(:active) {
+.o_form_statusbar
+    .o_me_form_save_button.btn-outline-primary:not(:hover):not(:focus):not(:active) {
     background-color: #fff !important;
 }
 
 // Visible only when the Odoo renderer marks the record dirty.
-.o_form_view:has(.o_form_renderer.o_form_dirty) .o_form_statusbar .o_me_form_save_button {
+.o_form_view:has(.o_form_renderer.o_form_dirty)
+    .o_form_statusbar
+    .o_me_form_save_button {
     display: inline-flex !important;
 }

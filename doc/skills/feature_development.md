@@ -1,14 +1,14 @@
 # Skill: feature development
 
-Usar esta skill al implementar una feature o mejora Odoo con impacto funcional, en
-la sesión VS Code + Claude. Source of truth: `doc/skills/`.
+Usar esta skill al implementar una feature o mejora Odoo con impacto funcional, en la
+sesión VS Code + Claude. Source of truth: `doc/skills/`.
 
 ## Pasos
 
 ### 1. Entender el pedido
 
-Restated en términos técnicos y confirmá la referencia `EPIC-XXX/TASK-YYY` y el
-campo `Módulo:` (`me` / `raa`) cuando aplique.
+Restated en términos técnicos y confirmá la referencia `EPIC-XXX/TASK-YYY` y el campo
+`Módulo:` (`me` / `raa`) cuando aplique.
 
 Identificá el tipo de cambio:
 
@@ -57,9 +57,10 @@ Para M / L / XL o cambios sensibles, dejar un plan corto antes de editar:
 - Las validaciones de backend mandan; no cubrir reglas de negocio solo con
   `readonly`/`invisible`.
 - No ampliar permisos sin criterio explícito.
-- Seguir `doc/framework/odoo_development_rules.md`: vistas Odoo 19 (`<list>`, sin `attrs`/`states`),
-  strings de UI en inglés con la traducción `es_AR` en el `.po` (entradas con `#. module:`; las de
-  Python además con `#. odoo-python`) y comentarios solo del porqué no obvio.
+- Seguir `doc/framework/odoo_development_rules.md`: vistas Odoo 19 (`<list>`, sin
+  `attrs`/`states`), strings de UI en inglés con la traducción `es_AR` en el `.po`
+  (entradas con `#. module:`; las de Python además con `#. odoo-python`) y comentarios
+  solo del porqué no obvio.
 
 ### 5. Validar y reportar
 
@@ -71,17 +72,10 @@ salvo que haya evidencia.
 Salida en español rioplatense, formato:
 
 ```md
-Referencia: EPIC-XXX/TASK-YYY
-Módulo:
-Archivos cambiados:
-Qué cambió:
-Acceptance criteria status:
-Tests agregados/actualizados:
-Tests corridos: OK / PENDIENTE USER-RUN / N/A + motivo
-Cómo probar:
-Impacto en documentación:
-Riesgos / pendientes:
+Referencia: EPIC-XXX/TASK-YYY Módulo: Archivos cambiados: Qué cambió: Acceptance
+criteria status: Tests agregados/actualizados: Tests corridos: OK / PENDIENTE USER-RUN /
+N/A + motivo Cómo probar: Impacto en documentación: Riesgos / pendientes:
 ```
 
-Recordar: la implementación **no** marca la task como `Done` documental. El cierre
-es un paso aparte (`/doc-close`).
+Recordar: la implementación **no** marca la task como `Done` documental. El cierre es un
+paso aparte (`/doc-close`).

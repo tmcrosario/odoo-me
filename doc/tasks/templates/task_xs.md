@@ -1,9 +1,6 @@
 # EPIC-XXX / TASK-YYY — Título
 
-Estado: Draft  
-Modo: XS  
-Riesgo: bajo  
-Módulo: heredado de la épica / `me` / `raa`  
+Estado: Draft Modo: XS Riesgo: bajo Módulo: heredado de la épica / `me` / `raa`
 Responsable: sin asignar
 
 ## Asignación
@@ -18,8 +15,8 @@ Descripción breve.
 
 ## Tests evidenciados
 
-> `Estado: PENDIENTE USER-RUN` o `Estado: N/A + motivo` son válidos (cambios solo de doc, texto o
-> trivialidades). No declarar `OK` sin pegar la salida.
+> `Estado: PENDIENTE USER-RUN` o `Estado: N/A + motivo` son válidos (cambios solo de
+> doc, texto o trivialidades). No declarar `OK` sin pegar la salida.
 
 - Estado: OK / PENDIENTE USER-RUN / N/A + motivo
 - Comando:

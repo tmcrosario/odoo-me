@@ -4,7 +4,8 @@
 
 This framework assumes **Odoo 19 or newer**.
 
-When a rule changes in a future Odoo version, update this file or document the exception in the task card.
+When a rule changes in a future Odoo version, update this file or document the exception
+in the task card.
 
 ## General Principles
 
@@ -14,7 +15,12 @@ When a rule changes in a future Odoo version, update this file or document the e
 - Business rules belong in backend Python, not only in views.
 - UI rules must not be the only security barrier.
 - Keep changes small and cohesive within the task scope.
-- Comment sparingly: only for **non-obvious logic or a deliberate decision** — the *why*, not the *what*. No comments that restate the code, label sections, or add meta-notes (e.g. "REVIEW dev", "TODO cleanup"). Normative context (decrees/articles/decisions) goes in the docs/BRs, not inline — a short pointer to the BR is fine. Match the surrounding code's comment density; do not add comments to data XML/CSV.
+- Comment sparingly: only for **non-obvious logic or a deliberate decision** — the
+  _why_, not the _what_. No comments that restate the code, label sections, or add
+  meta-notes (e.g. "REVIEW dev", "TODO cleanup"). Normative context
+  (decrees/articles/decisions) goes in the docs/BRs, not inline — a short pointer to the
+  BR is fine. Match the surrounding code's comment density; do not add comments to data
+  XML/CSV.
 
 ## Models
 
@@ -27,15 +33,24 @@ When a rule changes in a future Odoo version, update this file or document the e
 ## Fields
 
 - Use descriptive `snake_case` names.
-- Avoid vague names such as `data`, `value`, `info`, or `flag` unless the meaning is obvious from context.
+- Avoid vague names such as `data`, `value`, `info`, or `flag` unless the meaning is
+  obvious from context.
 - Define `string`, `help`, `required`, and `default` when they add clarity.
-- User-visible Python strings must be translatable with `_()`; XML strings should be ready for i18n. The `.po` format is under "Translations (i18n)".
+- User-visible Python strings must be translatable with `_()`; XML strings should be
+  ready for i18n. The `.po` format is under "Translations (i18n)".
 
 ## Translations (i18n)
 
-- Source strings are English, in Python (`_()`) and in view arch. The Spanish translation lives in `<module>/i18n/es_AR.po`. Never write Spanish directly in code or views.
-- **Every** `.po` entry must start with `#. module: <module>`. A single entry without it makes `odoo --load-language=es_AR` fail with `AttributeError: 'NoneType' object has no attribute 'groups'` (`odoo/tools/translate.py`), and the whole load is rolled back.
-- Entries for Python strings (`_()` in a `.py`) also need `#. odoo-python` (JavaScript: `#. odoo-javascript`). Without it Odoo 19 ignores the translation silently and the message shows in English. The old `#, python-format` flag is not enough.
+- Source strings are English, in Python (`_()`) and in view arch. The Spanish
+  translation lives in `<module>/i18n/es_AR.po`. Never write Spanish directly in code or
+  views.
+- **Every** `.po` entry must start with `#. module: <module>`. A single entry without it
+  makes `odoo --load-language=es_AR` fail with
+  `AttributeError: 'NoneType' object has no attribute 'groups'`
+  (`odoo/tools/translate.py`), and the whole load is rolled back.
+- Entries for Python strings (`_()` in a `.py`) also need `#. odoo-python` (JavaScript:
+  `#. odoo-javascript`). Without it Odoo 19 ignores the translation silently and the
+  message shows in English. The old `#, python-format` flag is not enough.
 - Entry format for a Python string:
 
 ```po
@@ -46,11 +61,16 @@ msgid "Intake date cannot be in the future."
 msgstr "La fecha de ingreso no puede ser una fecha futura."
 ```
 
-- A `msgstr` must keep the same placeholders as its `msgid` (`%s`, `%(name)s`); otherwise rendering the message can fail.
+- A `msgstr` must keep the same placeholders as its `msgid` (`%s`, `%(name)s`);
+  otherwise rendering the message can fail.
 - Code translations are cached per process: restart Odoo after changing a `.po`.
 - Check before committing a `.po`:
-  - no entry lacks the module comment: `python3 -c "import polib,re; po=polib.pofile('<module>/i18n/es_AR.po'); print([e.linenum for e in po if not e.obsolete and not re.match(r'(module[s]?): (\w+)', e.comment)])"` must print `[]`;
-  - in `odoo shell`, `from odoo.tools.translate import code_translations; code_translations.get_python_translations('<module>', 'es_AR')` must return every Python entry of the file.
+  - no entry lacks the module comment:
+    `python3 -c "import polib,re; po=polib.pofile('<module>/i18n/es_AR.po'); print([e.linenum for e in po if not e.obsolete and not re.match(r'(module[s]?): (\w+)', e.comment)])"`
+    must print `[]`;
+  - in `odoo shell`,
+    `from odoo.tools.translate import code_translations; code_translations.get_python_translations('<module>', 'es_AR')`
+    must return every Python entry of the file.
 
 ## Relations
 
@@ -63,9 +83,11 @@ msgstr "La fecha de ingreso no puede ser una fecha futura."
 ## Computed Fields
 
 - Every computed field must declare dependencies with `@api.depends`.
-- Use `store=True` only with a concrete reason: searches, reports, performance, or business semantics.
+- Use `store=True` only with a concrete reason: searches, reports, performance, or
+  business semantics.
 - Avoid circular dependencies.
-- Keep compute methods batch-friendly; avoid per-record queries when precomputation is possible.
+- Keep compute methods batch-friendly; avoid per-record queries when precomputation is
+  possible.
 
 ## Constraints And Validations
 
@@ -84,24 +106,31 @@ msgstr "La fecha de ingreso no puede ser una fecha futura."
 
   The attribute name must start with `_`; the DB constraint name becomes
   `{model._table}_{name_without_leading_underscore}`; the message is shown on violation.
-- Business errors should use explicit exceptions (`ValidationError`, `UserError`) with translatable messages.
+
+- Business errors should use explicit exceptions (`ValidationError`, `UserError`) with
+  translatable messages.
 - Do not rely only on `onchange` for validations; backend code must enforce the rule.
 
 ## States And Workflow
 
-- State fields should be clear `Selection` fields and documented when they affect behavior.
+- State fields should be clear `Selection` fields and documented when they affect
+  behavior.
 - State transitions should live in explicit `action_*` methods.
 - Avoid scattered direct state changes in `write()` unless the reason is documented.
 - Sensitive workflows escalate to L/XL mode and require critical verification.
 
 ## Security
 
-- Every new persistent model requires an entry in `security/ir.model.access.csv` or an explicit N/A reason.
-- Sensitive `create`, `write`, and `unlink` permissions should be granted through explicit groups.
+- Every new persistent model requires an entry in `security/ir.model.access.csv` or an
+  explicit N/A reason.
+- Sensitive `create`, `write`, and `unlink` permissions should be granted through
+  explicit groups.
 - Prefer default-deny for sensitive operations.
 - Avoid `sudo()` unless there is a strong technical reason and it is documented.
-- Permission changes should include or recommend negative-path tests (`with_user` + `AccessError`) when practical.
-- Readonly/invisible UI attributes do not replace ACLs, record rules, or backend validations.
+- Permission changes should include or recommend negative-path tests (`with_user` +
+  `AccessError`) when practical.
+- Readonly/invisible UI attributes do not replace ACLs, record rules, or backend
+  validations.
 
 ## Performance
 
@@ -125,7 +154,7 @@ msgstr "La fecha de ingreso no puede ser una fecha futura."
 - Example:
 
 ```xml
-<field name="date_done" invisible="state != 'done'"/>
+<field name="date_done" invisible="state != 'done'" />
 ```
 
 - Do not put business rules only in XML.
@@ -141,7 +170,8 @@ msgstr "La fecha de ingreso no puede ser una fecha futura."
 
 - Server actions should follow standard Odoo structure.
 - Cron jobs should be defined with `ir.cron` and call a clear model method.
-- Avoid complex logic embedded directly in XML server actions; prefer Python model methods.
+- Avoid complex logic embedded directly in XML server actions; prefer Python model
+  methods.
 
 ## Module Structure
 
@@ -188,5 +218,6 @@ If a change affects existing data, persistent fields, constraints, or relations:
 ## Future Compatibility
 
 - Avoid legacy patterns from older Odoo versions unless explicitly verified.
-- If an exception is needed for compatibility, document it in the task card and contract.
+- If an exception is needed for compatibility, document it in the task card and
+  contract.
 - When upgrading Odoo versions, review this file as part of the framework update.

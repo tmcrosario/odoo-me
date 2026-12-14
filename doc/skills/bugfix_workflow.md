@@ -1,7 +1,7 @@
 # Skill: bugfix workflow
 
-Usar esta skill al corregir un bug Odoo, en la sesión VS Code + Claude. Source of
-truth: `doc/skills/`.
+Usar esta skill al corregir un bug Odoo, en la sesión VS Code + Claude. Source of truth:
+`doc/skills/`.
 
 ## Pasos
 
@@ -14,8 +14,8 @@ truth: `doc/skills/`.
 ### 2. Localizar la causa raíz
 
 - Inspeccionar solo los archivos relevantes.
-- Comparar comportamiento esperado contra task/spec y `doc/project/<modulo>/*`
-  cuando aplique.
+- Comparar comportamiento esperado contra task/spec y `doc/project/<modulo>/*` cuando
+  aplique.
 
 ### 3. Planificar el fix
 

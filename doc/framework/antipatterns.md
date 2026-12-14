@@ -3,33 +3,35 @@
 Top-8 errores típicos a evitar al usar el OADF. Si una PR cae en uno de estos, la
 verificación debe rechazarla salvo override documentado.
 
-Cada antipatrón lleva: **descripción**, **por qué pasa**, **consecuencia**,
-**corrección concreta** y **ejemplo**. Cuando reabras una task con dudas, leé esta
-sección antes de buscar más contexto.
+Cada antipatrón lleva: **descripción**, **por qué pasa**, **consecuencia**, **corrección
+concreta** y **ejemplo**. Cuando reabras una task con dudas, leé esta sección antes de
+buscar más contexto.
 
 ---
 
 ## 1. Marcar `Done` sin pegar salida de tests
 
-**Descripción.** La task pasa a `Done` y la sección "Tests evidenciados" dice `OK`
-sin comando, sin fecha y sin salida.
+**Descripción.** La task pasa a `Done` y la sección "Tests evidenciados" dice `OK` sin
+comando, sin fecha y sin salida.
 
-**Por qué pasa.** Apuro de cierre, "OK" inferido del contexto, dev que corrió tests
-pero olvidó pegar el resultado.
+**Por qué pasa.** Apuro de cierre, "OK" inferido del contexto, dev que corrió tests pero
+olvidó pegar el resultado.
 
-**Consecuencia.** Pérdida total de trazabilidad. En la próxima regresión nadie sabe
-si los tests realmente pasaron.
+**Consecuencia.** Pérdida total de trazabilidad. En la próxima regresión nadie sabe si
+los tests realmente pasaron.
 
 **Corrección.** En M/L/XL, el bloque "Tests evidenciados" es **obligatorio**:
-`/doc-close` no cierra la task si está vacío. Aceptado `Estado: PENDIENTE USER-RUN`
-con comando sugerido cuando el dev no pudo correrlos todavía.
+`/doc-close` no cierra la task si está vacío. Aceptado `Estado: PENDIENTE USER-RUN` con
+comando sugerido cuando el dev no pudo correrlos todavía.
 
 **Ejemplo correcto:**
 
-```md
+````md
 ## Tests evidenciados
+
 - Estado: OK
-- Comando: canónico de `doc/project/me/tests_plan.md` (`exec -T`, DB `me_test`, `--addons-path` completo)
+- Comando: canónico de `doc/project/me/tests_plan.md` (`exec -T`, DB `me_test`,
+  `--addons-path` completo)
 - Fecha: 2026-09-17
 - Resultado: 0 failed, 0 error(s) of 258 tests
 - Salida (resumen):
@@ -37,6 +39,8 @@ con comando sugerido cuando el dev no pudo correrlos todavía.
   odoo.tests.stats: me: 312 tests 6.48s 16360 queries
   odoo.tests.result: 0 failed, 0 error(s) of 258 tests
   ```
+````
+
 ```
 
 ---
@@ -176,3 +180,4 @@ técnico y verifier crítico obligatorio.
   `Blocked`.
 - Esta lista vive y crece: cuando aparece un nuevo error típico, agregalo (modo S
   contra `antipatterns.md`).
+```

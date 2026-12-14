@@ -15,7 +15,7 @@ class Dependence(models.Model):
     )
 
     default_responsible_id = fields.Many2one(
-        comodel_name='res.users',
+        comodel_name="res.users",
         string="Default Responsible",
         help=(
             "User pre-filled as responsible (user_id) when this internal dependence "

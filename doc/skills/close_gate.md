@@ -1,7 +1,7 @@
 # Skill: close gate
 
-Usar esta skill para validar si una task Odoo está lista para cierre documental, en
-la sesión VS Code + Claude. Source of truth: `doc/skills/`.
+Usar esta skill para validar si una task Odoo está lista para cierre documental, en la
+sesión VS Code + Claude. Source of truth: `doc/skills/`.
 
 La verificación devuelve `Ready` o `Blocked`. El cierre documental final lo hace
 `/doc-close`, ningún otro paso marca `Done`.
@@ -29,27 +29,25 @@ La verificación devuelve `Ready` o `Blocked`. El cierre documental final lo hac
 
 ### 3. Seguridad
 
-- Si hubo impacto en permisos / seguridad: verificar ACL, grupos, record rules y
-  caminos negativos.
+- Si hubo impacto en permisos / seguridad: verificar ACL, grupos, record rules y caminos
+  negativos.
 - Si no hubo impacto, marcar `N/A` con motivo.
 
 ### 4. Tests evidenciados
 
 - En M/L/XL, **bloque obligatorio**: si está vacío o ausente, devolver `Blocked`.
-- Si los tests no se ejecutaron y no hay evidencia, marcar
-  `Estado: PENDIENTE USER-RUN`.
+- Si los tests no se ejecutaron y no hay evidencia, marcar `Estado: PENDIENTE USER-RUN`.
 - No marcar `OK` sin evidencia (salida pegada por el usuario o capturada en sesión).
 - Cambios documentación-only pueden usar `Estado: N/A + motivo`.
 
 ### 5. Documentación
 
-- Confirmar que la task card registra implementación, tests, riesgos e impacto en
-  docs.
+- Confirmar que la task card registra implementación, tests, riesgos e impacto en docs.
 - Verificar que los **índices** (`doc/epics/_index.md`, `doc/tasks/_index.md` y
   `doc/tasks/EPIC-XXX/_index.md`) y el bloque **Estado / próximo paso** de la card estén
   actualizados: `/doc-close` los exige.
-- Las docs canónicas pueden quedar pendientes de consolidación si la task card lo
-  deja registrado expresamente (sin SLA por defecto, revisión on-demand).
+- Las docs canónicas pueden quedar pendientes de consolidación si la task card lo deja
+  registrado expresamente (sin SLA por defecto, revisión on-demand).
 
 ### 6. Bloqueos y override
 

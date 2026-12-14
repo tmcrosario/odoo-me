@@ -2,17 +2,18 @@
 
 ## Clasificación
 
-| Modo | Uso | Documentación | Verificación |
-| --- | --- | --- | --- |
-| XS | typo, texto, ajuste trivial | nota mínima | N/A o visual |
-| S | cambio chico seguro | task compacta | manual/test puntual |
-| M | cambio funcional normal | task estándar | tests + verifier según caso |
-| L | permisos, modelo, workflow, datos, lógica sensible | flujo completo | verifier crítico obligatorio |
-| XL | arquitectura, migración, integración mayor | flujo completo extendido | revisión crítica + plan explícito |
+| Modo | Uso                                                | Documentación            | Verificación                      |
+| ---- | -------------------------------------------------- | ------------------------ | --------------------------------- |
+| XS   | typo, texto, ajuste trivial                        | nota mínima              | N/A o visual                      |
+| S    | cambio chico seguro                                | task compacta            | manual/test puntual               |
+| M    | cambio funcional normal                            | task estándar            | tests + verifier según caso       |
+| L    | permisos, modelo, workflow, datos, lógica sensible | flujo completo           | verifier crítico obligatorio      |
+| XL   | arquitectura, migración, integración mayor         | flujo completo extendido | revisión crítica + plan explícito |
 
 ## Regla de escalamiento
 
-Si hay duda entre dos modos, elegir el más alto solo cuando el riesgo sea real. No escalar por costumbre.
+Si hay duda entre dos modos, elegir el más alto solo cuando el riesgo sea real. No
+escalar por costumbre.
 
 ## Sensibilidad Odoo
 
@@ -29,4 +30,5 @@ Escalar automáticamente a L/XL si toca:
 
 ## Documentación canónica
 
-Actualizar docs canónicas solo si el cambio agrega una regla durable o altera el contrato del sistema. Para cambios XS/S, preferir `N/A` o consolidación diferida.
+Actualizar docs canónicas solo si el cambio agrega una regla durable o altera el
+contrato del sistema. Para cambios XS/S, preferir `N/A` o consolidación diferida.

@@ -1,10 +1,7 @@
 # EPIC-XXX / TASK-YYY — Título
 
-Estado: Draft  
-Modo: L/XL  
-Riesgo: alto/sensible  
-Módulo: heredado de la épica / `me` / `raa`  
-Responsable: sin asignar
+Estado: Draft Modo: L/XL Riesgo: alto/sensible Módulo: heredado de la épica / `me` /
+`raa` Responsable: sin asignar
 
 ## Asignación
 
@@ -62,7 +59,10 @@ Pendiente.
 
 ## Tests evidenciados
 
-> **Bloque obligatorio en M/FULL** (`task_m.md` y `task_full.md`). `/doc-close` no cierra la task si este bloque está ausente o vacío. Aceptado: `Estado: PENDIENTE USER-RUN` o `Estado: N/A + motivo` para casos sin tests automatizables.
+> **Bloque obligatorio en M/FULL** (`task_m.md` y `task_full.md`). `/doc-close` no
+> cierra la task si este bloque está ausente o vacío. Aceptado:
+> `Estado: PENDIENTE USER-RUN` o `Estado: N/A + motivo` para casos sin tests
+> automatizables.
 
 - Estado: OK / PENDIENTE USER-RUN / N/A + motivo
 - Comando:
@@ -81,7 +81,8 @@ Actualizar ahora / diferir / N/A.
 
 ## Bloqueos
 
-> Completar **solo si la task pasa a estado `Blocked`**. No pasar a `Blocked` con campos vacíos.
+> Completar **solo si la task pasa a estado `Blocked`**. No pasar a `Blocked` con campos
+> vacíos.
 
 - Bloqueada por:
 - Propietario del bloqueo:
@@ -90,7 +91,8 @@ Actualizar ahora / diferir / N/A.
 
 ## Override / forzado
 
-> Completar **solo si se forzó el cierre sin cumplir alguna precondición** (ver `doc/framework/workflow.md`, sección Tabla de transiciones).
+> Completar **solo si se forzó el cierre sin cumplir alguna precondición** (ver
+> `doc/framework/workflow.md`, sección Tabla de transiciones).
 
 - Fecha:
 - Dev responsable:
