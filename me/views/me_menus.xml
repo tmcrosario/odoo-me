@@ -2,8 +2,18 @@
 <odoo>
     <menuitem
         id="me_menu"
-        name="Mesa de Entrada"
+        name="Intake Register"
         web_icon="me,static/description/icon.png"
         sequence="10"
+        groups="me.group_manager,me.group_user,me.group_read_only"
+    />
+
+    <menuitem
+        id="me_menu_reg_exp"
+        name="Expediente Registry"
+        sequence="10"
+        parent="me_menu"
+        action="document_exp_action_view_form"
+        groups="me.group_manager,me.group_user,me.group_read_only"
     />
 </odoo>

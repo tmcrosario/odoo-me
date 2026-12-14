@@ -62,3 +62,11 @@ assistant memory.
   `(cherry picked from commit <sha>)` line.
 - Ask the user for confirmation — files to commit plus the proposed message — before
   creating any commit; amends and cherry-picks included.
+
+### Task framework
+
+- Project docs live in `doc/`: framework rules in `doc/framework/`, module documentation
+  in `doc/project/`, epics and task cards in `doc/tasks/`.
+- Before changing code, read `doc/framework/odoo_development_rules.md` and the task card
+  in `doc/tasks/`.
+- Test commands and their pitfalls are in `doc/project/me/tests_plan.md`.
