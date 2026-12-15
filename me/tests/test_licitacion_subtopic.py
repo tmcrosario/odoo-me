@@ -30,7 +30,7 @@ class TestLicitacionSubtopic(TransactionCase):
             "tmc_data.tmc_document_topic_contratacion_directa", raise_if_not_found=False
         )
         if not (self.licitacion and self.publica and self.privada):
-            self.skipTest("Temas de licitación de tmc_data no disponibles en esta DB")
+            self.fail("Temas de licitación de tmc_data no disponibles en esta DB")
         Dep = self.env["tmc.dependence"]
         self.doc_type_exp = self.env["tmc.document_type"].search(
             [("abbreviation", "=", "EXP")], limit=1
@@ -111,7 +111,7 @@ class TestLicitacionSubtopic(TransactionCase):
     def test_concurso_precios_empty_subtema(self):
         """Concurso de Precios no tiene hijos → subtema vacío (la vista lo oculta)."""
         if not self.concurso:
-            self.skipTest("Concurso de Precios no disponible en esta DB")
+            self.fail("Concurso de Precios no disponible en esta DB")
         record = self._new_with_topic(self.concurso)
         self.assertFalse(record.allowed_secondary_topic_ids)
 
@@ -132,7 +132,7 @@ class TestLicitacionSubtopic(TransactionCase):
         """Contratación directa tiene hijos en tmc_data pero no se ofrecen (la vista oculta
         el subtema)."""
         if not self.directa:
-            self.skipTest("Contratación directa no disponible en esta DB")
+            self.fail("Contratación directa no disponible en esta DB")
         self.assertTrue(
             self.directa.child_ids, "tmc_data debe seguir teniendo sus hijos"
         )
@@ -142,14 +142,14 @@ class TestLicitacionSubtopic(TransactionCase):
     def test_concurso_without_subtema_ok(self):
         """No-regresión: concurso de precios NO lleva subtema → no se exige."""
         if not self.concurso:
-            self.skipTest("Concurso de Precios no disponible")
+            self.fail("Concurso de Precios no disponible")
         exp = self._create(95003, topic=self.concurso)
         self.assertFalse(exp.secondary_topic_id)
 
     def test_contratacion_directa_without_subtema_ok(self):
         """No-regresión: contratación directa NO lleva subtema → no se exige."""
         if not self.directa:
-            self.skipTest("Contratación directa no disponible")
+            self.fail("Contratación directa no disponible")
         exp = self._create(95004, topic=self.directa)
         self.assertFalse(exp.secondary_topic_id)
 

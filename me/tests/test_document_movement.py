@@ -623,7 +623,7 @@ class TestAutoOriginPreload020(TransactionCase):
             "is_automatic"
         )
         if not automatic_movements:
-            self.skipTest("No hay movimientos automáticos — TMC o ME ausentes en la DB")
+            self.fail("No hay movimientos automáticos — TMC o ME ausentes en la DB")
 
         last_auto = automatic_movements.sorted("id", reverse=True)[0]
         defaults = self._defaults_for_new_movement()

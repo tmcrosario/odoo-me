@@ -101,6 +101,12 @@ abajo**. `unlink` solo para manager en ambos modelos.
 record rules: se hace con **guards imperativos en `write()`** (ver abajo). Es una
 decisión de diseño a tener en cuenta al razonar la postura de seguridad.
 
+**Tampoco hay regla de visibilidad por área (decisión, 2026-12-15):** todo usuario de ME
+ve todos los expedientes. Es intencional: Mesa de Entradas busca y rastrea expedientes
+de cualquier dependencia, y una regla por área rompería esa búsqueda cruzada. Lo que se
+restringe es la escritura (guards de abajo), no la lectura. Si cambia el requisito, la
+regla se agrega como `ir.rule` sobre `me.document_exp` y `me.document_movement`.
+
 ## Guards de backend (la frontera real)
 
 ### `me.document_exp.write()` — guard al inicio del método (`me/models/document_exp.py`)

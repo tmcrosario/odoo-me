@@ -147,6 +147,11 @@ class Movement(models.Model):
         if ctx.get(
             "me_create_in_progress"
         ) is not CREATE_IN_PROGRESS and not self.env.user.has_group("me.group_manager"):
+            # Automatic movements are system-generated and escape later corrections
+            if any(v.get("is_automatic") for v in vals_list):
+                raise exceptions.AccessError(
+                    self.env._("Automatic movements cannot be created manually.")
+                )
             expediente_ids = [v.get("expediente_id") for v in vals_list]
             if len(expediente_ids) != len(set(expediente_ids)):
                 raise exceptions.ValidationError(

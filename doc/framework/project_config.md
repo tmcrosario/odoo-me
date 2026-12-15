@@ -42,7 +42,7 @@ Configuración persistente del proyecto odoo-me.
 - Comando de tests: **no se duplica acá**. El canónico y sus trampas viven en
   [`doc/project/me/tests_plan.md`](../project/me/tests_plan.md) → sección "Comando
   canónico". Lo que no se negocia: DB de test **dedicada y no servida** (`me_test`),
-  `--addons-path` explícito **y completo** (las 9 rutas, incluidas las 5 de OCA) y
+  `--addons-path` explícito **y completo** (las 8 rutas, incluidas las 4 de OCA) y
   verificar la línea de resultado `... of N tests` con **N > 0**. Sin eso el runner
   recolecta **0 tests** (verde falso).
 - Docker disponible: sí
@@ -54,18 +54,17 @@ Configuración persistente del proyecto odoo-me.
 
 ## Git y entrega
 
-- Rama de integración: `develop`
+- Rama de integración: `19.0` (push directo hasta el go-live; después, por PR)
 - Estilo de commit: `[TYPE] resumen imperativo breve` (mensaje = solo título; comentario
   descriptivo aparte para GitHub). Sin atribución AI.
-- Branches: se trabaja directo sobre `develop`; el formato
-  `<tipo>/EPIC-XXX-TASK-YYY-slug` es una convención opcional si se abre una rama aparte
-  (ver `git_policy.md`)
+- Branches: se trabaja directo sobre `19.0`; el formato `<tipo>/EPIC-XXX-TASK-YYY-slug`
+  es una convención opcional si se abre una rama aparte (ver `git_policy.md`)
 - El agente puede commitear bajo pedido explícito: sí
 - El agente puede pushear bajo pedido explícito: no autorizado por default
-- Workflow de PR: `develop -> 19.0`. **Los PR los gestiona el usuario**; el framework no
-  abre ni mergea PRs.
-- Checks / hooks obligatorios: ninguno (no hay hooks ni `.pre-commit-config`; el único
-  check automático es el CI de arriba)
+- Workflow de PR: hasta el go-live no hay PR (push directo a `19.0`). **Los PR los
+  gestiona el usuario**; el framework no abre ni mergea PRs.
+- Checks / hooks obligatorios: `.pre-commit-config.yaml` (ruff, prettier, pylint-odoo);
+  el CI de arriba no corre la suite de tests
 
 ## Reglas de riesgo
 

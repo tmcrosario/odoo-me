@@ -247,7 +247,7 @@ class TestDocumentExp(TransactionCase):
         jur_sin_sub). Saltea el test si el clasificador de tmc_data no está disponible."""
         adm = self.env.ref("tmc_data.tmc_dependence_adm", raise_if_not_found=False)
         if not adm:
-            self.skipTest("tmc_data.tmc_dependence_adm no disponible en esta DB")
+            self.fail("tmc_data.tmc_dependence_adm no disponible en esta DB")
         Dep = self.env["tmc.dependence"]
         Order = self.env["tmc.dependence_order"]
         current = [(4, current_classifier(self.env).id)]
@@ -2189,13 +2189,13 @@ class TestHasReentry021(TransactionCase):
         """Secretaría de Vocalía es del Tribunal: me la marca is_internal."""
         sec = self.env.ref("tmc_data.tmc_dependence_sec", raise_if_not_found=False)
         if not sec:
-            self.skipTest("Secretaría de Vocalía no disponible en esta DB")
+            self.fail("Secretaría de Vocalía no disponible en esta DB")
         self.assertTrue(sec.is_internal)
 
     def test_contadores_fiscales_is_internal(self):
         cf = self.env.ref("tmc_data.tmc_dependence_cf", raise_if_not_found=False)
         if not cf:
-            self.skipTest("Contadores Fiscales no disponible en esta DB")
+            self.fail("Contadores Fiscales no disponible en esta DB")
         self.assertTrue(cf.is_internal)
 
     def test_pass_through_secretaria_vocalia_is_not_reentry(self):
@@ -2205,7 +2205,7 @@ class TestHasReentry021(TransactionCase):
         sec = r("tmc_data.tmc_dependence_sec", raise_if_not_found=False)
         voc = r("tmc_data.tmc_dependence_voc", raise_if_not_found=False)
         if not (dcd and sec and voc):
-            self.skipTest("Dependencias del Tribunal no disponibles en esta DB")
+            self.fail("Dependencias del Tribunal no disponibles en esta DB")
         exp = self._make_expediente(33010)
         exp.document_movement_ids.unlink()
         self._add_movement(exp, dcd, sec)
@@ -2465,7 +2465,7 @@ class TestSearchFilters022023024(TransactionCase):
             "tmc_data.tmc_document_topic_licitacion_publica", raise_if_not_found=False
         )
         if not (licitacion and publica):
-            self.skipTest("temas de licitación de tmc_data no disponibles")
+            self.fail("temas de licitación de tmc_data no disponibles")
         exp = self._make_expediente(34011)
         # Con subtema: la licitación lo requiere (TASK-005); acá solo probamos is_licitacion.
         exp.write(
@@ -2482,7 +2482,7 @@ class TestSearchFilters022023024(TransactionCase):
             "tmc_data.tmc_document_topic_nota", raise_if_not_found=False
         )
         if not nota:
-            self.skipTest("tmc_data.tmc_document_topic_nota not found")
+            self.fail("tmc_data.tmc_document_topic_nota not found")
         exp = self._make_expediente(34012)
         exp.main_topic_ids = [(6, 0, [nota.id])]
         self.assertFalse(exp.is_licitacion)
@@ -2834,7 +2834,7 @@ class TestLegajoDependence026(TransactionCase):
     def test_current_legajo_number_when_in_leg(self):
         """current_legajo_number = número del ÚLTIMO movimiento cuando su destino es LEG."""
         if not self.dep_leg:
-            self.skipTest("LEG no disponible")
+            self.fail("LEG no disponible")
         exp = self._make_expediente(36010)
         exp.document_movement_ids.unlink()
         self._add_movement(exp, self.dep_dem, self.dep_leg, legajo_number="4521")
@@ -2843,7 +2843,7 @@ class TestLegajoDependence026(TransactionCase):
     def test_current_legajo_number_empty_when_last_not_leg(self):
         """Estado actual: si tras Legajo el expediente se mueve a otro lado, deja de mostrarse."""
         if not self.dep_leg:
-            self.skipTest("LEG no disponible")
+            self.fail("LEG no disponible")
         exp = self._make_expediente(36011)
         exp.document_movement_ids.unlink()
         self._add_movement(exp, self.dep_dem, self.dep_leg, legajo_number="4521")
@@ -2853,7 +2853,7 @@ class TestLegajoDependence026(TransactionCase):
     def test_current_legajo_number_uses_last_leg(self):
         """Con varios pases a Legajo, muestra el del último."""
         if not self.dep_leg:
-            self.skipTest("LEG no disponible")
+            self.fail("LEG no disponible")
         exp = self._make_expediente(36012)
         exp.document_movement_ids.unlink()
         self._add_movement(exp, self.dep_dem, self.dep_leg, legajo_number="111")
@@ -2869,7 +2869,7 @@ class TestLegajoDependence026(TransactionCase):
         """El filtro 'Adjuntos a Legajo' (domain sobre current_location) encuentra el
         expediente cuyo último pase fue a Legajo, y NO uno que después se movió."""
         if not self.dep_leg:
-            self.skipTest("LEG no disponible")
+            self.fail("LEG no disponible")
         domain = [("current_location_dependence_id.abbreviation", "=", "LEG")]
         en_legajo = self._make_expediente(36014)
         en_legajo.document_movement_ids.unlink()
@@ -3271,6 +3271,12 @@ class TestMovementPoseedor027(TransactionCase):
         self.assertFalse(movement.user_id)
         self.assertFalse(self.expediente.current_holder_id)
 
+    def test_operator_cannot_create_automatic_movement(self):
+        """Un operador no puede marcar un pase como automático."""
+        vals = dict(self._direct_movement_vals(), is_automatic=True)
+        with self.assertRaises(AccessError):
+            self.env["me.document_movement"].with_user(self.operator_a).create(vals)
+
     def test_external_destination_without_user_id_does_not_default_to_session_user(
         self,
     ):
@@ -3536,7 +3542,7 @@ class TestMovementCorrection028(TransactionCase):
     def test_holder_can_correct_legajo_number_when_destination_is_leg(self):
         """Responsable puede corregir legajo_number si el destino es LEG."""
         if not self.dep_leg:
-            self.skipTest("LEG dependence not installed in this database")
+            self.fail("LEG dependence not installed in this database")
         leg_mov = self.env["me.document_movement"].create(
             {
                 "expediente_id": self.expediente.id,
@@ -4244,7 +4250,7 @@ class TestPurchaseFirstMovement(TransactionCase):
             "tmc_data.tmc_dependence_comp", raise_if_not_found=False
         )
         if not (self.dem and self.cm and self.tmc and self.mesa and self.comp):
-            self.skipTest("Faltan dependencias del clasificador en esta DB")
+            self.fail("Faltan dependencias del clasificador en esta DB")
         self.doc_type = self.env["tmc.document_type"].search(
             [("abbreviation", "=", "EXP")], limit=1
         )
@@ -4345,7 +4351,7 @@ class TestCurrentFojas(TransactionCase):
         self.dem = Dep.search([("abbreviation", "=", "DEM")], limit=1)
         self.mesa = Dep.search([("abbreviation", "=", "ME")], limit=1)
         if not (self.dem and self.mesa):
-            self.skipTest("Faltan dependencias del clasificador en esta DB")
+            self.fail("Faltan dependencias del clasificador en esta DB")
         self.office = Dep.create(
             {"name": "Oficina Fojas Test", "abbreviation": "OFT", "is_internal": True}
         )

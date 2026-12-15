@@ -959,3 +959,9 @@ msgstr "El campo %s solo acepta comandos de vínculo al crear."
 #: code:addons/me/models/document_exp.py:0
 msgid "The parent document cannot be set on create."
 msgstr "El documento padre no se puede definir al crear."
+
+#. module: me
+#. odoo-python
+#: code:addons/me/models/document_movement.py:0
+msgid "Automatic movements cannot be created manually."
+msgstr "Los pases automáticos no se pueden crear manualmente."

@@ -113,6 +113,7 @@ class DocumentExp(models.Model):
 
     intake_date = fields.Date(
         required=True,
+        index=True,
         help="Date when the expediente was physically received at the Intake Register",
     )
 

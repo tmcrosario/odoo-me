@@ -26,7 +26,7 @@ class TestNotaOrigin(TransactionCase):
             "tmc_data.tmc_document_topic_licitacion_publica", raise_if_not_found=False
         )
         if not self.topic_nota or not self.topic_licitacion:
-            self.skipTest("Temas de tmc_data no disponibles en esta DB")
+            self.fail("Temas de tmc_data no disponibles en esta DB")
 
         Dep = self.env["tmc.dependence"]
         self.doc_type_exp = self.env["tmc.document_type"].search(
@@ -51,7 +51,7 @@ class TestNotaOrigin(TransactionCase):
         # _set_origin_from_junco pueda validarla.
         adm = self.env.ref("tmc_data.tmc_dependence_adm", raise_if_not_found=False)
         if not adm:
-            self.skipTest("tmc_data.tmc_dependence_adm no disponible en esta DB")
+            self.fail("tmc_data.tmc_dependence_adm no disponible en esta DB")
         self.jur = Dep.create({"name": "Jur Nota Test", "abbreviation": "JURNT"})
         self.env["tmc.dependence_order"].create(
             {
