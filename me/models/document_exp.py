@@ -1,5 +1,7 @@
 from odoo import api, exceptions, fields, models
 
+from .context_flags import CREATE_IN_PROGRESS, ORIGIN_FROM_JUNCO
+
 
 class DocumentExp(models.Model):
     _name = "me.document_exp"
@@ -657,6 +659,8 @@ class DocumentExp(models.Model):
         is a safe no-op write (used from JUNCO's inverse, which may run on every save).
         """
         self.ensure_one()
+        # Public RPC method that writes with sudo(): require read access first
+        self.check_access("read")
         if self.dependence_id.abbreviation != "DEM":
             raise exceptions.UserError(
                 self.env._(
@@ -721,7 +725,7 @@ class DocumentExp(models.Model):
         # Boundary validated above. sudo() grants ORM write permission; the
         # me_origin_from_junco context flag passes the write() guard, restricted there
         # to exactly these two fields.
-        self.with_context(me_origin_from_junco=True).sudo().write(
+        self.with_context(me_origin_from_junco=ORIGIN_FROM_JUNCO).sudo().write(
             {
                 "jurisdiction_dependence": jurisdiction.id,
                 "source_dependence_id": source_id or False,
@@ -853,7 +857,8 @@ class DocumentExp(models.Model):
         # vacío del modelo y no está elevado → chequea el permiso a nivel modelo.
         self.check_access("create")
         records = super(
-            DocumentExp, self.with_context(me_create_in_progress=True).sudo()
+            DocumentExp,
+            self.with_context(me_create_in_progress=CREATE_IN_PROGRESS).sudo(),
         ).create(vals_list)
         records = records.sudo(self.env.su)
 
@@ -1004,14 +1009,14 @@ class DocumentExp(models.Model):
     def write(self, vals):  # noqa: C901
         if "number" in vals:
             self._validate_number(vals["number"])
-        if not self.env.context.get(
+        if self.env.context.get(
             "me_create_in_progress"
-        ) and not self.env.user.has_group("me.group_manager"):
+        ) is not CREATE_IN_PROGRESS and not self.env.user.has_group("me.group_manager"):
             # Controlled origin write from JUNCO (EPIC-004 / D-4). action_set_origin_from_junco()
             # validates scope (DEM) and values before reaching here; this branch only
             # confirms the write is restricted to the two origin fields, so the context
             # flag can never become a general bypass of the guard below.
-            if self.env.context.get("me_origin_from_junco"):
+            if self.env.context.get("me_origin_from_junco") is ORIGIN_FROM_JUNCO:
                 if not set(vals.keys()) <= {
                     "jurisdiction_dependence",
                     "source_dependence_id",

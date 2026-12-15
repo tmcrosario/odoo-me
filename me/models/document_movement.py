@@ -2,6 +2,8 @@ from datetime import timedelta
 
 from odoo import api, exceptions, fields, models
 
+from .context_flags import CREATE_IN_PROGRESS
+
 
 class Movement(models.Model):
     _name = "me.document_movement"
@@ -142,9 +144,9 @@ class Movement(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         ctx = self.env.context
-        if not ctx.get("me_create_in_progress") and not self.env.user.has_group(
-            "me.group_manager"
-        ):
+        if ctx.get(
+            "me_create_in_progress"
+        ) is not CREATE_IN_PROGRESS and not self.env.user.has_group("me.group_manager"):
             expediente_ids = [v.get("expediente_id") for v in vals_list]
             if len(expediente_ids) != len(set(expediente_ids)):
                 raise exceptions.ValidationError(
@@ -191,9 +193,9 @@ class Movement(models.Model):
         return last.id == self.id
 
     def write(self, vals):
-        if not self.env.context.get(
+        if self.env.context.get(
             "me_create_in_progress"
-        ) and not self.env.user.has_group("me.group_manager"):
+        ) is not CREATE_IN_PROGRESS and not self.env.user.has_group("me.group_manager"):
             written_fields = set(vals.keys())
             for record in self:
                 if not record._is_last_manual_movement():

@@ -169,3 +169,39 @@ class TestMeSecurity(TransactionCase):
             self.exp.with_user(self.me_user)._update_document_date("2026-02-11")
         # el corte debe venir de tmc.document (la frontera GD), no de otro modelo
         self.assertIn("tmc.document", str(cm.exception))
+
+    # Un cliente RPC puede mandar cualquier context JSON: un True no debe levantar
+    # los guards de write(). Solo el centinela interno (no serializable) lo hace.
+    def test_forged_create_flag_does_not_bypass_write_guard(self):
+        forged = self.exp.with_user(self.me_user).with_context(
+            me_create_in_progress=True
+        )
+        with self.assertRaises(AccessError):
+            forged.write({"fojas": 77})
+
+    def test_forged_origin_flag_does_not_bypass_write_guard(self):
+        forged = self.exp.with_user(self.me_user).with_context(
+            me_origin_from_junco=True
+        )
+        with self.assertRaises(AccessError):
+            forged.write({"jurisdiction_dependence": self.dem.id})
+
+    def test_forged_create_flag_does_not_bypass_movement_guard(self):
+        movement = self.exp.document_movement_ids[:1]
+        forged = movement.with_user(self.me_user).with_context(
+            me_create_in_progress=True
+        )
+        with self.assertRaises(AccessError):
+            forged.write({"fojas": 77})
+
+    # action_set_origin_from_junco escribe con sudo(): exige poder leer el expediente
+    def test_set_origin_requires_read_access(self):
+        outsider = self.env["res.users"].create(
+            {
+                "name": "no_me",
+                "login": "no_me",
+                "group_ids": [(6, 0, [self.env.ref("base.group_user").id])],
+            }
+        )
+        with self.assertRaises(AccessError):
+            self.exp.with_user(outsider).action_set_origin_from_junco(self.dem.id)

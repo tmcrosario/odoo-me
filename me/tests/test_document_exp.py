@@ -5,6 +5,7 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import tagged
 from odoo.tests.common import TransactionCase
 
+from ..models.context_flags import CREATE_IN_PROGRESS
 from .common import current_classifier
 
 
@@ -1672,7 +1673,7 @@ class TestFojasLock(TransactionCase):
         delegados a tmc.document, que tiene su propia ACL).
         """
         self.expediente.with_user(self.operator_user).with_context(
-            me_create_in_progress=True
+            me_create_in_progress=CREATE_IN_PROGRESS
         ).write({"fojas": 99})
         self.expediente.invalidate_recordset(["fojas"])
         self.assertEqual(self.expediente.fojas, 99)
@@ -1691,7 +1692,7 @@ class TestFojasLock(TransactionCase):
         """
         # Simula el write() que el ORM emite en web_save con campos delegados.
         self.expediente.with_user(self.operator_user).with_context(
-            me_create_in_progress=True
+            me_create_in_progress=CREATE_IN_PROGRESS
         ).write({"document_object": "Referencia asignada durante alta"})
         self.expediente.invalidate_recordset(["document_object"])
         self.assertEqual(
@@ -3777,7 +3778,7 @@ class TestCurrentHolder029(TransactionCase):
     def test_holder_updates_when_user_id_corrected(self):
         """Cuando se corrige el user_id del último movimiento (#028), el holder se actualiza."""
         last_mov = self.expediente.document_movement_ids.sorted("id")[-1:]
-        last_mov.with_context(me_create_in_progress=True).write(
+        last_mov.with_context(me_create_in_progress=CREATE_IN_PROGRESS).write(
             {"user_id": self.user_b.id}
         )
         self.assertEqual(self.expediente.current_holder_id, self.user_b)
