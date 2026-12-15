@@ -61,7 +61,7 @@ La regla del **stack** es **BR-021, gobernada en `odoo-junco`** (asimetría de o
 expediente autorizante). Acá se registra **el lado ME**, sin duplicarla:
 
 - **DEM**: ME **cede** jurisdicción/origen a JUNCO; JUNCO los escribe sobre
-  `me.document_exp` vía `action_set_origin_from_junco()` (EPIC-004). La "Repartición
+  `me.document_exp` vía `_set_origin_from_junco()` (EPIC-004). La "Repartición
   Solicitante" de JUNCO espeja el `source`.
 - **CM**: entra por **sello de recepción**; ME solo **marca** el origen CM; **no** se
   carga repartición; **no** pasa por Junta de Compras. Del lado de JUNCO (BR-021, desde
@@ -71,8 +71,8 @@ expediente autorizante). Acá se registra **el lado ME**, sin duplicarla:
   `recommendation`, ficha NTA). Nada de eso cambia lo que carga ME.
 - **TMC interno**: excluido del selector de expediente autorizante en JUNCO (BR-005).
 - **Excepción DEM+Nota** (EPIC-004/TASK-002): las Notas **no** van a JUNCO → ME carga
-  jurisdicción/origen al ingreso (y `action_set_origin_from_junco` rechaza Notas,
-  defensa en profundidad).
+  jurisdicción/origen al ingreso (y `_set_origin_from_junco` rechaza Notas, defensa en
+  profundidad).
 
 Ref.: `business_rules.md` (regla "Permisos cross-sistema" y las de EPIC-004);
 `odoo-junco` → `business_rules.md` **BR-021**, `circuito_veedor_pro11.md`,

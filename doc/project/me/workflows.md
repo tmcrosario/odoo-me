@@ -7,7 +7,7 @@
 > **Verificado contra código vigente — EPIC-001/TASK-001 (2026-06-19).** Deltas
 > posteriores a #030 incorporados: **EPIC-004** (en DEM,
 > `jurisdiction_dependence`/`source_dependence_id` los completa JUNCO vía
-> `action_set_origin_from_junco()` — **salvo en Notas**, que se cargan en ME al ingreso
+> `_set_origin_from_junco()` — **salvo en Notas**, que se cargan en ME al ingreso
 > (TASK-002); el 1er movimiento automático usa `dependence_id` como origen, o la
 > jurisdicción en una Nota (TASK-003), o Compras y Suministros en una compra DEM
 > (EPIC-007/TASK-012) — ver Workflow 1, Workflow 4 y `business_rules.md`); **EPIC-003**
@@ -54,12 +54,12 @@ intervención del usuario.
      `jurisdiction_dependence` ni `source_dependence_id`. En la vista están **readonly**
      y **ocultos si vacíos** (`document_exp_views.xml`): quedan vacíos al ingresar y los
      completa **JUNCO** al vincular el expediente a un proceso, vía
-     `action_set_origin_from_junco()`.
+     `_set_origin_from_junco()`.
    - **DEM con tema Nota** (EPIC-004/TASK-002): una Nota no va a JUNCO, así que el
      operador **carga** la jurisdicción (visible, editable y **obligatoria** al alta) y
      la repartición (obligatoria si la jurisdicción tiene reparticiones, ver Evidence).
      Después del alta solo un manager puede cambiarlas (guard de `write()`). JUNCO **no
-     puede** escribir el origen de una Nota: `action_set_origin_from_junco()` lanza
+     puede** escribir el origen de una Nota: `_set_origin_from_junco()` lanza
      `UserError`.
    - **TMC**: `jurisdiction_dependence` se auto-asigna a TMC y es readonly.
      `source_dependence_id` no es requerido.
@@ -95,7 +95,7 @@ intervención del usuario.
 - DEM + Nota, jurisdicción obligatoria: `required` de vista (solo al alta) +
   `_validate_nota_jurisdiction()` (en `create()`, en `write()` si se toca el tema, y
   como `@api.constrains('jurisdiction_dependence')`). Rechazo desde JUNCO:
-  `action_set_origin_from_junco()`.
+  `_set_origin_from_junco()`.
 - Limpieza de `source_dependence_id` al cambiar jurisdicción:
   `_onchange_jurisdiction_dependence()`
 

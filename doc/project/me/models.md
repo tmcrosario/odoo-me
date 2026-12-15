@@ -53,11 +53,11 @@ Modelos extendidos por `me` vía `_inherit` (no son `_name` propios): `tmc.depen
 - **EPIC-004**: `jurisdiction_dependence` ya **no es required** (solo DEM queda vacío al
   ingresar; TMC/CM se autoasignan en `create()`). Para DEM de compras,
   `jurisdiction_dependence` y `source_dependence_id` los completa **JUNCO** vía el
-  método público `action_set_origin_from_junco(jurisdiction_id, source_id=False)`
-  (valida DEM-only + clasificador vigente `tmc.dependence_order`, `sudo()` acotado,
+  método público `_set_origin_from_junco(jurisdiction_id, source_id=False)` (valida
+  DEM-only + clasificador vigente `tmc.dependence_order`, `sudo()` acotado,
   idempotente). **Excepción: DEM con tema Nota** (TASK-002): una Nota no va a JUNCO, así
   que ME carga jurisdicción (obligatoria) y repartición al ingreso, y
-  `action_set_origin_from_junco` **rechaza** las Notas con `UserError`. Ver
+  `_set_origin_from_junco` **rechaza** las Notas con `UserError`. Ver
   [`security.md`](security.md) (canal de escritura) y
   [`business_rules.md`](business_rules.md).
 - **Temas raíz del expediente (junco:EPIC-011)**: `_EXP_ROOT_TOPIC_XMLIDS` fija **por

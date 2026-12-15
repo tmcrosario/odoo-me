@@ -34,7 +34,7 @@ class DocumentExp(models.Model):
         help=(
             "Jurisdiction dependence for this expediente. For DEM origin it is left "
             "empty at intake and written later by JUNCO via "
-            "action_set_origin_from_junco() (EPIC-004). TMC/CM auto-assign it in create()."
+            "_set_origin_from_junco() (EPIC-004). TMC/CM auto-assign it in create()."
         ),
     )
     source_dependence_id = fields.Many2one(
@@ -426,16 +426,37 @@ class DocumentExp(models.Model):
                 defaults["document_type_id"] = exp_type.id
         return defaults
 
+    @api.model
+    def _get_allowed_jurisdictions(self):
+        """Jurisdicciones del clasificador vigente (hijas de adm)."""
+        adm = self.env.ref("tmc_data.tmc_dependence_adm", raise_if_not_found=False)
+        if not adm:
+            return self.env["tmc.dependence"].browse()
+        return (
+            self.env["tmc.dependence_order"]
+            .search([("parent_id", "=", adm.id), ("in_current_classifier", "=", True)])
+            .mapped("dependence_id")
+        )
+
+    @api.model
+    def _get_valid_sources(self, jurisdiction):
+        """Reparticiones del clasificador vigente bajo una jurisdicción."""
+        if not jurisdiction:
+            return self.env["tmc.dependence"].browse()
+        return (
+            self.env["tmc.dependence_order"]
+            .search(
+                [
+                    ("parent_id", "=", jurisdiction.id),
+                    ("in_current_classifier", "=", True),
+                ]
+            )
+            .mapped("dependence_id")
+        )
+
     @api.depends()
     def _compute_allowed_jurisdictions(self):
-        adm = self.env.ref("tmc_data.tmc_dependence_adm", raise_if_not_found=False)
-        if adm:
-            orders = self.env["tmc.dependence_order"].search(
-                [("parent_id", "=", adm.id), ("in_current_classifier", "=", True)]
-            )
-            jurisdictions = orders.mapped("dependence_id")
-        else:
-            jurisdictions = self.env["tmc.dependence"].browse()
+        jurisdictions = self._get_allowed_jurisdictions()
         for record in self:
             record.allowed_jurisdiction_ids = jurisdictions
 
@@ -443,16 +464,9 @@ class DocumentExp(models.Model):
     def _compute_allowed_sub_dependences(self):
         """Computar las reparticiones hijas de la jurisdicción seleccionada"""
         for record in self:
-            if record.jurisdiction_dependence:
-                sub_orders = self.env["tmc.dependence_order"].search(
-                    [
-                        ("parent_id", "=", record.jurisdiction_dependence.id),
-                        ("in_current_classifier", "=", True),
-                    ]
-                )
-                record.allowed_sub_dependence_ids = sub_orders.mapped("dependence_id")
-            else:
-                record.allowed_sub_dependence_ids = self.env["tmc.dependence"].browse()
+            record.allowed_sub_dependence_ids = self._get_valid_sources(
+                record.jurisdiction_dependence
+            )
 
     _ALLOWED_DEPENDENCE_ABBREVIATIONS = frozenset({"DEM", "TMC", "CM"})
 
@@ -647,7 +661,7 @@ class DocumentExp(models.Model):
                     )
                 )
 
-    def action_set_origin_from_junco(self, jurisdiction_id, source_id=False):
+    def _set_origin_from_junco(self, jurisdiction_id, source_id=False):
         """Single controlled entry point for JUNCO to write the origin of a DEM
         expediente (EPIC-004 / D-4).
 
@@ -659,8 +673,6 @@ class DocumentExp(models.Model):
         is a safe no-op write (used from JUNCO's inverse, which may run on every save).
         """
         self.ensure_one()
-        # Public RPC method that writes with sudo(): require read access first
-        self.check_access("read")
         if self.dependence_id.abbreviation != "DEM":
             raise exceptions.UserError(
                 self.env._(
@@ -681,7 +693,14 @@ class DocumentExp(models.Model):
                 )
             )
         jurisdiction = self.env["tmc.dependence"].browse(jurisdiction_id)
-        if jurisdiction not in self.allowed_jurisdiction_ids:
+        # Unchanged origin: skip validation so a retired jurisdiction (classifier
+        # rollover) does not block later saves of the JUNCO process
+        if (
+            self.jurisdiction_dependence == jurisdiction
+            and self.source_dependence_id.id == (source_id or False)
+        ):
+            return True
+        if jurisdiction not in self._get_allowed_jurisdictions():
             raise exceptions.UserError(
                 self.env._(
                     "Invalid jurisdiction: it is not a valid DEM jurisdiction in the "
@@ -690,16 +709,7 @@ class DocumentExp(models.Model):
             )
         # Sub-dependences valid for the jurisdiction being set (mirror of
         # _compute_allowed_sub_dependences, computed for that jurisdiction).
-        valid_sources = (
-            self.env["tmc.dependence_order"]
-            .search(
-                [
-                    ("parent_id", "=", jurisdiction.id),
-                    ("in_current_classifier", "=", True),
-                ]
-            )
-            .mapped("dependence_id")
-        )
+        valid_sources = self._get_valid_sources(jurisdiction)
         if valid_sources:
             if not source_id:
                 raise exceptions.UserError(
@@ -807,6 +817,37 @@ class DocumentExp(models.Model):
                     }
                 }
 
+    _CREATE_M2M_COMMANDS = frozenset(
+        {fields.Command.LINK, fields.Command.CLEAR, fields.Command.SET}
+    )
+
+    @api.model
+    def _check_create_vals(self, vals_list):
+        """Reject values that would write through the elevated create."""
+        if self.env.user.has_group("me.group_manager"):
+            return
+        for vals in vals_list:
+            if vals.get("document_id"):
+                raise exceptions.AccessError(
+                    self.env._("The parent document cannot be set on create.")
+                )
+            for key, value in vals.items():
+                field = self._fields.get(key)
+                if not field or field.type not in ("one2many", "many2many"):
+                    continue
+                allowed = self._CREATE_M2M_COMMANDS if field.type == "many2many" else ()
+                for command in value or []:
+                    if (
+                        not isinstance(command, list | tuple)
+                        or command[0] not in allowed
+                    ):
+                        raise exceptions.AccessError(
+                            self.env._(
+                                "The field %s only accepts link commands on create.",
+                                field.string,
+                            )
+                        )
+
     @api.model_create_multi
     def create(self, vals_list):  # noqa: C901
         # Validate and extract date before calling super().
@@ -856,6 +897,7 @@ class DocumentExp(models.Model):
         # contra los permisos REALES del llamador ANTES de elevar. self es el recordset
         # vacío del modelo y no está elevado → chequea el permiso a nivel modelo.
         self.check_access("create")
+        self._check_create_vals(vals_list)
         records = super(
             DocumentExp,
             self.with_context(me_create_in_progress=CREATE_IN_PROGRESS).sudo(),
@@ -887,14 +929,15 @@ class DocumentExp(models.Model):
             "tmc_data.tmc_dependence_comp", raise_if_not_found=False
         )
         for record in records:
-            # Crear registro en RAA (acoplamiento implícito — raa no está en __manifest__.py).
+            # Crear registro en RAA (solo si raa está instalado: raa depende de me, no al revés).
             # sudo() necesario: la creación RAA es un efecto interno del sistema;
             # el usuario no necesita permisos en raa.registry_aa para crear expedientes.
-            env_create["raa.registry_aa"].sudo().create(
-                {
-                    "document_id": record.document_id.id,
-                }
-            )
+            if "raa.registry_aa" in env_create:
+                env_create["raa.registry_aa"].sudo().create(
+                    {
+                        "document_id": record.document_id.id,
+                    }
+                )
             # Movimientos automáticos de ingreso.
             # Si el expediente proviene de TMC, el origen ya es TMC, por lo que el
             # movimiento origen→TMC sería TMC→TMC (sin sentido): se genera solo TMC→ME.
@@ -1012,7 +1055,7 @@ class DocumentExp(models.Model):
         if self.env.context.get(
             "me_create_in_progress"
         ) is not CREATE_IN_PROGRESS and not self.env.user.has_group("me.group_manager"):
-            # Controlled origin write from JUNCO (EPIC-004 / D-4). action_set_origin_from_junco()
+            # Controlled origin write from JUNCO (EPIC-004 / D-4). _set_origin_from_junco()
             # validates scope (DEM) and values before reaching here; this branch only
             # confirms the write is restricted to the two origin fields, so the context
             # flag can never become a general bypass of the guard below.
@@ -1146,10 +1189,10 @@ class DocumentExp(models.Model):
             document = record.document_id
             # Eliminar raa.registry_aa antes de tmc.document para evitar
             # violación de la FK constraint (raa.document_id RESTRICT).
-            raa = self.env["raa.registry_aa"].search(
-                [("document_id", "=", document.id)]
-            )
-            raa.unlink()
+            if "raa.registry_aa" in self.env:
+                self.env["raa.registry_aa"].search(
+                    [("document_id", "=", document.id)]
+                ).unlink()
             # raa.unlink() puede haber eliminado tmc.document (si estaba vacío);
             # solo eliminar manualmente si aún existe.
             if document.exists():

@@ -791,11 +791,11 @@ msgstr "Es Automático"
 #: model:ir.model.fields,help:me.field_me_document_exp__jurisdiction_dependence
 msgid ""
 "Jurisdiction dependence for this expediente. For DEM origin it is left empty "
-"at intake and written later by JUNCO via action_set_origin_from_junco() "
+"at intake and written later by JUNCO via _set_origin_from_junco() "
 "(EPIC-004). TMC/CM auto-assign it in create()."
 msgstr ""
 "Dependencia de jurisdicción de este expediente. En origen DEM queda vacía al "
-"ingreso y la completa JUNCO después mediante action_set_origin_from_junco() "
+"ingreso y la completa JUNCO después mediante _set_origin_from_junco() "
 "(EPIC-004). TMC/CM la asignan solos en create()."
 
 #. module: me
@@ -947,3 +947,15 @@ msgstr ""
 #: code:addons/me/models/document_exp.py:0
 msgid "undefined"
 msgstr "indefinida"
+
+#. module: me
+#. odoo-python
+#: code:addons/me/models/document_exp.py:0
+msgid "The field %s only accepts link commands on create."
+msgstr "El campo %s solo acepta comandos de vínculo al crear."
+
+#. module: me
+#. odoo-python
+#: code:addons/me/models/document_exp.py:0
+msgid "The parent document cannot be set on create."
+msgstr "El documento padre no se puede definir al crear."

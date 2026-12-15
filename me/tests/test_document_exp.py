@@ -243,7 +243,7 @@ class TestDocumentExp(TransactionCase):
 
     def _wire_classifier(self):
         """Crear jurisdicciones DEM válidas bajo tmc_dependence_adm para que el método
-        action_set_origin_from_junco pueda validarlas. Devuelve (jur_con_sub, source,
+        _set_origin_from_junco pueda validarlas. Devuelve (jur_con_sub, source,
         jur_sin_sub). Saltea el test si el clasificador de tmc_data no está disponible."""
         adm = self.env.ref("tmc_data.tmc_dependence_adm", raise_if_not_found=False)
         if not adm:
@@ -295,7 +295,7 @@ class TestDocumentExp(TransactionCase):
         """Happy path: el método escribe jurisdiction + source en un DEM vacío."""
         jur, src, _ = self._wire_classifier()
         exp = self._create_dem_without_origin(99995)
-        exp.action_set_origin_from_junco(jur.id, src.id)
+        exp._set_origin_from_junco(jur.id, src.id)
         self.assertEqual(exp.jurisdiction_dependence, jur)
         self.assertEqual(exp.source_dependence_id, src)
 
@@ -303,7 +303,7 @@ class TestDocumentExp(TransactionCase):
         """source_id=False es válido para una jurisdicción sin sub-dependencias."""
         _, _, jur_nosub = self._wire_classifier()
         exp = self._create_dem_without_origin(99996)
-        exp.action_set_origin_from_junco(jur_nosub.id)
+        exp._set_origin_from_junco(jur_nosub.id)
         self.assertEqual(exp.jurisdiction_dependence, jur_nosub)
         self.assertFalse(exp.source_dependence_id)
 
@@ -318,7 +318,7 @@ class TestDocumentExp(TransactionCase):
         )
         exp = self.env["me.document_exp"].create(tmc_vals)
         with self.assertRaises(UserError):
-            exp.action_set_origin_from_junco(self.dep_jur.id)
+            exp._set_origin_from_junco(self.dep_jur.id)
 
     def test_set_origin_from_junco_invalid_jurisdiction_raises(self):
         """Jurisdicción fuera del clasificador (no hija de adm) → UserError."""
@@ -328,7 +328,7 @@ class TestDocumentExp(TransactionCase):
             {"name": "Bogus Jur", "abbreviation": "BOGUS"}
         )
         with self.assertRaises(UserError):
-            exp.action_set_origin_from_junco(bogus.id)
+            exp._set_origin_from_junco(bogus.id)
 
     def test_set_origin_from_junco_invalid_source_raises(self):
         """source que no es hijo de la jurisdicción → UserError."""
@@ -338,16 +338,46 @@ class TestDocumentExp(TransactionCase):
             {"name": "Bogus Src", "abbreviation": "BSRC"}
         )
         with self.assertRaises(UserError):
-            exp.action_set_origin_from_junco(jur.id, bogus_src.id)
+            exp._set_origin_from_junco(jur.id, bogus_src.id)
 
     def test_set_origin_from_junco_idempotent(self):
         """Llamar 2 veces con los mismos valores no falla (se llama en el inverse)."""
         jur, src, _ = self._wire_classifier()
         exp = self._create_dem_without_origin(99980)
-        exp.action_set_origin_from_junco(jur.id, src.id)
-        exp.action_set_origin_from_junco(jur.id, src.id)
+        exp._set_origin_from_junco(jur.id, src.id)
+        exp._set_origin_from_junco(jur.id, src.id)
         self.assertEqual(exp.jurisdiction_dependence, jur)
         self.assertEqual(exp.source_dependence_id, src)
+
+    def _closed_classifier_order(self, jur):
+        """Mover las órdenes de una jurisdicción a un clasificador ya cerrado."""
+        closed = self.env["tmc.classifier"].create(
+            {"kind": "institutional", "period": "2015", "due_date": "2015-06-30"}
+        )
+        orders = self.env["tmc.dependence_order"].search(
+            [("dependence_id", "=", jur.id)]
+        )
+        orders.write({"classifier_ids": [(6, 0, [closed.id])]})
+        self.assertFalse(any(orders.mapped("in_current_classifier")))
+
+    def test_set_origin_from_junco_rejects_closed_classifier_jurisdiction(self):
+        """Una jurisdicción solo presente en un clasificador cerrado no se ofrece."""
+        jur, _, jur_nosub = self._wire_classifier()
+        self._closed_classifier_order(jur_nosub)
+        exp = self._create_dem_without_origin(99979)
+        self.assertNotIn(jur_nosub, exp.allowed_jurisdiction_ids)
+        self.assertIn(jur, exp.allowed_jurisdiction_ids)
+        with self.assertRaises(UserError):
+            exp._set_origin_from_junco(jur_nosub.id)
+
+    def test_set_origin_from_junco_unchanged_origin_survives_rollover(self):
+        """Guardar el mismo origen no falla aunque su clasificador ya se cerró."""
+        jur, src, _ = self._wire_classifier()
+        exp = self._create_dem_without_origin(99978)
+        exp._set_origin_from_junco(jur.id, src.id)
+        self._closed_classifier_order(jur)
+        self.assertTrue(exp._set_origin_from_junco(jur.id, src.id))
+        self.assertEqual(exp.jurisdiction_dependence, jur)
 
     def test_set_origin_from_junco_callable_by_non_manager(self):
         """Un no-manager (me.group_user) NO puede escribir la jurisdicción con un write
@@ -363,7 +393,7 @@ class TestDocumentExp(TransactionCase):
         )
         with self.assertRaises(AccessError):
             exp.with_user(user).write({"jurisdiction_dependence": jur.id})
-        exp.with_user(user).action_set_origin_from_junco(jur.id, src.id)
+        exp.with_user(user)._set_origin_from_junco(jur.id, src.id)
         exp.invalidate_recordset(["jurisdiction_dependence", "source_dependence_id"])
         self.assertEqual(exp.jurisdiction_dependence, jur)
         self.assertEqual(exp.source_dependence_id, src)
@@ -2024,7 +2054,7 @@ class TestJurisdictionConditional012(TransactionCase):
     def test_create_dem_without_jurisdiction_succeeds(self):
         """EPIC-004: create() con dependence_id=DEM sin jurisdiction_dependence ya NO
         falla. La jurisdicción queda vacía al ingresar (la completa JUNCO después vía
-        action_set_origin_from_junco). Antes era required=True; ahora es opcional."""
+        _set_origin_from_junco). Antes era required=True; ahora es opcional."""
         exp = self.env["me.document_exp"].create(
             self._make_vals(55555, self.dep_dem.id)
         )

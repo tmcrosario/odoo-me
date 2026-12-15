@@ -48,7 +48,7 @@ class TestNotaOrigin(TransactionCase):
         ) or Dep.create({"name": "Mesa de Entradas", "abbreviation": "ME"})
 
         # Jurisdicción válida del clasificador (colgada de adm) para que
-        # action_set_origin_from_junco pueda validarla.
+        # _set_origin_from_junco pueda validarla.
         adm = self.env.ref("tmc_data.tmc_dependence_adm", raise_if_not_found=False)
         if not adm:
             self.skipTest("tmc_data.tmc_dependence_adm no disponible en esta DB")
@@ -145,7 +145,7 @@ class TestNotaOrigin(TransactionCase):
         exp = self.env["me.document_exp"].create(
             self._vals(99807, self.topic_licitacion)
         )
-        exp.action_set_origin_from_junco(self.jur.id)
+        exp._set_origin_from_junco(self.jur.id)
         self.assertEqual(exp.jurisdiction_dependence, self.jur)
 
     # --- Guarda defensiva: JUNCO no pisa una Nota ---
@@ -169,7 +169,7 @@ class TestNotaOrigin(TransactionCase):
             self._vals(99808, self.topic_nota, jurisdiction_dependence=self.jur.id)
         )
         with self.assertRaises(exceptions.UserError) as ctx:
-            exp.action_set_origin_from_junco(otra_jur.id)
+            exp._set_origin_from_junco(otra_jur.id)
         self.assertIn("Nota", str(ctx.exception))
         # Lo cargado por Mesa quedó intacto (el punto de la guarda).
         self.assertEqual(exp.jurisdiction_dependence, self.jur)

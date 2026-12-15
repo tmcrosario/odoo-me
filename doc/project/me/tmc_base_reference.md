@@ -217,5 +217,4 @@ figura. **De él depende todo el filtrado de origen de `me`:**
   (`in_current_classifier`).
 - **Reparticiones** ofrecidas (`allowed_sub_dependence_ids`): las dependencias cuyo
   `parent_id` es la jurisdicción elegida.
-- `action_set_origin_from_junco` valida jurisdicción y repartición contra este mismo
-  árbol.
+- `_set_origin_from_junco` valida jurisdicción y repartición contra este mismo árbol.

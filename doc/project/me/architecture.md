@@ -17,8 +17,8 @@
 > verdad** son los docs hermanos (`models.md`, `business_rules.md`, `workflows.md`,
 > `security.md`, `tests_plan.md`), actualizados con los deltas EPIC-003 (filtros +
 > `current_location_dependence_id`) y EPIC-004 (cesión de carga DEM a JUNCO, 1er
-> movimiento por `dependence_id`, método `action_set_origin_from_junco`). No tratar §1–6
-> como vigentes donde discrepen de esos docs.
+> movimiento por `dependence_id`, método `_set_origin_from_junco`). No tratar §1–6 como
+> vigentes donde discrepen de esos docs.
 >
 > **Revalidado 2026-07-15** con dos cambios **gobernados en `odoo-junco`** que
 > aterrizaron código en ME: **`junco:EPIC-015`** (permisos cross-sistema — el operativo

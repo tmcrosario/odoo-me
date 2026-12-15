@@ -114,11 +114,11 @@ Si el usuario **no** es `me.group_manager` y **no** hay contexto
   manager.").
 - **Canal EPIC-004 (`me_origin_from_junco`):** excepción restringida a exactamente
   `jurisdiction_dependence` / `source_dependence_id`, para que JUNCO complete el origen
-  de un DEM vía `action_set_origin_from_junco()` (valida DEM-only + clasificador
-  vigente, eleva con `sudo()`). También **rechaza con `UserError` los expedientes con
-  tema Nota** (defensa en profundidad: lo que impide llegar desde JUNCO es solo un
-  domain de vista). No referencia grupos de `junco` (evita dependencia inversa);
-  seguridad = validación interna + superficie mínima.
+  de un DEM vía `_set_origin_from_junco()` (valida DEM-only + clasificador vigente,
+  eleva con `sudo()`). También **rechaza con `UserError` los expedientes con tema Nota**
+  (defensa en profundidad: lo que impide llegar desde JUNCO es solo un domain de vista).
+  No referencia grupos de `junco` (evita dependencia inversa); seguridad = validación
+  interna + superficie mínima.
 
 ### `me.document_exp.create()` (`me/models/document_exp.py`)
 
@@ -192,7 +192,7 @@ movimiento:
 | **`create()` → `super(... .sudo()).create()`** (`check_access('create')` antes del `super()`; des-elevación con `records.sudo(self.env.su)` después) | **junco:EPIC-015**: el operativo ya solo lee GD, pero el `_inherits` crea el `tmc.document` padre **dentro** de este `super()`. Se eleva para permitir el alta; se **des-eleva** de inmediato (`records.sudo(self.env.su)`) para que movimientos y demás corran con los permisos del usuario. **Precedido por `self.check_access('create')`**: la elevación saltearía el ACL de `me.document_exp` (`ir.model.access.check` corta por `env.su`) |
 | `create()` → `raa.registry_aa.sudo().create()`                                                                                                       | el alta en RAA es un efecto interno del sistema; el operador no necesita permisos en `raa`                                                                                                                                                                                                                                                                                                                                                     |
 | `_set_main_topic_id()` / `_set_secondary_topic_id()` / `write()` → `document_id.sudo().write()`                                                      | campos delegados van a `tmc.document`; el operativo hereda `tmc.group_read_only` (solo `read` sobre `tmc.document`), así que sin `sudo` no podría. El guard de ME es la frontera                                                                                                                                                                                                                                                               |
-| `action_set_origin_from_junco()` → `sudo().write()`                                                                                                  | da permiso ORM para escribir los 2 campos de origen; el canal `me_origin_from_junco` los acota en `write()`                                                                                                                                                                                                                                                                                                                                    |
+| `_set_origin_from_junco()` → `sudo().write()`                                                                                                        | da permiso ORM para escribir los 2 campos de origen; el canal `me_origin_from_junco` los acota en `write()`                                                                                                                                                                                                                                                                                                                                    |
 | `create()` → `record.sudo()._update_document_date()`                                                                                                 | el seteo de fecha del padre es parte de la creación elevada (arriba); sin `sudo` el `check_access('write')` que ahora impone el método cortaría el alta del operativo (read-only sobre GD). El camino gobernado por ACL real es `write()` (manager-only, sin `sudo`)                                                                                                                                                                           |
 
 Todas son `sudo()` **acotadas**: a una operación puntual (las 3 últimas) o a un tramo

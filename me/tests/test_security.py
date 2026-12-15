@@ -1,4 +1,5 @@
 from odoo.exceptions import AccessError
+from odoo.service.model import get_public_method
 from odoo.tests import tagged
 from odoo.tests.common import TransactionCase
 
@@ -194,14 +195,50 @@ class TestMeSecurity(TransactionCase):
         with self.assertRaises(AccessError):
             forged.write({"fojas": 77})
 
-    # action_set_origin_from_junco escribe con sudo(): exige poder leer el expediente
-    def test_set_origin_requires_read_access(self):
-        outsider = self.env["res.users"].create(
-            {
-                "name": "no_me",
-                "login": "no_me",
-                "group_ids": [(6, 0, [self.env.ref("base.group_user").id])],
-            }
-        )
+    # _set_origin_from_junco escribe con sudo(): no debe ser llamable por RPC
+    def test_set_origin_is_not_public(self):
         with self.assertRaises(AccessError):
-            self.exp.with_user(outsider).action_set_origin_from_junco(self.dem.id)
+            get_public_method(self.exp, "_set_origin_from_junco")
+
+    # create() corre elevado: un operativo no puede colar claves que escriban fuera de
+    # su alcance (padre existente, historial de pases, tópicos nuevos)
+    def _create_vals(self, **extra):
+        vals = {
+            "dependence_id": self.dem.id,
+            "document_type_id": self.exp_type.id,
+            "number": 900300,
+            "period": "2026",
+            "date": "2026-02-10",
+            "intake_date": "2026-02-12",
+            "document_object": "intento",
+        }
+        vals.update(extra)
+        return vals
+
+    def test_operator_create_rejects_existing_parent_document(self):
+        vals = self._create_vals(document_id=self.exp.document_id.id)
+        with self.assertRaises(AccessError):
+            self.env["me.document_exp"].with_user(self.me_user).create(vals)
+
+    def test_operator_create_rejects_movement_commands(self):
+        movement = self.exp.document_movement_ids[:1]
+        for command in ((2, movement.id), (1, movement.id, {"fojas": 1})):
+            with self.assertRaises(AccessError):
+                self.env["me.document_exp"].with_user(self.me_user).create(
+                    self._create_vals(document_movement_ids=[command])
+                )
+
+    def test_operator_create_rejects_topic_creation(self):
+        with self.assertRaises(AccessError):
+            self.env["me.document_exp"].with_user(self.me_user).create(
+                self._create_vals(main_topic_ids=[(0, 0, {"name": "Colado"})])
+            )
+
+    def test_operator_create_accepts_topic_link(self):
+        topic = self.env["tmc.document_topic"].search([], limit=1)
+        exp = (
+            self.env["me.document_exp"]
+            .with_user(self.me_user)
+            .create(self._create_vals(main_topic_ids=[(6, 0, topic.ids)]))
+        )
+        self.assertEqual(exp.main_topic_ids, topic)
