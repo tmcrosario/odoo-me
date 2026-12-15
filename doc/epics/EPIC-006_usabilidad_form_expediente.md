@@ -1,5 +1,8 @@
 # EPIC-006 — Usabilidad del formulario de expedientes
 
+Nota: el botón Save propio de TASK-001 se quitó al integrar en 19.0; la flota usa
+`web_classic_form_buttons`.
+
 Estado: En progreso (sobre develop) — TASK-001 y TASK-002 Done Riesgo global: bajo
 (UX/cosmético; sin campos persistentes, ACL ni JS propio. TASK-002 suma un computed
 **no-stored** al modelo) Módulo: `me` Owner: sin asignar

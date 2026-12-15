@@ -649,7 +649,7 @@ esto es temporal, una funcionalidad pendiente, o una decisión deliberada.
 > - **8.2 → reclasificado:** `N/A` mientras no haya estados (atado a 8.1).
 > - **8.3 → resuelto:** `dependence_id` = origen del expediente (DEM/TMC/CM);
 >   `jurisdiction_dependence` = jurisdicción/secretaría. Documentado en
->   `business_rules.md` (regla multi-año, cesión DEM/EPIC-004).
+>   `business_rules.md` (regla del clasificador vigente, cesión DEM/EPIC-004).
 > - **8.4 → resuelto/documentado:** la búsqueda es por **`abbreviation = 'ME'`** (no por
 >   `name ilike`, como decía el texto histórico). Si la dependencia no existe, el 2º
 >   movimiento se omite **sin aviso** → limitación conocida (`business_rules.md`) + gap

@@ -70,7 +70,7 @@ class Movement(models.Model):
         # defaults['expediente_id'] solo si 'expediente_id' está en fields_list.
         # El form popup de un One2many no incluye expediente_id en fields_list,
         # por lo que se lee directamente del contexto como fallback.
-        expediente_id = defaults.get("expediente_id") or self._context.get(
+        expediente_id = defaults.get("expediente_id") or self.env.context.get(
             "default_expediente_id"
         )
         if expediente_id:
