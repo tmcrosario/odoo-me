@@ -69,12 +69,8 @@ Important fields include:
 - `main_topic_ids` → main topics
 - `secondary_topic_ids` → secondary topics
 
-The ME module extends this model through **delegation inheritance** (`_inherits`):
-
-`me.document_exp`
-
-Do not confuse it with `tmc.document_exp`, a **different model** of the base module (its
-own table and purpose). See [`models.md`](models.md).
+The ME module extends `tmc.document_exp` in place (`_inherit`). That base model uses
+delegation inheritance (`_inherits`) on `tmc.document`. See [`models.md`](models.md).
 
 ---
 
@@ -138,7 +134,7 @@ Conceptually:
 ```
 tmc.document
       ↓ extended by (_inherits)
-me.document_exp
+tmc.document_exp
       ↓ tracked through
 me.document_movement
 ```
@@ -189,7 +185,7 @@ Avoid:
 
 ## Validaciones de `tmc.document` que afectan a `me`
 
-Verificadas en `odoo-tmc/tmc/models/document.py` (2026-10-02). Como `me.document_exp`
+Verificadas en `odoo-tmc/tmc/models/document.py` (2026-10-02). Como `tmc.document_exp`
 delega en `tmc.document` (`_inherits`), el alta de un expediente crea el documento padre
 y **estas validaciones corren también sobre él**, salvo donde `me` las esquiva a
 propósito.

@@ -33,7 +33,7 @@ class TestMeSecurity(TransactionCase):
             self.dem and self.exp_type, "master data del clasificador requerida"
         )
         # expediente base creado como admin → su tmc.document padre es el target GD
-        self.exp = self.env["me.document_exp"].create(
+        self.exp = self.env["tmc.document_exp"].create(
             {
                 "dependence_id": self.dem.id,
                 "document_type_id": self.exp_type.id,
@@ -89,9 +89,9 @@ class TestMeSecurity(TransactionCase):
 
     # REGRESIÓN me:531 — el operativo crea un expediente; el tmc.document padre se
     # crea vía _inherits con el create elevado (sudo), sin ACL de escritura en GD
-    def test_me_user_can_create_expediente(self):
+    def test_me_user_can_create_document_exp(self):
         exp = (
-            self.env["me.document_exp"]
+            self.env["tmc.document_exp"]
             .with_user(self.me_user)
             .create(
                 {
@@ -109,11 +109,11 @@ class TestMeSecurity(TransactionCase):
         self.assertTrue(exp.document_id)  # el padre tmc.document quedó creado
 
     # Un lector de ME NO puede crear expedientes: el ACL le da create=0 sobre
-    # me.document_exp (ir.model.access.csv). El create() se eleva con sudo() para que el
+    # tmc.document_exp (ir.model.access.csv). El create() se eleva con sudo() para que el
     # _inherits cree el tmc.document padre, y esa elevación saltea el chequeo de ACL del
-    # propio me.document_exp (ir.model.access.check corta por env.su), así que create()
+    # propio tmc.document_exp (ir.model.access.check corta por env.su), así que create()
     # valida explícitamente contra los permisos del llamador ANTES de elevar.
-    def test_me_read_only_cannot_create_expediente(self):
+    def test_me_read_only_cannot_create_document_exp(self):
         reader = self.env["res.users"].create(
             {
                 "name": "me_reader",
@@ -122,7 +122,7 @@ class TestMeSecurity(TransactionCase):
             }
         )
         with self.assertRaises(AccessError) as cm:
-            self.env["me.document_exp"].with_user(reader).create(
+            self.env["tmc.document_exp"].with_user(reader).create(
                 {
                     "dependence_id": self.dem.id,
                     "document_type_id": self.exp_type.id,
@@ -134,13 +134,13 @@ class TestMeSecurity(TransactionCase):
                 }
             )
         # NO SIMPLIFICAR a un assertRaises(AccessError) pelado: pasaría igual SIN el fix.
-        # El create elevado saltea el ACL de me.document_exp (ir.model.access.check corta por
+        # El create elevado saltea el ACL de tmc.document_exp (ir.model.access.check corta por
         # env.su) y el AccessError llega enmascarado desde me.document_movement, que bloquea
         # de rebote por una coincidencia de la matriz de ACL (ningún grupo tiene create en
         # movimientos sin tenerlo en expedientes), no por la frontera que queremos probar.
         # Assertar el MODELO citado en el mensaje es lo único que discrimina el origen del
         # corte; sin este assert, la regresión vuelve y ninguna suite la ve.
-        self.assertIn("me.document_exp", str(cm.exception))
+        self.assertIn("tmc.document_exp", str(cm.exception))
 
     # el operativo LEE el tmc.document (GD) pero NO lo edita ni lo crea directamente
     def test_me_user_reads_gd_cannot_write_or_create(self):
@@ -218,26 +218,26 @@ class TestMeSecurity(TransactionCase):
     def test_operator_create_rejects_existing_parent_document(self):
         vals = self._create_vals(document_id=self.exp.document_id.id)
         with self.assertRaises(AccessError):
-            self.env["me.document_exp"].with_user(self.me_user).create(vals)
+            self.env["tmc.document_exp"].with_user(self.me_user).create(vals)
 
     def test_operator_create_rejects_movement_commands(self):
         movement = self.exp.document_movement_ids[:1]
         for command in ((2, movement.id), (1, movement.id, {"fojas": 1})):
             with self.assertRaises(AccessError):
-                self.env["me.document_exp"].with_user(self.me_user).create(
+                self.env["tmc.document_exp"].with_user(self.me_user).create(
                     self._create_vals(document_movement_ids=[command])
                 )
 
     def test_operator_create_rejects_topic_creation(self):
         with self.assertRaises(AccessError):
-            self.env["me.document_exp"].with_user(self.me_user).create(
+            self.env["tmc.document_exp"].with_user(self.me_user).create(
                 self._create_vals(main_topic_ids=[(0, 0, {"name": "Colado"})])
             )
 
     def test_operator_create_accepts_topic_link(self):
         topic = self.env["tmc.document_topic"].search([], limit=1)
         exp = (
-            self.env["me.document_exp"]
+            self.env["tmc.document_exp"]
             .with_user(self.me_user)
             .create(self._create_vals(main_topic_ids=[(6, 0, topic.ids)]))
         )

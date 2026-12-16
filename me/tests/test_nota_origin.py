@@ -84,7 +84,7 @@ class TestNotaOrigin(TransactionCase):
     # --- is_nota ---
 
     def test_is_nota_true_for_nota_topic(self):
-        exp = self.env["me.document_exp"].create(
+        exp = self.env["tmc.document_exp"].create(
             self._vals(99801, self.topic_nota, jurisdiction_dependence=self.jur.id)
         )
         self.assertTrue(exp.is_nota)
@@ -98,13 +98,13 @@ class TestNotaOrigin(TransactionCase):
         is_nota solo depende de `main_topic_ids`, queda False mientras se carga, la vista
         nunca muestra jurisdicción/repartición y al guardar el backend rechaza. Detectado
         en la verificación de UI del usuario."""
-        record = self.env["me.document_exp"].new(self._vals(99811))
+        record = self.env["tmc.document_exp"].new(self._vals(99811))
         self.assertFalse(record.is_nota)
         record.main_topic_id = self.topic_nota
         self.assertTrue(record.is_nota)
 
     def test_is_nota_false_for_purchase_topic(self):
-        exp = self.env["me.document_exp"].create(
+        exp = self.env["tmc.document_exp"].create(
             self._vals(99802, self.topic_licitacion)
         )
         self.assertFalse(exp.is_nota)
@@ -113,7 +113,7 @@ class TestNotaOrigin(TransactionCase):
 
     def test_dem_nota_can_load_jurisdiction(self):
         """El caso que motiva la task: una Nota del DEM carga su jurisdicción en ME."""
-        exp = self.env["me.document_exp"].create(
+        exp = self.env["tmc.document_exp"].create(
             self._vals(99803, self.topic_nota, jurisdiction_dependence=self.jur.id)
         )
         self.assertEqual(exp.jurisdiction_dependence, self.jur)
@@ -121,7 +121,7 @@ class TestNotaOrigin(TransactionCase):
     def test_dem_nota_without_jurisdiction_raises(self):
         """Backend: la jurisdicción es obligatoria en DEM + Nota (la UI no alcanza)."""
         with self.assertRaises(exceptions.ValidationError) as ctx:
-            self.env["me.document_exp"].create(self._vals(99804, self.topic_nota))
+            self.env["tmc.document_exp"].create(self._vals(99804, self.topic_nota))
         # Que falle por ESTA regla y no por otra validación cualquiera.
         self.assertIn("Nota", str(ctx.exception))
 
@@ -130,19 +130,19 @@ class TestNotaOrigin(TransactionCase):
     def test_dem_purchase_topic_still_allows_empty_origin(self):
         """EPIC-004 intacto: un DEM de compras se sigue creando sin jurisdicción
         (la completa JUNCO después). La nueva constrains NO debe alcanzarlo."""
-        exp = self.env["me.document_exp"].create(
+        exp = self.env["tmc.document_exp"].create(
             self._vals(99805, self.topic_licitacion)
         )
         self.assertFalse(exp.jurisdiction_dependence)
 
     def test_dem_without_topic_still_allows_empty_origin(self):
         """Un DEM sin tema tampoco se ve afectado por la constrains."""
-        exp = self.env["me.document_exp"].create(self._vals(99806))
+        exp = self.env["tmc.document_exp"].create(self._vals(99806))
         self.assertFalse(exp.jurisdiction_dependence)
 
     def test_junco_can_still_set_origin_on_purchase_topic(self):
         """La guarda nueva no rompe el camino de EPIC-004 para temas de compra."""
-        exp = self.env["me.document_exp"].create(
+        exp = self.env["tmc.document_exp"].create(
             self._vals(99807, self.topic_licitacion)
         )
         exp._set_origin_from_junco(self.jur.id)
@@ -165,7 +165,7 @@ class TestNotaOrigin(TransactionCase):
                 "classifier_ids": [(4, current_classifier(self.env).id)],
             }
         )
-        exp = self.env["me.document_exp"].create(
+        exp = self.env["tmc.document_exp"].create(
             self._vals(99808, self.topic_nota, jurisdiction_dependence=self.jur.id)
         )
         with self.assertRaises(exceptions.UserError) as ctx:
@@ -184,7 +184,7 @@ class TestNotaOrigin(TransactionCase):
         jurisdicción. Ninguna validación lo cubría: la de create() ya había pasado y
         `@api.constrains('jurisdiction_dependence')` no dispara porque ese campo no está
         en el write. Se valida en write() cuando el write toca el tema."""
-        exp = self.env["me.document_exp"].create(self._vals(99812))
+        exp = self.env["tmc.document_exp"].create(self._vals(99812))
         self.assertFalse(exp.is_nota)
         with self.assertRaises(exceptions.ValidationError) as ctx:
             exp.write({"main_topic_id": self.topic_nota.id})
@@ -193,7 +193,7 @@ class TestNotaOrigin(TransactionCase):
     def test_setting_nota_topic_after_save_with_jurisdiction_ok(self):
         """El mismo cambio de tema SÍ pasa si en el mismo write se carga la jurisdicción
         (que es como el form lo va a mandar: el campo queda editable mientras esté vacío)."""
-        exp = self.env["me.document_exp"].create(self._vals(99813))
+        exp = self.env["tmc.document_exp"].create(self._vals(99813))
         exp.write(
             {
                 "main_topic_id": self.topic_nota.id,
@@ -207,7 +207,7 @@ class TestNotaOrigin(TransactionCase):
         """No endurecer de más: sacarle el tema Nota a un expediente no debe bloquear
         (deja de aplicar la regla). El subtema va porque la licitación lo requiere
         (EPIC-004/TASK-005) — lo que se prueba es que el cambio DESDE Nota se permite."""
-        exp = self.env["me.document_exp"].create(
+        exp = self.env["tmc.document_exp"].create(
             self._vals(99814, self.topic_nota, jurisdiction_dependence=self.jur.id)
         )
         exp.write(
@@ -224,7 +224,7 @@ class TestNotaOrigin(TransactionCase):
         Se hizo visible al permitir editar la jurisdicción después del alta: el onchange
         corre sobre un registro YA guardado, se encontraba a sí mismo y avisaba "ya
         existe". Antes no se notaba porque estos campos nunca eran editables post-alta."""
-        exp = self.env["me.document_exp"].create(
+        exp = self.env["tmc.document_exp"].create(
             self._vals(99815, self.topic_nota, jurisdiction_dependence=self.jur.id)
         )
         exp.flush_recordset()
@@ -263,7 +263,7 @@ class TestNotaOrigin(TransactionCase):
         regla real vive en el guard de write(): un operativo no puede tocar el origen de
         un expediente ya guardado. NO relajar este test: es lo único que sostiene la
         decisión de negocio."""
-        exp = self.env["me.document_exp"].create(
+        exp = self.env["tmc.document_exp"].create(
             self._vals(99816, self.topic_nota, jurisdiction_dependence=self.jur.id)
         )
         operador = self.env["res.users"].create(
@@ -289,7 +289,7 @@ class TestNotaOrigin(TransactionCase):
     def test_nota_first_movement_origin_is_jurisdiction(self):
         """IDEA 4: el 1er movimiento automático de una Nota sale de la jurisdicción real
         (la secretaría), no del genérico dependence_id ('Departamento Ejecutivo')."""
-        exp = self.env["me.document_exp"].create(
+        exp = self.env["tmc.document_exp"].create(
             self._vals(99820, self.topic_nota, jurisdiction_dependence=self.jur.id)
         )
         first = self._first_auto_movement_to_tmc(exp)
@@ -301,7 +301,7 @@ class TestNotaOrigin(TransactionCase):
         1er movimiento sale de Compras y Suministros (EPIC-007/TASK-012), no de la
         jurisdicción; dependence_id del expediente sigue siendo DEM."""
         purchasing = self.env.ref("tmc_data.tmc_dependence_comp")
-        exp = self.env["me.document_exp"].create(
+        exp = self.env["tmc.document_exp"].create(
             self._vals(99821, self.topic_licitacion)
         )
         first = self._first_auto_movement_to_tmc(exp)
@@ -321,7 +321,7 @@ class TestNotaOrigin(TransactionCase):
         un campo stored corre las constrains que lo listan (orm/models.py,
         `_compute_field_value`) → `-u me` abortaría sobre estos registros y la base no
         cargaría. Verificado en me2: así falló antes de mover la validación a create()."""
-        exp = self.env["me.document_exp"].create(
+        exp = self.env["tmc.document_exp"].create(
             self._vals(99810, self.topic_licitacion)
         )
         self.assertFalse(exp.jurisdiction_dependence)
@@ -337,7 +337,7 @@ class TestNotaOrigin(TransactionCase):
     def test_onchange_topic_away_from_nota_clears_origin(self):
         """Si al cargar se cambia el tema de Nota a uno de compras, se limpia lo tipeado:
         en temas de compra el origen es de JUNCO y debe arrancar vacío (EPIC-004)."""
-        record = self.env["me.document_exp"].new(
+        record = self.env["tmc.document_exp"].new(
             self._vals(99809, self.topic_nota, jurisdiction_dependence=self.jur.id)
         )
         record.main_topic_id = self.topic_licitacion

@@ -4,20 +4,12 @@ from .context_flags import CREATE_IN_PROGRESS, ORIGIN_FROM_JUNCO
 
 
 class DocumentExp(models.Model):
-    _name = "me.document_exp"
-    _inherits = {"tmc.document": "document_id"}
+    _inherit = "tmc.document_exp"
     _description = "Expediente Registry"
     # Lista ordenada por ingreso más reciente primero; `id desc` desempata (intake_date es
     # un Date, muchos comparten día). Es el _order del modelo → default de todas las vistas
     # de lista (el <list> de Odoo no lleva orden propio en el arch).
     _order = "intake_date desc, id desc"
-
-    document_id = fields.Many2one(
-        "tmc.document",
-        required=True,
-        ondelete="cascade",
-        string="Document",
-    )
 
     # Field for filtering jurisdiction (first-level nodes 1.XX.00 in the classifier)
     allowed_jurisdiction_ids = fields.Many2many(
@@ -79,7 +71,7 @@ class DocumentExp(models.Model):
     )
 
     # relation= explícito: sin él colisionaría la tabla auto-inferida con allowed_exp_topic_ids
-    # (mismo par de modelos me.document_exp ↔ tmc.document_topic).
+    # (mismo par de modelos tmc.document_exp ↔ tmc.document_topic).
     allowed_secondary_topic_ids = fields.Many2many(
         comodel_name="tmc.document_topic",
         relation="me_exp_allowed_secondary_topic_rel",
@@ -140,7 +132,7 @@ class DocumentExp(models.Model):
     )
 
     document_movement_ids = fields.One2many(
-        "me.document_movement", "expediente_id", string="Movements"
+        "me.document_movement", "document_exp_id", string="Movements"
     )
 
     has_reentry = fields.Boolean(
@@ -893,7 +885,7 @@ class DocumentExp(models.Model):
         # padre a mano (rompería la delegación). Inmediatamente se des-eleva al
         # nivel su del llamador conservando me_create_in_progress, para que los
         # movimientos y demás corran con los permisos normales del usuario.
-        # El super() elevado saltea el chequeo de ACL del propio me.document_exp
+        # El super() elevado saltea el chequeo de ACL del propio tmc.document_exp
         # (ir.model.access.check corta por env.su), así que se valida explícitamente
         # contra los permisos REALES del llamador ANTES de elevar. self es el recordset
         # vacío del modelo y no está elevado → chequea el permiso a nivel modelo.
@@ -963,7 +955,7 @@ class DocumentExp(models.Model):
                     origin_dependence = purchasing_dependence or origin_dependence
                 env_create["me.document_movement"].create(
                     {
-                        "expediente_id": record.id,
+                        "document_exp_id": record.id,
                         "date": fields.Datetime.now(),
                         "origin_dependence_id": origin_dependence.id,
                         "destination_dependence_id": tmc_dependence.id,
@@ -976,7 +968,7 @@ class DocumentExp(models.Model):
             if tmc_dependence and mesa_entrada_dependence:
                 env_create["me.document_movement"].create(
                     {
-                        "expediente_id": record.id,
+                        "document_exp_id": record.id,
                         "date": fields.Datetime.now(),
                         "origin_dependence_id": tmc_dependence.id,
                         "destination_dependence_id": mesa_entrada_dependence.id,
@@ -1093,7 +1085,7 @@ class DocumentExp(models.Model):
             if is_only_create_cmds:
                 for record in self:
                     last_mov = self.env["me.document_movement"].search(
-                        [("expediente_id", "=", record.id)],
+                        [("document_exp_id", "=", record.id)],
                         order="id desc",
                         limit=1,
                     )
@@ -1185,7 +1177,7 @@ class DocumentExp(models.Model):
     def unlink(self):
         for record in self:
             # Capturar document antes de cualquier eliminación.
-            # raa.unlink() puede cascade-eliminar tmc.document y luego me.document_exp,
+            # raa.unlink() puede cascade-eliminar tmc.document y luego tmc.document_exp,
             # por lo que acceder a record.document_id después lanzaría MissingError.
             document = record.document_id
             # Eliminar raa.registry_aa antes de tmc.document para evitar

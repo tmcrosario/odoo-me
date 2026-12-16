@@ -11,7 +11,7 @@
 - Modelo principal: **`raa.registry_aa`** (`raa/models/registry_aa.py`).
 - Tiene `document_id` (Many2one → `tmc.document`) con constraint **UNIQUE** sobre
   `document_id` (`_document_id_unique` en `raa/models/registry_aa.py`).
-- Se **crea automáticamente** desde `me.document_exp.create()`:
+- Se **crea automáticamente** desde `tmc.document_exp.create()`:
   `env_create["raa.registry_aa"].sudo().create({"document_id": record.document_id.id})`
   (`create()` en `me/models/document_exp.py`; con `sudo()` porque el alta en RAA es un
   efecto interno y el operativo no tiene ACL de escritura en `raa`).
@@ -35,9 +35,9 @@ Al borrar un registro RAA, si su `tmc.document` está "vacío" (sin `date`,
 `document_object`, temas principales, documentos relacionados ni destacados), `unlink()`
 borra también el documento. Eso aplica a los documentos que crea el wizard de carga; un
 **expediente de `me` siempre tiene `date`**, así que su documento no se borra por esta
-vía. Igual, `me.document_exp.unlink()` borra el RAA primero y chequea
+vía. Igual, `tmc.document_exp.unlink()` borra el RAA primero y chequea
 `document.exists()` antes de borrar el documento. Permisos de ese borrado:
-[`../me/security.md`](../me/security.md) → `me.document_exp.unlink()`.
+[`../me/security.md`](../me/security.md) → `tmc.document_exp.unlink()`.
 
 ## Acoplamiento con `me` (decisión cerrada)
 

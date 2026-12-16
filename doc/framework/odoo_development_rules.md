@@ -99,7 +99,7 @@ msgstr "La fecha de ingreso no puede ser una fecha futura."
   ```python
   # Odoo 19:
   _unique_movement = models.Constraint(
-      'UNIQUE(expediente_id, origin_dependence_id, destination_dependence_id, date)',
+      'UNIQUE(document_exp_id, origin_dependence_id, destination_dependence_id, date)',
       'A movement with the same origin, destination and date already exists.',
   )
   ```

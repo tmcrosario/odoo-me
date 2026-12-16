@@ -57,9 +57,9 @@ msgid "Intake Register"
 msgstr "Mesa de Entrada"
 
 #. module: me
-#: model:ir.ui.menu,name:me.me_menu_reg_exp
-#: model:ir.model,name:me.model_me_document_exp
 #: model:ir.actions.act_window,name:me.document_exp_action_view_form
+#: model:ir.model,name:me.model_tmc_document_exp
+#: model:ir.ui.menu,name:me.me_menu_reg_exp
 msgid "Expediente Registry"
 msgstr "Registro de Expedientes"
 
@@ -72,8 +72,8 @@ msgstr "Crear un nuevo expediente"
 # me.document_exp — field labels
 # ---------------------------------------------------------------------------
 #. module: me
+#: model:ir.model.fields,field_description:me.field_tmc_document_exp__computed_name
 #: model_terms:ir.ui.view,arch_db:me.document_exp_view_form
-#: model:ir.model.fields,field_description:me.field_me_document_exp__computed_name
 msgid "Expediente Name"
 msgstr "Nombre del Expediente"
 
@@ -83,40 +83,40 @@ msgid "Fill in the basic fields to generate the name"
 msgstr "Complete los campos básicos para generar el nombre"
 
 #. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__external_key
+#: model:ir.model.fields,field_description:me.field_tmc_document_exp__external_key
 msgid "External Key"
 msgstr "Clave Externa"
 
 #. module: me
-#: model:ir.model.fields,help:me.field_me_document_exp__external_key
+#: model:ir.model.fields,help:me.field_tmc_document_exp__external_key
 msgid "Used by the municipality to identify expedientes"
 msgstr "Utilizada por la municipalidad para identificar expedientes"
 
 #. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__jurisdiction_dependence
+#: model:ir.model.fields,field_description:me.field_tmc_document_exp__jurisdiction_dependence
 #: model_terms:ir.ui.view,arch_db:me.document_exp_view_search
 msgid "Jurisdiction"
 msgstr "Jurisdicción"
 
 #. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__source_dependence_id
+#: model:ir.model.fields,field_description:me.field_tmc_document_exp__source_dependence_id
 msgid "Source Dependence"
 msgstr "Repartición"
 
 #. module: me
-#: model:ir.model.fields,help:me.field_me_document_exp__source_dependence_id
+#: model:ir.model.fields,help:me.field_tmc_document_exp__source_dependence_id
 msgid ""
 "Specific dependence within the jurisdiction that originated the expediente"
 msgstr ""
 "Repartición específica dentro de la jurisdicción que originó el expediente"
 
 #. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__current_fojas
+#: model:ir.model.fields,field_description:me.field_tmc_document_exp__current_fojas
 msgid "Current Page Count"
 msgstr "Fojas Actuales"
 
 #. module: me
-#: model:ir.model.fields,help:me.field_me_document_exp__current_fojas
+#: model:ir.model.fields,help:me.field_tmc_document_exp__current_fojas
 msgid ""
 "Page count of the last registered movement (movement with the highest id). "
 "Falls back to the intake page count when no movements exist."
@@ -125,77 +125,76 @@ msgstr ""
 "movimientos, vale la cantidad de fojas de ingreso."
 
 #. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__fojas
 #: model:ir.model.fields,field_description:me.field_me_document_movement__fojas
+#: model:ir.model.fields,field_description:me.field_tmc_document_exp__fojas
 msgid "Page Count"
 msgstr "Fojas"
 
 #. module: me
-#: model:ir.model.fields,help:me.field_me_document_exp__fojas
+#: model:ir.model.fields,help:me.field_tmc_document_exp__fojas
 msgid "Number of pages in the expediente"
 msgstr "Número de fojas del expediente"
 
 #. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__main_topic_id
+#: model:ir.model.fields,field_description:me.field_tmc_document_exp__main_topic_id
 #: model_terms:ir.ui.view,arch_db:me.document_exp_view_tree
-#: model_terms:ir.ui.view,arch_db:me.document_exp_view_form
 msgid "Subject"
 msgstr "Asunto"
 
 #. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__secondary_topic_id
+#: model:ir.model.fields,field_description:me.field_tmc_document_exp__secondary_topic_id
 msgid "Specification"
 msgstr "Especificación"
 
 #. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__intake_date
+#: model:ir.model.fields,field_description:me.field_tmc_document_exp__intake_date
 msgid "Intake Date"
 msgstr "Fecha de Ingreso"
 
 #. module: me
-#: model:ir.model.fields,help:me.field_me_document_exp__intake_date
+#: model:ir.model.fields,help:me.field_tmc_document_exp__intake_date
 msgid "Date when the expediente was physically received at the Intake Register"
 msgstr ""
 "Fecha en que el expediente fue físicamente recibido en la Mesa de Entrada"
 
 #. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__is_valid
+#: model:ir.model.fields,field_description:me.field_tmc_document_exp__is_valid
 msgid "Valid Expediente"
 msgstr "Expediente Válido"
 
 #. module: me
-#: model:ir.model.fields,help:me.field_me_document_exp__is_valid
+#: model:ir.model.fields,help:me.field_tmc_document_exp__is_valid
 msgid "Indicates whether the expediente has all basic fields filled"
 msgstr "Indica si el expediente tiene todos los campos básicos completos"
 
 #. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__is_origin_complete
+#: model:ir.model.fields,field_description:me.field_tmc_document_exp__is_origin_complete
 msgid "Complete Origin"
 msgstr "Origen Completo"
 
 #. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__dependence_abbreviation
+#: model:ir.model.fields,field_description:me.field_tmc_document_exp__dependence_abbreviation
 msgid "Origin Abbreviation"
 msgstr "Abreviatura de Origen"
 
 #. module: me
-#: model:ir.model.fields,help:me.field_me_document_exp__computed_name
+#: model:ir.model.fields,help:me.field_tmc_document_exp__computed_name
 msgid "Expediente name computed in real time"
 msgstr "Nombre del expediente generado en tiempo real"
 
 #. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__document_movement_ids
+#: model:ir.model.fields,field_description:me.field_tmc_document_exp__document_movement_ids
 #: model_terms:ir.ui.view,arch_db:me.document_exp_view_form
 msgid "Movements"
 msgstr "Movimientos"
 
 #. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__allowed_sub_dependence_ids
+#: model:ir.model.fields,field_description:me.field_tmc_document_exp__allowed_sub_dependence_ids
 msgid "Allowed Source Dependences"
 msgstr "Reparticiones Permitidas"
 
 #. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__allowed_exp_topic_ids
+#: model:ir.model.fields,field_description:me.field_tmc_document_exp__allowed_exp_topic_ids
 msgid "Allowed EXP Topics"
 msgstr "Temas Permitidos EXP"
 
@@ -203,8 +202,8 @@ msgstr "Temas Permitidos EXP"
 # me.document_exp — view labels (XML overrides)
 # ---------------------------------------------------------------------------
 #. module: me
+#: model:ir.model,name:me.model_tmc_document
 #: model_terms:ir.ui.view,arch_db:me.document_exp_view_tree
-#: model:ir.model.fields,field_description:me.field_me_document_exp__document_id
 msgid "Document"
 msgstr "Documento"
 
@@ -244,12 +243,12 @@ msgid "Related Documents"
 msgstr "Documentos Relacionados"
 
 #. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__has_reentry
+#: model:ir.model.fields,field_description:me.field_tmc_document_exp__has_reentry
 msgid "Has Reentry"
 msgstr "Con Reingreso"
 
 #. module: me
-#: model:ir.model.fields,help:me.field_me_document_exp__has_reentry
+#: model:ir.model.fields,help:me.field_tmc_document_exp__has_reentry
 msgid ""
 "True when the expediente has left the Tribunal at least once (movement to an "
 "external dependence) and then returned (subsequent movement to an internal "
@@ -280,8 +279,8 @@ msgid "With Institutional Reentry"
 msgstr "Con Reingreso Institucional"
 
 #. module: me
+#: model:ir.model.fields,field_description:me.field_tmc_document_exp__is_currently_internal
 #: model_terms:ir.ui.view,arch_db:me.document_exp_view_search
-#: model:ir.model.fields,field_description:me.field_me_document_exp__is_currently_internal
 msgid "Currently at Tribunal"
 msgstr "Actualmente en el Tribunal"
 
@@ -296,7 +295,7 @@ msgid "Originated at TMC"
 msgstr "Originados en el TMC"
 
 #. module: me
-#: model:ir.model.fields,help:me.field_me_document_exp__is_currently_internal
+#: model:ir.model.fields,help:me.field_tmc_document_exp__is_currently_internal
 msgid ""
 "True when the last registered movement of the expediente has a destination "
 "that belongs to the Tribunal (is_internal=True)."
@@ -305,12 +304,12 @@ msgstr ""
 "destino que pertenece al Tribunal (is_internal=True)."
 
 #. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__is_licitacion
+#: model:ir.model.fields,field_description:me.field_tmc_document_exp__is_licitacion
 msgid "Licitación"
 msgstr "Licitación"
 
 #. module: me
-#: model:ir.model.fields,help:me.field_me_document_exp__is_licitacion
+#: model:ir.model.fields,help:me.field_tmc_document_exp__is_licitacion
 msgid "True when the expediente's main topic is Licitación."
 msgstr "Verdadero cuando el tema principal del expediente es Licitación."
 
@@ -329,7 +328,6 @@ msgstr "Expediente"
 
 #. module: me
 #: model:ir.model.fields,field_description:me.field_me_document_movement__date
-#: model:ir.model.fields,field_description:me.field_me_document_exp__date
 msgid "Date"
 msgstr "Fecha"
 
@@ -551,7 +549,7 @@ msgid "In My Possession"
 msgstr "En mi poder"
 
 #. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__current_holder_id
+#: model:ir.model.fields,field_description:me.field_tmc_document_exp__current_holder_id
 msgid "Current Holder"
 msgstr "Poseedor Actual"
 
@@ -617,7 +615,7 @@ msgid "Attached to Legajo"
 msgstr "Adjuntos a Legajo"
 
 #. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__current_legajo_number
+#: model:ir.model.fields,field_description:me.field_tmc_document_exp__current_legajo_number
 msgid "Legajo Number"
 msgstr "Número de Legajo"
 
@@ -644,34 +642,27 @@ msgstr ""
 " dependientes."
 
 #. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__document_type_abbr
-msgid "Abbreviation"
-msgstr "Abreviatura"
-
-#. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__allowed_jurisdiction_ids
+#: model:ir.model.fields,field_description:me.field_tmc_document_exp__allowed_jurisdiction_ids
 msgid "Allowed Jurisdictions"
 msgstr "Jurisdicciones Permitidas"
 
 #. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__allowed_secondary_topic_ids
+#: model:ir.model.fields,field_description:me.field_tmc_document_exp__allowed_secondary_topic_ids
 msgid "Allowed Secondary Topics"
 msgstr "Subtemas Permitidos"
 
 #. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__create_uid
 #: model:ir.model.fields,field_description:me.field_me_document_movement__create_uid
 msgid "Created by"
 msgstr "Creado por"
 
 #. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__create_date
 #: model:ir.model.fields,field_description:me.field_me_document_movement__create_date
 msgid "Created on"
 msgstr "Creado el"
 
 #. module: me
-#: model:ir.model.fields,help:me.field_me_document_exp__current_location_dependence_id
+#: model:ir.model.fields,help:me.field_tmc_document_exp__current_location_dependence_id
 msgid ""
 "Current internal location office: destination dependence of the last "
 "registered movement, only when that destination is internal "
@@ -685,42 +676,22 @@ msgstr ""
 
 #. module: me
 #: model:ir.model,name:me.model_tmc_dependence
-#: model:ir.model.fields,field_description:me.field_me_document_exp__dependence_id
 msgid "Dependence"
 msgstr "Dependencia"
 
 #. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__current_location_dependence_id
+#: model:ir.model.fields,field_description:me.field_tmc_document_exp__current_location_dependence_id
 #: model_terms:ir.ui.view,arch_db:me.document_exp_view_search
 msgid "Destination Office"
 msgstr "Oficina de Destino"
 
 #. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__display_name
 #: model:ir.model.fields,field_description:me.field_me_document_movement__display_name
 #: model:ir.model.fields,field_description:me.field_tmc_dependence__display_name
+#: model:ir.model.fields,field_description:me.field_tmc_document__display_name
+#: model:ir.model.fields,field_description:me.field_tmc_document_exp__display_name
 msgid "Display Name"
 msgstr "Nombre para Mostrar"
-
-#. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__document_object_required
-msgid "Document Object Required"
-msgstr "Objeto del Documento Requerido"
-
-#. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__document_topic_ids
-msgid "Document Topic"
-msgstr "Tema del Documento"
-
-#. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__document_type_id
-msgid "Document Type"
-msgstr "Tipo de Documento"
-
-#. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__entry_date
-msgid "Entry Date"
-msgstr "Fecha de Entrada"
 
 #. module: me
 #. odoo-python
@@ -740,31 +711,12 @@ msgstr ""
 "de Entrada."
 
 #. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__highest_highlight
-msgid "Highest Highlight"
-msgstr "Destacado Máximo"
-
-#. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__highlight_ids
-msgid "Highlight"
-msgstr "Destacado"
-
-#. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__highlights_count
-msgid "Highlights Count"
-msgstr "Cantidad de Destacados"
-
-#. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__id
 #: model:ir.model.fields,field_description:me.field_me_document_movement__id
 #: model:ir.model.fields,field_description:me.field_tmc_dependence__id
+#: model:ir.model.fields,field_description:me.field_tmc_document__id
+#: model:ir.model.fields,field_description:me.field_tmc_document_exp__id
 msgid "ID"
 msgstr "ID"
-
-#. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__important
-msgid "Important"
-msgstr "Importante"
 
 #. module: me
 #. odoo-python
@@ -788,7 +740,7 @@ msgid "Is Automatic"
 msgstr "Es Automático"
 
 #. module: me
-#: model:ir.model.fields,help:me.field_me_document_exp__jurisdiction_dependence
+#: model:ir.model.fields,help:me.field_tmc_document_exp__jurisdiction_dependence
 msgid ""
 "Jurisdiction dependence for this expediente. For DEM origin it is left empty "
 "at intake and written later by JUNCO via _set_origin_from_junco() "
@@ -799,19 +751,17 @@ msgstr ""
 "(EPIC-004). TMC/CM la asignan solos en create()."
 
 #. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__write_uid
 #: model:ir.model.fields,field_description:me.field_me_document_movement__write_uid
 msgid "Last Updated by"
 msgstr "Última Actualización por"
 
 #. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__write_date
 #: model:ir.model.fields,field_description:me.field_me_document_movement__write_date
 msgid "Last Updated on"
 msgstr "Última Actualización el"
 
 #. module: me
-#: model:ir.model.fields,help:me.field_me_document_exp__current_legajo_number
+#: model:ir.model.fields,help:me.field_tmc_document_exp__current_legajo_number
 msgid ""
 "Legajo file number when the expediente is currently in a Legajo: the "
 "legajo_number of the LAST movement, only when that destination is 'Adjunto a "
@@ -825,56 +775,6 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:me.tmc_dependence_form_view_me_inherit
 msgid "ME Configuration"
 msgstr "Configuración de ME"
-
-#. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__main_topic_ids
-msgid "Main Topic"
-msgstr "Tema Principal"
-
-#. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__reference_model
-msgid "Model"
-msgstr "Modelo"
-
-#. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__name
-msgid "Name"
-msgstr "Nombre"
-
-#. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__number
-msgid "Number"
-msgstr "Número"
-
-#. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__document_object
-msgid "Object"
-msgstr "Objeto"
-
-#. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__period
-msgid "Period"
-msgstr "Período"
-
-#. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__reference_document
-msgid "Reference Document"
-msgstr "Documento de Referencia"
-
-#. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__related_document_ids
-msgid "Related Document"
-msgstr "Documento Relacionado"
-
-#. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__related_to_dictamen
-msgid "Related To Dictamen"
-msgstr "Relacionado con Dictamen"
-
-#. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__secondary_topic_ids
-msgid "Secondary Topic"
-msgstr "Subtema"
 
 #. module: me
 #. odoo-python
@@ -905,7 +805,7 @@ msgstr ""
 "indicar una repartición."
 
 #. module: me
-#: model:ir.model.fields,help:me.field_me_document_exp__current_holder_id
+#: model:ir.model.fields,help:me.field_tmc_document_exp__current_holder_id
 msgid ""
 "The user designated as responsible in the last registered movement (movement "
 "with the highest id). False when no movements exist."
@@ -914,12 +814,7 @@ msgstr ""
 "id). Falso si no hay pases."
 
 #. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_exp__topics_display_name
-msgid "Topics"
-msgstr "Temas"
-
-#. module: me
-#: model:ir.model.fields,help:me.field_me_document_exp__is_nota
+#: model:ir.model.fields,help:me.field_tmc_document_exp__is_nota
 msgid ""
 "True when the expediente's main topic is Nota. Notas never reach JUNCO (it "
 "only offers purchase topics), so for DEM origin ME loads the "

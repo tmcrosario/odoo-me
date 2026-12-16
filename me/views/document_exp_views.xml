@@ -3,7 +3,7 @@
     <!-- List View -->
     <record id="document_exp_view_tree" model="ir.ui.view">
         <field name="name">me.registry.exp.view.tree</field>
-        <field name="model">me.document_exp</field>
+        <field name="model">tmc.document_exp</field>
         <field name="arch" type="xml">
             <list>
                 <field name="name" string="Document" />
@@ -17,7 +17,7 @@
     <!-- Form View -->
     <record id="document_exp_view_form" model="ir.ui.view">
         <field name="name">me.registry.exp.view.form</field>
-        <field name="model">me.document_exp</field>
+        <field name="model">tmc.document_exp</field>
         <field name="arch" type="xml">
             <form>
                 <sheet>
@@ -160,7 +160,7 @@
                             <field
                                 name="document_movement_ids"
                                 mode="list,form"
-                                context="{'default_expediente_id': id}"
+                                context="{'default_document_exp_id': id}"
                             >
                                 <list>
                                     <field name="is_automatic" column_invisible="1" />
@@ -243,7 +243,7 @@
     <!-- Search View -->
     <record id="document_exp_view_search" model="ir.ui.view">
         <field name="name">me.registry.exp.view.search</field>
-        <field name="model">me.document_exp</field>
+        <field name="model">tmc.document_exp</field>
         <field name="arch" type="xml">
             <search>
                 <searchpanel>
@@ -317,7 +317,7 @@
     <!-- Action -->
     <record id="document_exp_action_view_form" model="ir.actions.act_window">
         <field name="name">Expediente Registry</field>
-        <field name="res_model">me.document_exp</field>
+        <field name="res_model">tmc.document_exp</field>
         <field name="view_mode">list,form</field>
         <field name="view_id" ref="document_exp_view_tree" />
         <field name="search_view_id" ref="document_exp_view_search" />

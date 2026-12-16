@@ -50,7 +50,7 @@ class TestLicitacionSubtopic(TransactionCase):
 
     def _new_with_topic(self, topic):
         # .new() + proxy main_topic_id = el camino del form (reacciona antes de guardar).
-        record = self.env["me.document_exp"].new({})
+        record = self.env["tmc.document_exp"].new({})
         record.main_topic_id = topic
         return record
 
@@ -60,7 +60,7 @@ class TestLicitacionSubtopic(TransactionCase):
             vals["main_topic_ids"] = [(4, topic.id)]
         if subtopic:
             vals["secondary_topic_ids"] = [(4, subtopic.id)]
-        return self.env["me.document_exp"].create(vals)
+        return self.env["tmc.document_exp"].create(vals)
 
     def test_licitacion_allows_only_publica_privada(self):
         record = self._new_with_topic(self.licitacion)
@@ -90,7 +90,7 @@ class TestLicitacionSubtopic(TransactionCase):
             self.assertEqual(adj.parent_id, self.licitacion)
 
     def test_reacts_to_form_proxy_before_save(self):
-        record = self.env["me.document_exp"].new({})
+        record = self.env["tmc.document_exp"].new({})
         record.main_topic_id = self.licitacion
         self.assertEqual(
             record.allowed_secondary_topic_ids._origin, self.publica | self.privada

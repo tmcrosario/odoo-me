@@ -10,13 +10,13 @@ class Movement(models.Model):
     _description = "Expediente Movement"
 
     _unique_movement = models.Constraint(
-        "UNIQUE(expediente_id, origin_dependence_id, destination_dependence_id, date)",
+        "UNIQUE(document_exp_id, origin_dependence_id, destination_dependence_id, date)",
         "An identical movement already exists for this expediente "
         "(same origin, destination and exact date).",
     )
 
-    expediente_id = fields.Many2one(
-        "me.document_exp", string="Expediente", required=True, ondelete="cascade"
+    document_exp_id = fields.Many2one(
+        "tmc.document_exp", string="Expediente", required=True, ondelete="cascade"
     )
     date = fields.Datetime(default=fields.Datetime.now, required=True)
     origin_dependence_id = fields.Many2one(
@@ -68,19 +68,19 @@ class Movement(models.Model):
     @api.model
     def default_get(self, fields_list):
         defaults = super().default_get(fields_list)
-        # La vista pasa {'default_expediente_id': id}. super() lo resuelve en
-        # defaults['expediente_id'] solo si 'expediente_id' está en fields_list.
-        # El form popup de un One2many no incluye expediente_id en fields_list,
+        # La vista pasa {'default_document_exp_id': id}. super() lo resuelve en
+        # defaults['document_exp_id'] solo si 'document_exp_id' está en fields_list.
+        # El form popup de un One2many no incluye document_exp_id en fields_list,
         # por lo que se lee directamente del contexto como fallback.
-        expediente_id = defaults.get("expediente_id") or self.env.context.get(
-            "default_expediente_id"
+        document_exp_id = defaults.get("document_exp_id") or self.env.context.get(
+            "default_document_exp_id"
         )
-        if expediente_id:
+        if document_exp_id:
             need_fojas = "fojas" in fields_list
             need_origin = "origin_dependence_id" in fields_list
             if need_fojas or need_origin:
                 last_movement = self.search(
-                    [("expediente_id", "=", expediente_id)],
+                    [("document_exp_id", "=", document_exp_id)],
                     order="id desc",
                     limit=1,
                 )
@@ -110,20 +110,20 @@ class Movement(models.Model):
                     self.env._("Movement date cannot be in the future.")
                 )
 
-    @api.constrains("date", "expediente_id")
+    @api.constrains("date", "document_exp_id")
     def _check_date_not_before_intake(self):
         for record in self:
             if (
                 record.date
-                and record.expediente_id
-                and record.expediente_id.intake_date
-                and record.date.date() < record.expediente_id.intake_date
+                and record.document_exp_id
+                and record.document_exp_id.intake_date
+                and record.date.date() < record.document_exp_id.intake_date
             ):
                 raise exceptions.ValidationError(
                     self.env._(
                         "Movement date cannot be earlier than "
                         "the expediente intake date (%(intake)s).",
-                        intake=record.expediente_id.intake_date,
+                        intake=record.document_exp_id.intake_date,
                     )
                 )
 
@@ -152,16 +152,18 @@ class Movement(models.Model):
                 raise exceptions.AccessError(
                     self.env._("Automatic movements cannot be created manually.")
                 )
-            expediente_ids = [v.get("expediente_id") for v in vals_list]
-            if len(expediente_ids) != len(set(expediente_ids)):
+            document_exp_ids = [v.get("document_exp_id") for v in vals_list]
+            if len(document_exp_ids) != len(set(document_exp_ids)):
                 raise exceptions.ValidationError(
                     self.env._(
                         "Only one new movement per expediente can be registered at a time."
                     )
                 )
-            for expediente_id in set(expediente_ids):
+            for document_exp_id in set(document_exp_ids):
                 last = self.search(
-                    [("expediente_id", "=", expediente_id)], order="id desc", limit=1
+                    [("document_exp_id", "=", document_exp_id)],
+                    order="id desc",
+                    limit=1,
                 )
                 if last and last.user_id.id != self.env.user.id:
                     raise exceptions.AccessError(
@@ -189,7 +191,7 @@ class Movement(models.Model):
             return False
         last = self.search(
             [
-                ("expediente_id", "=", self.expediente_id.id),
+                ("document_exp_id", "=", self.document_exp_id.id),
                 ("is_automatic", "=", False),
             ],
             order="id desc",

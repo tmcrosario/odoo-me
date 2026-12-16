@@ -84,7 +84,7 @@ class TestDocumentMovement(TransactionCase):
         self.today = fields.Date.today()
         self.now = fields.Datetime.now()
 
-        self.expediente = self.env["me.document_exp"].create(
+        self.document_exp = self.env["tmc.document_exp"].create(
             {
                 "dependence_id": self.dep_dem.id,
                 "document_type_id": self.doc_type_exp.id,
@@ -99,7 +99,7 @@ class TestDocumentMovement(TransactionCase):
     def _make_movement(self, **kwargs):
         """Helper: crea un movimiento con valores por defecto sobreescribibles."""
         vals = {
-            "expediente_id": self.expediente.id,
+            "document_exp_id": self.document_exp.id,
             "date": self.now,
             "origin_dependence_id": self.dep_dem.id,
             "destination_dependence_id": self.dep_other.id,
@@ -112,7 +112,7 @@ class TestDocumentMovement(TransactionCase):
         with self.assertRaises(pg_errors.NotNullViolation):
             self.env["me.document_movement"].create(
                 {
-                    "expediente_id": self.expediente.id,
+                    "document_exp_id": self.document_exp.id,
                     "date": self.now,
                     "destination_dependence_id": self.dep_other.id,
                 }
@@ -123,7 +123,7 @@ class TestDocumentMovement(TransactionCase):
         with self.assertRaises(pg_errors.NotNullViolation):
             self.env["me.document_movement"].create(
                 {
-                    "expediente_id": self.expediente.id,
+                    "document_exp_id": self.document_exp.id,
                     "date": self.now,
                     "origin_dependence_id": self.dep_dem.id,
                 }
@@ -189,7 +189,7 @@ class TestDocumentMovement(TransactionCase):
         """Crear movimiento con todos los campos válidos no falla."""
         mov = self._make_movement()
         self.assertTrue(mov.id)
-        self.assertEqual(mov.expediente_id, self.expediente)
+        self.assertEqual(mov.document_exp_id, self.document_exp)
         self.assertEqual(mov.origin_dependence_id, self.dep_dem)
         self.assertEqual(mov.destination_dependence_id, self.dep_other)
 
@@ -271,8 +271,8 @@ class TestFojasMovimiento(TransactionCase):
         self.today = fields.Date.today()
         self.now = fields.Datetime.now()
 
-    def _make_expediente(self, fojas=0, number=77770):
-        return self.env["me.document_exp"].create(
+    def _make_document_exp(self, fojas=0, number=77770):
+        return self.env["tmc.document_exp"].create(
             {
                 "dependence_id": self.dep_dem.id,
                 "document_type_id": self.doc_type_exp.id,
@@ -287,7 +287,7 @@ class TestFojasMovimiento(TransactionCase):
 
     def test_automatic_movements_have_is_automatic_true(self):
         """Los movimientos generados por create() tienen is_automatic == True."""
-        exp = self._make_expediente(number=77771)
+        exp = self._make_document_exp(number=77771)
         for mov in exp.document_movement_ids:
             self.assertTrue(
                 mov.is_automatic,
@@ -296,7 +296,7 @@ class TestFojasMovimiento(TransactionCase):
 
     def test_automatic_movements_snapshot_fojas_nonzero(self):
         """Movimientos automáticos capturan el valor real de fojas=5 del expediente."""
-        exp = self._make_expediente(fojas=5, number=77772)
+        exp = self._make_document_exp(fojas=5, number=77772)
         for mov in exp.document_movement_ids:
             self.assertEqual(
                 mov.fojas,
@@ -306,16 +306,16 @@ class TestFojasMovimiento(TransactionCase):
 
     def test_automatic_movements_fojas_zero_when_not_loaded(self):
         """Movimientos automáticos registran fojas=0 cuando el expediente no tiene fojas."""
-        exp = self._make_expediente(fojas=0, number=77773)
+        exp = self._make_document_exp(fojas=0, number=77773)
         for mov in exp.document_movement_ids:
             self.assertEqual(mov.fojas, 0)
 
     def test_manual_movement_has_is_automatic_false(self):
         """Movimiento creado manualmente tiene is_automatic == False."""
-        exp = self._make_expediente(number=77774)
+        exp = self._make_document_exp(number=77774)
         mov = self.env["me.document_movement"].create(
             {
-                "expediente_id": exp.id,
+                "document_exp_id": exp.id,
                 "date": self.now,
                 "origin_dependence_id": self.dep_dem.id,
                 "destination_dependence_id": self.dep_other.id,
@@ -325,24 +325,24 @@ class TestFojasMovimiento(TransactionCase):
 
     def test_manual_movement_fojas_zero_by_default(self):
         """Movimiento manual sin fojas explícito usa default=0."""
-        exp = self._make_expediente(fojas=5, number=77775)
+        exp = self._make_document_exp(fojas=5, number=77775)
         mov = self.env["me.document_movement"].create(
             {
-                "expediente_id": exp.id,
+                "document_exp_id": exp.id,
                 "date": self.now,
                 "origin_dependence_id": self.dep_dem.id,
                 "destination_dependence_id": self.dep_other.id,
             }
         )
-        # Sin contexto default_expediente_id, fojas cae al default=0 del campo
+        # Sin contexto default_document_exp_id, fojas cae al default=0 del campo
         self.assertEqual(mov.fojas, 0)
 
     def test_manual_movement_fojas_explicit_zero_does_not_raise(self):
         """Movimiento manual con fojas=0 explícito no lanza error."""
-        exp = self._make_expediente(number=77776)
+        exp = self._make_document_exp(number=77776)
         mov = self.env["me.document_movement"].create(
             {
-                "expediente_id": exp.id,
+                "document_exp_id": exp.id,
                 "date": self.now,
                 "origin_dependence_id": self.dep_dem.id,
                 "destination_dependence_id": self.dep_other.id,
@@ -354,12 +354,12 @@ class TestFojasMovimiento(TransactionCase):
     def test_default_get_preloads_fojas_from_context(self):
         """default_get() pre-carga fojas desde el expediente cuando está en el contexto.
 
-        fields_list replica el comportamiento real de la UI (sin 'expediente_id').
+        fields_list replica el comportamiento real de la UI (sin 'document_exp_id').
         """
-        exp = self._make_expediente(fojas=7, number=77777)
+        exp = self._make_document_exp(fojas=7, number=77777)
         defaults = (
             self.env["me.document_movement"]
-            .with_context(default_expediente_id=exp.id)
+            .with_context(default_document_exp_id=exp.id)
             .default_get(["fojas"])
         )
         self.assertEqual(defaults.get("fojas"), 7)
@@ -418,7 +418,7 @@ class TestResponsibleUser011(TransactionCase):
         self.now = fields.Datetime.now()
         self.current_year = str(fields.Date.today().year)
 
-        self.expediente = self.env["me.document_exp"].create(
+        self.document_exp = self.env["tmc.document_exp"].create(
             {
                 "dependence_id": self.dep_dem.id,
                 "document_type_id": self.doc_type_exp.id,
@@ -441,7 +441,7 @@ class TestResponsibleUser011(TransactionCase):
         )
         mov = self.env["me.document_movement"].create(
             {
-                "expediente_id": self.expediente.id,
+                "document_exp_id": self.document_exp.id,
                 "date": self.now,
                 "origin_dependence_id": self.dep_dem.id,
                 "destination_dependence_id": internal.id,
@@ -464,7 +464,7 @@ class TestResponsibleUser011(TransactionCase):
         )
         mov = self.env["me.document_movement"].create(
             {
-                "expediente_id": self.expediente.id,
+                "document_exp_id": self.document_exp.id,
                 "date": self.now,
                 "origin_dependence_id": self.dep_dem.id,
                 "destination_dependence_id": internal.id,
@@ -475,7 +475,7 @@ class TestResponsibleUser011(TransactionCase):
 
     def test_automatic_movements_have_user_id(self):
         """Movimientos automáticos tienen user_id asignado (usuario de sesión en create)."""
-        for mov in self.expediente.document_movement_ids:
+        for mov in self.document_exp.document_movement_ids:
             self.assertTrue(
                 mov.is_automatic,
                 f"Movimiento {mov.id} debería ser automático",
@@ -489,7 +489,7 @@ class TestResponsibleUser011(TransactionCase):
         """create_uid queda asignado al usuario de sesión al crear el movimiento."""
         mov = self.env["me.document_movement"].create(
             {
-                "expediente_id": self.expediente.id,
+                "document_exp_id": self.document_exp.id,
                 "date": self.now,
                 "origin_dependence_id": self.dep_dem.id,
                 "destination_dependence_id": self.dep_other.id,
@@ -506,7 +506,7 @@ class TestAutoOriginPreload020(TransactionCase):
     - default_get() pre-carga origin con el destination del último movimiento (por id desc)
     - automáticos cuentan como "último movimiento"
     - sin movimientos previos, origin queda vacío
-    - sin default_expediente_id en contexto, origin queda vacío
+    - sin default_document_exp_id en contexto, origin queda vacío
     - los demás campos (fojas, is_automatic) no son alterados por la pre-carga de origin
     """
 
@@ -558,7 +558,7 @@ class TestAutoOriginPreload020(TransactionCase):
         self.now = fields.Datetime.now()
         self.current_year = str(fields.Date.today().year)
 
-        self.expediente = self.env["me.document_exp"].create(
+        self.document_exp = self.env["tmc.document_exp"].create(
             {
                 "dependence_id": self.dep_dem.id,
                 "document_type_id": self.doc_type_exp.id,
@@ -570,16 +570,16 @@ class TestAutoOriginPreload020(TransactionCase):
             }
         )
 
-    def _defaults_for_new_movement(self, expediente=None):
+    def _defaults_for_new_movement(self, document_exp=None):
         """Helper: llama a default_get() replicando el fields_list real de la UI.
 
-        La lista inline no incluye 'expediente_id' en fields_list — solo los campos
-        visibles. El expediente llega por contexto (default_expediente_id).
+        La lista inline no incluye 'document_exp_id' en fields_list — solo los campos
+        visibles. El expediente llega por contexto (default_document_exp_id).
         """
-        exp = expediente or self.expediente
+        exp = document_exp or self.document_exp
         return (
             self.env["me.document_movement"]
-            .with_context(default_expediente_id=exp.id)
+            .with_context(default_document_exp_id=exp.id)
             .default_get(
                 [
                     "is_automatic",
@@ -597,7 +597,7 @@ class TestAutoOriginPreload020(TransactionCase):
         # Crear dos movimientos manuales con destinos distintos
         mov1 = self.env["me.document_movement"].create(
             {
-                "expediente_id": self.expediente.id,
+                "document_exp_id": self.document_exp.id,
                 "date": self.now,
                 "origin_dependence_id": self.dep_dem.id,
                 "destination_dependence_id": self.dep_a.id,
@@ -605,7 +605,7 @@ class TestAutoOriginPreload020(TransactionCase):
         )
         mov2 = self.env["me.document_movement"].create(
             {
-                "expediente_id": self.expediente.id,
+                "document_exp_id": self.document_exp.id,
                 "date": self.now,
                 "origin_dependence_id": self.dep_a.id,
                 "destination_dependence_id": self.dep_b.id,
@@ -619,7 +619,7 @@ class TestAutoOriginPreload020(TransactionCase):
     def test_automatic_movements_count_as_last(self):
         """Los movimientos automáticos del expediente cuentan para determinar el último."""
         # Los movimientos automáticos se crean en create(); el último tiene destination=ME
-        automatic_movements = self.expediente.document_movement_ids.filtered(
+        automatic_movements = self.document_exp.document_movement_ids.filtered(
             "is_automatic"
         )
         if not automatic_movements:
@@ -642,7 +642,7 @@ class TestAutoOriginPreload020(TransactionCase):
                 "abbreviation": "JNOAUTO",
             }
         )
-        exp_bare = self.env["me.document_exp"].create(
+        exp_bare = self.env["tmc.document_exp"].create(
             {
                 "dependence_id": self.dep_dem.id,
                 "document_type_id": self.doc_type_exp.id,
@@ -658,13 +658,13 @@ class TestAutoOriginPreload020(TransactionCase):
 
         defaults = (
             self.env["me.document_movement"]
-            .with_context(default_expediente_id=exp_bare.id)
+            .with_context(default_document_exp_id=exp_bare.id)
             .default_get(["origin_dependence_id"])
         )
         self.assertFalse(defaults.get("origin_dependence_id"))
 
     def test_no_origin_preloaded_without_context(self):
-        """Sin default_expediente_id en contexto, origin no se pre-carga."""
+        """Sin default_document_exp_id en contexto, origin no se pre-carga."""
         defaults = self.env["me.document_movement"].default_get(
             ["origin_dependence_id"]
         )

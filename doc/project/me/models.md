@@ -26,21 +26,18 @@ vida propio, representa una entidad distinta y no puede modelarse de otra forma.
 
 | Modelo                 | Tipo                                       | Rol                                        |
 | ---------------------- | ------------------------------------------ | ------------------------------------------ |
-| `me.document_exp`      | Entidad de negocio (hereda `tmc.document`) | El expediente de la Mesa de Entradas       |
+| `tmc.document_exp`     | Entidad de negocio (hereda `tmc.document`) | El expediente de la Mesa de Entradas       |
 | `me.document_movement` | Entidad de trazabilidad                    | Registro de cada movimiento del expediente |
 
 Modelos extendidos por `me` vía `_inherit` (no son `_name` propios): `tmc.dependence`
 (agrega `is_internal`, `default_responsible_id` — ver `workflows.md` #021/#030).
 
-## `me.document_exp`
+## `tmc.document_exp`
 
 - Representa un expediente administrativo en la Mesa de Entradas.
-- **Herencia por delegación**: `_inherits = {"tmc.document": "document_id"}`. Esto es
-  `_inherits` (delegación), **no** `_inherit` (extensión): se crean **dos registros en
-  dos tablas** (`me_document_exp` + `tmc_document`) vinculados por `document_id`. Esta
-  distinción es técnicamente significativa para queries y constraints.
-- **No** es lo mismo que `tmc.document_exp` (modelo distinto del módulo base, con otra
-  tabla y otro propósito).
+- Extiende en el lugar (`_inherit`) el modelo `tmc.document_exp` del módulo base, que
+  declara `_inherits = {"tmc.document": "document_id"}`: hay **dos registros en dos
+  tablas** (`tmc_document_exp` + `tmc_document`) vinculados por `document_id`.
 - Relación principal: `document_movement_ids` (One2many → `me.document_movement`).
 - Orden por defecto: `_order = "intake_date desc, id desc"` (EPIC-003/TASK-003).
 - Campos propios: ver la tabla de abajo. Métodos y comportamiento:
@@ -78,14 +75,14 @@ Modelos extendidos por `me` vía `_inherit` (no son `_name` propios): `tmc.depen
   **elevado** (`.with_context(me_create_in_progress=True).sudo()`) porque el `_inherits`
   crea el `tmc.document` padre y el operativo de ME ya **solo lee GD**; se des-eleva de
   inmediato (`records.sudo(self.env.su)`). Como la elevación saltearía el ACL de
-  `me.document_exp`, el método valida antes con `self.check_access('create')`. Detalle
+  `tmc.document_exp`, el método valida antes con `self.check_access('create')`. Detalle
   en [`security.md`](security.md).
 
 ## `me.document_movement`
 
 - Registra cada movimiento/transferencia del expediente entre dependencias. Es el modelo
   de trazabilidad.
-- Cada movimiento referencia exactamente un expediente (`expediente_id`, required,
+- Cada movimiento referencia exactamente un expediente (`document_exp_id`, required,
   `ondelete="cascade"`).
 - Campos propios: ver la tabla de abajo. `_order = "id"` (el "último movimiento" se toma
   por `id`, no por `date`). Constraints e integridad (UNIQUE, fecha no futura con margen
@@ -100,7 +97,7 @@ Extraído del registro de Odoo (`me_test`, 2026-10-02): solo los campos **defini
 `document_type_id`, `number`, `period`, `date`, `document_object`, `main_topic_ids`,
 `secondary_topic_ids`…). "Stored" = `store=True`.
 
-### `me.document_exp`
+### `tmc.document_exp`
 
 | Campo                            | Tipo                       | Stored                        | Req. | Para qué                                                                                                                                                          |
 | -------------------------------- | -------------------------- | ----------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -132,18 +129,18 @@ Extraído del registro de Odoo (`me_test`, 2026-10-02): solo los campos **defini
 
 ### `me.document_movement`
 
-| Campo                       | Tipo                  | Stored | Req. | Para qué                                                                             |
-| --------------------------- | --------------------- | ------ | ---- | ------------------------------------------------------------------------------------ |
-| `expediente_id`             | M2o `me.document_exp` | sí     | sí   | Expediente (`ondelete="cascade"`)                                                    |
-| `date`                      | Datetime              | sí     | sí   | Fecha del pase; default ahora                                                        |
-| `origin_dependence_id`      | M2o `tmc.dependence`  | sí     | sí   | Origen del pase                                                                      |
-| `destination_dependence_id` | M2o `tmc.dependence`  | sí     | sí   | Destino del pase                                                                     |
-| `user_id`                   | M2o `res.users`       | sí     | no   | Responsable en el destino (poseedor tras el pase)                                    |
-| `fojas`                     | Integer               | sí     | no   | Snapshot de fojas en ese pase                                                        |
-| `is_automatic`              | Boolean               | sí     | no   | Movimiento generado al crear el expediente                                           |
-| `legajo_number`             | Char                  | sí     | no   | Nº de legajo; obligatorio si el destino es Legajo (`LEG`)                            |
-| `destination_abbreviation`  | Char                  | no     | no   | Abreviatura del destino, para condiciones de vista                                   |
-| `destination_is_internal`   | Boolean (related)     | no     | no   | `destination_dependence_id.is_internal`, para el `readonly` del poseedor en la vista |
+| Campo                       | Tipo                   | Stored | Req. | Para qué                                                                             |
+| --------------------------- | ---------------------- | ------ | ---- | ------------------------------------------------------------------------------------ |
+| `document_exp_id`           | M2o `tmc.document_exp` | sí     | sí   | Expediente (`ondelete="cascade"`)                                                    |
+| `date`                      | Datetime               | sí     | sí   | Fecha del pase; default ahora                                                        |
+| `origin_dependence_id`      | M2o `tmc.dependence`   | sí     | sí   | Origen del pase                                                                      |
+| `destination_dependence_id` | M2o `tmc.dependence`   | sí     | sí   | Destino del pase                                                                     |
+| `user_id`                   | M2o `res.users`        | sí     | no   | Responsable en el destino (poseedor tras el pase)                                    |
+| `fojas`                     | Integer                | sí     | no   | Snapshot de fojas en ese pase                                                        |
+| `is_automatic`              | Boolean                | sí     | no   | Movimiento generado al crear el expediente                                           |
+| `legajo_number`             | Char                   | sí     | no   | Nº de legajo; obligatorio si el destino es Legajo (`LEG`)                            |
+| `destination_abbreviation`  | Char                   | no     | no   | Abreviatura del destino, para condiciones de vista                                   |
+| `destination_is_internal`   | Boolean (related)      | no     | no   | `destination_dependence_id.is_internal`, para el `readonly` del poseedor en la vista |
 
 ### `tmc.dependence` (extensión por `_inherit`)
 
@@ -155,7 +152,7 @@ Extraído del registro de Odoo (`me_test`, 2026-10-02): solo los campos **defini
 ## Modelo externo: `raa.registry_aa`
 
 Pertenece al módulo `raa` (fuera de scope de ME). Se crea automáticamente desde
-`me.document_exp.create()` (vía `sudo()`). **No proponer cambios estructurales** salvo
+`tmc.document_exp.create()` (vía `sudo()`). **No proponer cambios estructurales** salvo
 pedido explícito. Ver [`../raa/architecture.md`](../raa/architecture.md).
 
 **Acoplamiento implícito (no se declara en el manifest — a propósito):** `me` crea

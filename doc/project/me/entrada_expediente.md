@@ -61,7 +61,7 @@ La regla del **stack** es **BR-021, gobernada en `odoo-junco`** (asimetría de o
 expediente autorizante). Acá se registra **el lado ME**, sin duplicarla:
 
 - **DEM**: ME **cede** jurisdicción/origen a JUNCO; JUNCO los escribe sobre
-  `me.document_exp` vía `_set_origin_from_junco()` (EPIC-004). La "Repartición
+  `tmc.document_exp` vía `_set_origin_from_junco()` (EPIC-004). La "Repartición
   Solicitante" de JUNCO espeja el `source`.
 - **CM**: entra por **sello de recepción**; ME solo **marca** el origen CM; **no** se
   carga repartición; **no** pasa por Junta de Compras. Del lado de JUNCO (BR-021, desde

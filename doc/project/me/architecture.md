@@ -97,7 +97,7 @@ referencia por xmlid (`tmc_data.tmc_document_topic_*`). `raa` no se declara: dep
 
 ## 2. Modelos detectados
 
-### 2.1 `me.document_exp`
+### 2.1 `tmc.document_exp`
 
 **Archivo:** `me/models/document_exp.py` **Clase:** `DocumentExp` **Herencia:**
 `_inherits = {"tmc.document": "document_id"}` (herencia por delegación)
@@ -106,18 +106,18 @@ referencia por xmlid (`tmc_data.tmc_document_topic_*`). `raa` no se declara: dep
 Entradas. Extiende el modelo documental base (`tmc.document`) mediante delegación,
 agregando campos y comportamiento específico del módulo ME.
 
-#### Campos propios (definidos en `me.document_exp`)
+#### Campos propios (definidos en `tmc.document_exp`)
 
-| Campo                     | Tipo                             | Requerido           | Notas                                                                                                                                                                                                                                                                                                                           |
-| ------------------------- | -------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `document_id`             | Many2one(`tmc.document`)         | Sí                  | Enlace de delegación, `ondelete="cascade"`                                                                                                                                                                                                                                                                                      |
-| `external_key`            | Char                             | No                  | Clave externa usada por la Municipalidad                                                                                                                                                                                                                                                                                        |
-| `jurisdiction_dependence` | Many2one(`tmc.dependence`)       | No (desde EPIC-004) | Dependencia jurisdiccional del expediente; en DEM la completa JUNCO, salvo en Notas (se carga en ME)                                                                                                                                                                                                                            |
-| `fojas`                   | Integer                          | No                  | Número de fojas del expediente                                                                                                                                                                                                                                                                                                  |
-| `number`                  | Integer                          | —                   | **NO se redeclara** en `me.document_exp`: es un campo delegado de `tmc.document` y redeclararlo rompe el `_inherits` (deja `tmc.document.number = 0` y el nombre sale "Unnamed Document"; ver el comentario en `document_exp.py`). El required vive en la vista (`required="1"`, rango 1–999999 validado en `_validate_number`) |
-| `is_valid`                | Boolean                          | No                  | Computed: True si todos los campos clave están completos                                                                                                                                                                                                                                                                        |
-| `computed_name`           | Char                             | No                  | Computed: nombre en formato `EXP-XXXXXX-ABR/AÑO`                                                                                                                                                                                                                                                                                |
-| `document_movement_ids`   | One2many(`me.document_movement`) | No                  | Historial de movimientos del expediente                                                                                                                                                                                                                                                                                         |
+| Campo                     | Tipo                             | Requerido           | Notas                                                                                                                                                                                                                                                                                                                            |
+| ------------------------- | -------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `document_id`             | Many2one(`tmc.document`)         | Sí                  | Enlace de delegación, `ondelete="cascade"`                                                                                                                                                                                                                                                                                       |
+| `external_key`            | Char                             | No                  | Clave externa usada por la Municipalidad                                                                                                                                                                                                                                                                                         |
+| `jurisdiction_dependence` | Many2one(`tmc.dependence`)       | No (desde EPIC-004) | Dependencia jurisdiccional del expediente; en DEM la completa JUNCO, salvo en Notas (se carga en ME)                                                                                                                                                                                                                             |
+| `fojas`                   | Integer                          | No                  | Número de fojas del expediente                                                                                                                                                                                                                                                                                                   |
+| `number`                  | Integer                          | —                   | **NO se redeclara** en `tmc.document_exp`: es un campo delegado de `tmc.document` y redeclararlo rompe el `_inherits` (deja `tmc.document.number = 0` y el nombre sale "Unnamed Document"; ver el comentario en `document_exp.py`). El required vive en la vista (`required="1"`, rango 1–999999 validado en `_validate_number`) |
+| `is_valid`                | Boolean                          | No                  | Computed: True si todos los campos clave están completos                                                                                                                                                                                                                                                                         |
+| `computed_name`           | Char                             | No                  | Computed: nombre en formato `EXP-XXXXXX-ABR/AÑO`                                                                                                                                                                                                                                                                                 |
+| `document_movement_ids`   | One2many(`me.document_movement`) | No                  | Historial de movimientos del expediente                                                                                                                                                                                                                                                                                          |
 
 > El inventario **vigente** de campos está en [`models.md`](models.md): esta tabla es un
 > snapshot y no lista, por ejemplo, `intake_date`, `source_dependence_id` ni los campos
@@ -220,7 +220,7 @@ agregando campos y comportamiento específico del módulo ME.
 #### Constraints
 
 **Observed in code** (verificado 2026-10-02, `me/models/document_exp.py`):
-`me.document_exp` **no define constraints de tabla**
+`tmc.document_exp` **no define constraints de tabla**
 (`models.Constraint`/`_sql_constraints`): la unicidad (`UNIQUE(name)`) viene de
 `tmc.document` (ver sección 2.3). Sí define **cinco `@api.constrains`**:
 
@@ -251,13 +251,13 @@ dependencias. Es el modelo de trazabilidad del sistema.
 
 **Observed in code** (`me/models/document_movement.py`):
 
-| Campo                       | Tipo                        | Requerido | Notas                          |
-| --------------------------- | --------------------------- | --------- | ------------------------------ |
-| `expediente_id`             | Many2one(`me.document_exp`) | Sí        | `ondelete="cascade"`           |
-| `date`                      | Datetime                    | Sí        | Default: `fields.Datetime.now` |
-| `origin_dependence_id`      | Many2one(`tmc.dependence`)  | No        | Dependencia de origen          |
-| `destination_dependence_id` | Many2one(`tmc.dependence`)  | No        | Dependencia de destino         |
-| `user_id`                   | Many2one(`res.users`)       | No        | Default: usuario actual        |
+| Campo                       | Tipo                         | Requerido | Notas                          |
+| --------------------------- | ---------------------------- | --------- | ------------------------------ |
+| `document_exp_id`           | Many2one(`tmc.document_exp`) | Sí        | `ondelete="cascade"`           |
+| `date`                      | Datetime                     | Sí        | Default: `fields.Datetime.now` |
+| `origin_dependence_id`      | Many2one(`tmc.dependence`)   | No        | Dependencia de origen          |
+| `destination_dependence_id` | Many2one(`tmc.dependence`)   | No        | Dependencia de destino         |
+| `user_id`                   | Many2one(`res.users`)        | No        | Default: usuario actual        |
 
 **Observed in code:** Hay un campo comentado: `notes` (Text, "Observaciones"), línea 19.
 No está activo.
@@ -271,10 +271,10 @@ modelo. Es un modelo de registro puro.
 
 **Archivo:** `odoo-tmc/tmc/models/document.py` **Herencia:** Ninguna (modelo base)
 
-Este modelo provee la base documental del sistema. `me.document_exp` hereda de él por
+Este modelo provee la base documental del sistema. `tmc.document_exp` hereda de él por
 delegación.
 
-**Constraints que aplican a `me.document_exp` por herencia:**
+**Constraints que aplican a `tmc.document_exp` por herencia:**
 
 **Observed in code** (`tmc/models/document.py`):
 
@@ -286,7 +286,7 @@ delegación.
 - `_check_period()`: el período debe ser ≥ 1948 y no puede ser futuro
 - `_check_number()`: validación de número según tipo de documento
 
-**Inferred from implementation:** El `write()` personalizado de `me.document_exp` usa
+**Inferred from implementation:** El `write()` personalizado de `tmc.document_exp` usa
 SQL directo para actualizar la fecha (`_update_document_date`) precisamente para eludir
 la constraint `_check_date_not_future` del modelo base `tmc.document`. El comentario en
 el código lo confirma (`me/models/document_exp.py`, línea 164).
@@ -298,7 +298,7 @@ el código lo confirma (`me/models/document_exp.py`, línea 164).
 **Archivo:** `raa/models/registry_aa.py`
 
 **Observed in code** (`me/models/document_exp.py`, líneas 137–140): Este modelo se crea
-automáticamente desde `me.document_exp.create()`:
+automáticamente desde `tmc.document_exp.create()`:
 
 ```python
 self.env["raa.registry_aa"].create({
@@ -319,7 +319,7 @@ tmc.document  (base, repositorio odoo-tmc)
     │
     │  _inherits (delegación via document_id)
     ▼
-me.document_exp
+tmc.document_exp
     │                          │
     │  One2many                │  auto-crea en create()
     ▼                          ▼
@@ -336,10 +336,10 @@ tmc.dependence
 
 | Desde                  | Relación              | Hacia                  | Campo                       | Archivo                                      |
 | ---------------------- | --------------------- | ---------------------- | --------------------------- | -------------------------------------------- |
-| `me.document_exp`      | Many2one (delegación) | `tmc.document`         | `document_id`               | `document_exp.py:9`                          |
-| `me.document_exp`      | One2many              | `me.document_movement` | `document_movement_ids`     | `document_exp.py:57`                         |
-| `me.document_exp`      | Many2one              | `tmc.dependence`       | `jurisdiction_dependence`   | `document_exp.py`, `jurisdiction_dependence` |
-| `me.document_movement` | Many2one              | `me.document_exp`      | `expediente_id`             | `document_movement.py`, `expediente_id`      |
+| `tmc.document_exp`     | Many2one (delegación) | `tmc.document`         | `document_id`               | `document_exp.py:9`                          |
+| `tmc.document_exp`     | One2many              | `me.document_movement` | `document_movement_ids`     | `document_exp.py:57`                         |
+| `tmc.document_exp`     | Many2one              | `tmc.dependence`       | `jurisdiction_dependence`   | `document_exp.py`, `jurisdiction_dependence` |
+| `me.document_movement` | Many2one              | `tmc.document_exp`     | `document_exp_id`           | `document_movement.py`, `document_exp_id`    |
 | `me.document_movement` | Many2one              | `tmc.dependence`       | `origin_dependence_id`      | `document_movement.py:13`                    |
 | `me.document_movement` | Many2one              | `tmc.dependence`       | `destination_dependence_id` | `document_movement.py:16`                    |
 | `me.document_movement` | Many2one              | `res.users`            | `user_id`                   | `document_movement.py:20`                    |
@@ -347,7 +347,7 @@ tmc.dependence
 
 **Observed in code** (por delegación `_inherits`):
 
-`me.document_exp` hereda y expone directamente todos los campos de `tmc.document`,
+`tmc.document_exp` hereda y expone directamente todos los campos de `tmc.document`,
 incluyendo:
 
 - Many2one → `tmc.dependence` (`dependence_id`)
@@ -366,7 +366,7 @@ incluyendo:
 **Observed in code** (`me/models/document_exp.py`, método `create()`, líneas 129–161):
 
 ```
-Usuario crea me.document_exp con campos mínimos
+Usuario crea tmc.document_exp con campos mínimos
     (dependence_id, jurisdiction_dependence, number, period)
     │
     ├─ [Observed] Se crea tmc.document con: dependence_id, document_type_id,
@@ -409,7 +409,7 @@ El modelo `me.document_movement` no tiene constraints propios.
 ### 4.4 Estados de workflow
 
 **Uncertain / pending definition:** No existe ningún campo `state` ni selection de
-estado en `me.document_exp` ni en `me.document_movement`. No hay flujo de aprobación,
+estado en `tmc.document_exp` ni en `me.document_movement`. No hay flujo de aprobación,
 cierre, ni archivo implementado en el código actual. `docs/todo.md` registra esto como
 `[IDEA]`.
 
@@ -507,25 +507,22 @@ junto con el expediente.
 _inherits = {"tmc.document": "document_id"}
 ```
 
-`me.document_exp` no es una tabla independiente con todos los campos. Usa `_inherits`
+`tmc.document_exp` no es una tabla independiente con todos los campos. Usa `_inherits`
 (delegación), lo que implica que los datos base viven en la tabla `tmc_document` y los
-datos específicos del módulo ME viven en `me_document_exp`. Ambas tablas están siempre
+datos específicos del módulo ME viven en `tmc_document_exp`. Ambas tablas están siempre
 vinculadas por `document_id`.
 
 **Inferred from implementation:** Esta decisión permite reutilizar toda la lógica del
-sistema documental base sin duplicarla, y hace que `me.document_exp` sea reconocido
+sistema documental base sin duplicarla, y hace que `tmc.document_exp` sea reconocido
 automáticamente por el resto del sistema como un documento `tmc.document`.
 
-### 6.2 `me.document_exp` ≠ `tmc.document_exp`
+### 6.2 `me` extiende `tmc.document_exp`
 
-**Observed in code:** El módulo `tmc` define su propio modelo `tmc.document_exp` que
-también hereda de `tmc.document` por delegación. El módulo `me` define `me.document_exp`
-que hereda directamente de `tmc.document`, **no** de `tmc.document_exp`. Son modelos
-distintos con propósitos distintos y tablas separadas.
-
-**Inferred from implementation:** `tmc.document_exp` parece ser la especialización
-genérica de tipo EXP en el sistema base. `me.document_exp` es la entidad de negocio
-específica de la Mesa de Entradas, con lógica propia de movimientos, RAA y jurisdicción.
+`tmc` declara `tmc.document_exp` como especialización del tipo EXP (`_inherits` sobre
+`tmc.document`). `me` la extiende en el lugar (`_inherit`) con sus campos y su lógica,
+así que hay un solo modelo y una sola tabla (`tmc_document_exp`). El acceso al modelo lo
+define solo `me`: `tmc` no le da ACL, para que sus grupos no sumen permisos sobre los
+expedientes.
 
 ### 6.3 `me.document_movement` como modelo de trazabilidad puro
 
@@ -533,7 +530,7 @@ específica de la Mesa de Entradas, con lógica propia de movimientos, RAA y jur
 
 El modelo no tiene lógica, validaciones ni métodos propios. Solo registra: quién movió
 el expediente, de dónde, a dónde y cuándo. La responsabilidad de la lógica de routing
-inicial está en `me.document_exp.create()`, no en `me.document_movement`.
+inicial está en `tmc.document_exp.create()`, no en `me.document_movement`.
 
 ### 6.4 Acoplamiento implícito `me` → `raa`
 
@@ -583,7 +580,7 @@ repositorio**. No se puede evaluar su contenido.
 
 **Observed in code vs docs:** `docs/todo.md` registra como `[IDEA]`: "How does
 document_exp link with registry_aa?". Sin embargo, esta integración **ya está
-implementada** en `me.document_exp.create()` (`document_exp.py`, líneas 137–140). La
+implementada** en `tmc.document_exp.create()` (`document_exp.py`, líneas 137–140). La
 documentación no refleja el estado actual del código.
 
 ### 7.3 `docs/rules_business.md` — movimientos automáticos no documentados
@@ -604,7 +601,7 @@ El principio es declarativo en la documentación, no técnico en el código.
 ### 7.5 `domain-rules/me/me_architecture.md` — diagrama conceptual no aclara el tipo de herencia
 
 **Observed in code vs docs:** El diagrama muestra `tmc.document → document_exp`, lo que
-es correcto en concepto. Sin embargo, no aclara que `me.document_exp` usa `_inherits`
+es correcto en concepto. Sin embargo, no aclara que `tmc.document_exp` usa `_inherits`
 (delegación), no `_inherit` (extensión). La diferencia es técnicamente significativa:
 con delegación se crean dos registros en dos tablas distintas, y el comportamiento en
 queries y constraints difiere.
@@ -721,7 +718,7 @@ ni qué dependencias son válidas como origen o destino en movimientos adicional
 ### 8.8 Impacto real de la dependencia `raa` no declarada en manifest
 
 **Uncertain / pending definition:** `me/__manifest__.py` no lista `raa` como
-dependencia. `me.document_exp.create()` crea registros de `raa.registry_aa`. El impacto
+dependencia. `tmc.document_exp.create()` crea registros de `raa.registry_aa`. El impacto
 en instalaciones donde `raa` no esté presente no está documentado ni hay manejo de error
 para ese caso.
 
@@ -757,7 +754,7 @@ No se usa la sintaxis antigua `attrs="{'invisible': [...]}"`. Ya migrado.
 El modelo base `tmc.category` implementa `name_get()`. Este método fue deprecado en Odoo
 17 en favor de `_compute_display_name()`. El impacto en `me` es indirecto, pero puede
 generar warnings o comportamiento inesperado en `tmc.document_topic` y `tmc.hr.office`,
-que son usados en `me.document_exp`.
+que son usados en `tmc.document_exp`.
 
 ### 9.4 [RIESGO] SQL directo en `write()`
 
@@ -827,17 +824,15 @@ describiendo:
 - Modelos principales y sus responsabilidades
 - Flujo automático en `create()` (tmc.document + raa.registry_aa + 2 movimientos)
 - Restricciones no obvias: filtro DEM/TMC/CM, búsqueda de Mesa de Entradas por nombre
-- Diferencia entre `me.document_exp` y `tmc.document_exp`
 
 ### 10.2 Actualizar `docs/models.md`
 
-- Especificar que `me.document_exp` usa `_inherits` (delegación), no `_inherit`
+- Especificar que `tmc.document_exp` usa `_inherits` (delegación), no `_inherit`
   (extensión)
 - Listar campos heredados desde `tmc.document` que el módulo ME utiliza
 - Documentar el campo `computed_name` y su formato exacto:
   `EXP-{number:06d}-{dependence_abbr}/{period}`
 - Documentar el campo `is_valid` y sus cinco dependencias
-- Aclarar la diferencia entre `me.document_exp` y `tmc.document_exp`
 
 ### 10.3 Actualizar `docs/rules_business.md`
 
@@ -852,8 +847,6 @@ describiendo:
 ### 10.4 Actualizar `domain-rules/me/me_architecture.md`
 
 - Agregar nota sobre herencia por delegación (`_inherits`) vs extensión (`_inherit`)
-- Describir la relación entre `me.document_exp` y `tmc.document_exp` (son modelos
-  distintos)
 - Documentar el estado de los tabs ocultos: "Documentos Relacionados" y
   `document_topic_ids`
 
@@ -892,7 +885,7 @@ de código ni refactors. Fuente primaria: código del módulo `me`._
                        ▼
     ┌─────────────────────────────────────┐
     │         ME Module (odoo-me)         │
-    │   me.document_exp                   │
+    │   tmc.document_exp                   │
     │        │ One2many                   │
     │        ▼                            │
     │   me.document_movement              │
@@ -908,7 +901,7 @@ de código ni refactors. Fuente primaria: código del módulo `me`._
 
 **Boundaries de módulo:**
 
-- **ME (`me/`)** — gestiona el ingreso de expedientes. Owns: `me.document_exp`,
+- **ME (`me/`)** — gestiona el ingreso de expedientes. Owns: `tmc.document_exp`,
   `me.document_movement`. Depende de `tmc.document`, `tmc.dependence`,
   `tmc.document_type`. Usa implícitamente `raa.registry_aa` (**no declarado** en
   `me/__manifest__.py`).
@@ -916,10 +909,10 @@ de código ni refactors. Fuente primaria: código del módulo `me`._
   en `document_id`). Se lee/crea desde ME en `create()`; **no se modifica desde ME**.
   Ver [`../raa/architecture.md`](../raa/architecture.md).
 - **Base TMC (`odoo-tmc`, repo externo)** — provee `tmc.document`/`tmc.dependence`/
-  `tmc.document_type`. Define `_check_date_not_future`, que `me.document_exp` evita vía
+  `tmc.document_type`. Define `_check_date_not_future`, que `tmc.document_exp` evita vía
   SQL directo. Solo lectura. Ver [`tmc_base_reference.md`](tmc_base_reference.md).
 
-> **Acoplamiento implícito (deliberado, decidido):** `me.document_exp.create()` llama a
+> **Acoplamiento implícito (deliberado, decidido):** `tmc.document_exp.create()` llama a
 > `self.env["raa.registry_aa"].sudo().create(...)` (`document_exp.py`, `create()`,
 > ~l.563) y `raa` **no** figura en el manifest de `me` — **y no puede figurar**: `raa`
 > depende de `me`, así que declararlo cerraría un ciclo `me ↔ raa`. Decisión

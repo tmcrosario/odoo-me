@@ -131,8 +131,8 @@ path completo**. Copiar el path del `command:` de `develop.yml`. Para una clase 
 > mensaje del `AccessError` A PROPÓSITO — no simplificar a un
 > `assertRaises(AccessError)` pelado.** Un `assertRaises` pelado **pasa igual sin el
 > fix**: el error llega enmascarado desde `me.document_movement` (el ACL de movimientos
-> bloquea de rebote) en vez de venir del ACL de `me.document_exp`. Ese falso positivo ya
-> ocurrió: el test pasaba antes **y** después del fix, y no probaba nada. Si se
+> bloquea de rebote) en vez de venir del ACL de `tmc.document_exp`. Ese falso positivo
+> ya ocurrió: el test pasaba antes **y** después del fix, y no probaba nada. Si se
 > simplifica, la regresión vuelve y **ninguna suite la ve**.
 
 ## Cobertura de las reglas activas (`business_rules.md`)

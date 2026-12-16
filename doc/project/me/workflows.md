@@ -30,7 +30,7 @@ Cada paso está clasificado como:
 
 ## 1. Creación de expediente (flujo principal)
 
-El usuario crea un nuevo `me.document_exp` desde la vista formulario. Este workflow
+El usuario crea un nuevo `tmc.document_exp` desde la vista formulario. Este workflow
 incluye los sub-pasos 2, 3 y 4, que ocurren en el mismo `create()` de forma atómica, sin
 intervención del usuario.
 
@@ -109,14 +109,14 @@ intervención del usuario.
 
 ## 2. Creación automática del documento base (sub-paso de Workflow 1)
 
-Ocurre dentro de `me.document_exp.create()` al llamar a `super().create()`. No es un
+Ocurre dentro de `tmc.document_exp.create()` al llamar a `super().create()`. No es un
 workflow independiente — forma parte del Workflow 1.
 
 ### Pasos
 
 0. **(junco:EPIC-015)** Antes de elevar, `create()` valida el ACL del llamador con
    `self.check_access('create')` — la elevación del paso siguiente saltearía el ACL de
-   `me.document_exp` (`ir.model.access.check` corta por `env.su`).
+   `tmc.document_exp` (`ir.model.access.check` corta por `env.su`).
 1. `super().create(vals_list)` es invocado **elevado**
    (`.with_context(me_create_in_progress=True).sudo()`) con los campos del expediente en
    `vals`: el operativo de ME **solo lee GD**, y el padre `tmc.document` se crea dentro
@@ -126,8 +126,8 @@ workflow independiente — forma parte del Workflow 1.
 2. El mecanismo `_inherits` de Odoo detecta los campos del padre (`dependence_id`,
    `document_type_id`, `number`, `period`, `date`, `document_object`) y crea
    automáticamente el registro `tmc.document`.
-3. Odoo asigna el `document_id` resultante al registro `me.document_exp`.
-4. El registro `me.document_exp` queda creado y vinculado al `tmc.document`.
+3. Odoo asigna el `document_id` resultante al registro `tmc.document_exp`.
+4. El registro `tmc.document_exp` queda creado y vinculado al `tmc.document`.
 
 ### Evidence
 
@@ -155,7 +155,7 @@ workflow independiente — forma parte del Workflow 1.
 
 ## 3. Registro automático en RAA (sub-paso de Workflow 1)
 
-Ocurre dentro de `me.document_exp.create()` inmediatamente después de crear el registro
+Ocurre dentro de `tmc.document_exp.create()` inmediatamente después de crear el registro
 ME. No es un workflow independiente.
 
 ### Pasos
@@ -192,7 +192,7 @@ ME. No es un workflow independiente.
 
 ## 4. Inicialización de movimientos automáticos (sub-paso de Workflow 1)
 
-Ocurre dentro de `me.document_exp.create()` después del paso RAA. Crea movimientos
+Ocurre dentro de `tmc.document_exp.create()` después del paso RAA. Crea movimientos
 automáticos que registran la trayectoria inicial del expediente. El número y recorrido
 depende de la dependencia de origen (`dependence_id`).
 
@@ -303,7 +303,7 @@ desde la pestaña "Movimientos" en el formulario.
   `me/views/document_exp_views.xml`
 - `origin_dependence_id` y `destination_dependence_id` required=True:
   `me/models/document_movement.py`
-- Constraint UNIQUE(expediente_id, origin_dependence_id, destination_dependence_id,
+- Constraint UNIQUE(document_exp_id, origin_dependence_id, destination_dependence_id,
   date): impide duplicados exactos — `_unique_movement` (`models.Constraint`) en
   `me/models/document_movement.py`
 - `_check_legajo_number_required`: si el destino es `LEG`, `legajo_number` es
@@ -348,7 +348,7 @@ desde la pestaña "Movimientos" en el formulario.
 
 **Observed in code (post #029):**
 
-- Campo `current_holder_id` (Many2one res.users, stored computed) en `me.document_exp`:
+- Campo `current_holder_id` (Many2one res.users, stored computed) en `tmc.document_exp`:
   user_id del movimiento con mayor id. False si no hay movimientos. Se actualiza
   automáticamente al crear o corregir movimientos. → `me/models/document_exp.py`
   `_compute_current_holder_id`
@@ -357,7 +357,7 @@ desde la pestaña "Movimientos" en el formulario.
 **Observed in code (post #030):**
 
 - Campo `default_responsible_id` (Many2one res.users) en `tmc.dependence`, extendido
-  desde `me/models/dependence_ext.py`. Solo relevante cuando `is_internal=True`.
+  desde `me/models/dependence.py`. Solo relevante cuando `is_internal=True`.
   Configurable por `me.group_manager` desde el formulario de la dependencia.
 - `@api.onchange('destination_dependence_id')` en `me.document_movement`: · Destino
   interno con config → user_id = default_responsible_id. · Destino externo o sin destino
@@ -394,7 +394,7 @@ DAL, DAT, DCD, DAF, DIC, AFC, **ARCH** y **LEG** (14 en total; SEC y CF se agreg
 EPIC-007/TASK-010: sin ellas, un pase DCD → SEC contaba como salida del Tribunal). Todo
 lo demás (DEM, CM, jurisdicciones municipales) queda como externo.
 
-Esta clasificación alimenta `has_reentry` en `me.document_exp`:
+Esta clasificación alimenta `has_reentry` en `tmc.document_exp`:
 
 - Salida institucional: movimiento con `destination_dependence_id.is_internal = False`
 - Reingreso institucional: movimiento con `destination_dependence_id.is_internal = True`
@@ -423,7 +423,7 @@ movimientos hacia esa dependencia.
 
 ## 6. Progresión de UI basada en is_origin_complete
 
-El formulario de `me.document_exp` muestra campos progresivamente según el estado de
+El formulario de `tmc.document_exp` muestra campos progresivamente según el estado de
 completitud de la Fase 1 del expediente.
 
 ### Pasos
