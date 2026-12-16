@@ -1,8 +1,4 @@
-"""Context flags that lift the ME write guards.
-
-RPC clients send JSON contexts, so they cannot build these objects.
-A plain True would let any caller forge the flag.
-"""
+"""Flags that lift the ME write guards, RPC contexts cannot forge them."""
 
 
 class _Flag:

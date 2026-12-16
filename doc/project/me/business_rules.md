@@ -98,3 +98,26 @@ limitado. Formalizarlo sigue siendo un ítem de backlog.
 Algunos expedientes quedan asociados a actos administrativos en `raa.registry_aa`. RAA
 es un **punto de integración externo**: fuera del scope de ME, no se modifica sin pedido
 explícito.
+
+## Notas de implementación
+
+Comportamientos del ORM y del cliente web que condicionan el código.
+
+- El proxy `main_topic_id` recién escribe `main_topic_ids` al guardar. Los computes que
+  habilitan campos en el formulario dependen de los dos.
+- Los campos `readonly` no se envían al guardar. Por eso el `readonly` de jurisdicción y
+  repartición no depende del valor en edición, y `legajo_number` no es `readonly` en el
+  `<list>` de movimientos.
+- El tema es obligatorio solo en la vista (`not id`), para no romper los expedientes
+  viejos sin tema. Sin tema, JUNCO no ve la compra.
+- El popup de un one2many no incluye `document_exp_id` en `fields_list`: `default_get`
+  de movimientos lo lee del contexto.
+- `date` es un campo delegado y se escribe con SQL: hay que invalidar la caché del
+  documento y la del expediente.
+- El origen del primer movimiento es una foto: JUNCO completa la jurisdicción de una
+  compra cuando el movimiento ya existe.
+- `_check_nota_jurisdiction_required` y la regla de subtema de Licitación no usan
+  `@api.constrains` sobre campos stored: un `-u` los recalcula y fallaría sobre
+  registros anteriores a la regla.
+- Los grupos de ME se definen de menor a mayor privilegio porque cada uno referencia al
+  anterior.

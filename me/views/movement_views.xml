@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
-    <!-- LIST VIEW -->
     <record id="movement_view_list" model="ir.ui.view">
         <field name="name">me.document_movement.view.list</field>
         <field name="model">me.document_movement</field>
@@ -21,7 +20,6 @@
         </field>
     </record>
 
-    <!-- FORM VIEW -->
     <record id="movement_view_form" model="ir.ui.view">
         <field name="name">me.document_movement.view.form</field>
         <field name="model">me.document_movement</field>

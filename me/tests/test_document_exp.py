@@ -14,7 +14,6 @@ class TestDocumentExp(TransactionCase):
     def setUp(self):
         super().setUp()
 
-        # tmc.document_type: buscar o crear tipo 'EXP'
         self.doc_type_exp = self.env["tmc.document_type"].search(
             [("abbreviation", "=", "EXP")], limit=1
         )
@@ -26,7 +25,6 @@ class TestDocumentExp(TransactionCase):
                 }
             )
 
-        # tmc.dependence origen del expediente: buscar o crear 'DEM'
         self.dep_dem = self.env["tmc.dependence"].search(
             [("abbreviation", "=", "DEM")], limit=1
         )
@@ -38,7 +36,6 @@ class TestDocumentExp(TransactionCase):
                 }
             )
 
-        # tmc.dependence jurisdicción (específica de test, nombre no usable en producción)
         self.dep_jur = self.env["tmc.dependence"].search(
             [("name", "=", "Jurisdiccion ME Test")], limit=1
         )
@@ -50,7 +47,6 @@ class TestDocumentExp(TransactionCase):
                 }
             )
 
-        # tmc.dependence TMC: necesaria para movimiento automático 1 (jurisdicción → TMC)
         self.dep_tmc = self.env["tmc.dependence"].search(
             [("abbreviation", "=", "TMC")], limit=1
         )
@@ -62,7 +58,6 @@ class TestDocumentExp(TransactionCase):
                 }
             )
 
-        # tmc.dependence Mesa de Entradas: necesaria para movimiento automático 2 (TMC → ME)
         self.dep_mesa = self.env["tmc.dependence"].search(
             [("abbreviation", "=", "ME")], limit=1
         )
@@ -76,8 +71,7 @@ class TestDocumentExp(TransactionCase):
 
         self.current_year = str(fields.Date.today().year)
 
-        # Vals base para expediente válido.
-        # Número alto (99991) para evitar conflictos con datos reales existentes.
+        # High number to avoid clashes with real data
         self.valid_vals = {
             "dependence_id": self.dep_dem.id,
             "document_type_id": self.doc_type_exp.id,
@@ -89,8 +83,6 @@ class TestDocumentExp(TransactionCase):
         }
 
     def test_allowed_exp_root_topics(self):
-        # EPIC-011: los temas raíz de expediente incluyen licitación, nota, contratación
-        # directa y concurso de precios (para clasificar esos process_type en JUNCO).
         allowed = (
             self.env["tmc.document_exp"].create(self.valid_vals).allowed_exp_topic_ids
         )
@@ -104,13 +96,6 @@ class TestDocumentExp(TransactionCase):
             self.assertTrue(topic and topic in allowed, f"{xmlid} debe estar permitido")
 
     def test_create_document_exp_basic(self):
-        """
-        Verifica que la creación de un expediente completo:
-        - crea el registro tmc.document_exp
-        - crea automáticamente tmc.document vía _inherits (document_id asignado)
-        - los campos base se guardan en tmc.document correctamente
-        - is_valid se computa True con los 5 campos básicos presentes
-        """
         document_exp = self.env["tmc.document_exp"].create(self.valid_vals)
 
         self.assertTrue(document_exp.id)
@@ -121,14 +106,6 @@ class TestDocumentExp(TransactionCase):
         self.assertTrue(document_exp.is_valid)
 
     def test_create_generates_two_movements(self):
-        """
-        Verifica que al crear un expediente se generan exactamente 2 movimientos automáticos:
-        - movimiento 1: dependence_id (origen, p.ej. DEM) → TMC
-        - movimiento 2: TMC → Mesa de Entradas
-        El 1er movimiento usa dependence_id, NO jurisdiction_dependence (EPIC-004,
-        opción A): así el 1er pase existe aunque la jurisdicción quede vacía.
-        Condición: ambas dependencias deben existir en la base (garantizado por setUp).
-        """
         document_exp = self.env["tmc.document_exp"].create(self.valid_vals)
         movements = document_exp.document_movement_ids
 
@@ -141,15 +118,9 @@ class TestDocumentExp(TransactionCase):
         self.assertIn(self.dep_tmc, origins)
         self.assertIn(self.dep_tmc, destinations)
         self.assertIn(self.dep_mesa, destinations)
-        # El 1er pase ya no usa la jurisdicción como origen.
         self.assertNotIn(self.dep_jur, origins)
 
     def test_create_tmc_generates_one_movement(self):
-        """
-        Cuando dependence_id = TMC, create() genera exactamente 1 movimiento automático:
-        TMC → Mesa de Entradas.
-        No debe crearse el movimiento TMC → TMC (origen == destino, sin sentido funcional).
-        """
         tmc_vals = dict(
             self.valid_vals,
             number=99992,
@@ -166,10 +137,6 @@ class TestDocumentExp(TransactionCase):
         self.assertEqual(mov.destination_dependence_id, self.dep_mesa)
 
     def test_create_tmc_no_self_movement(self):
-        """
-        Cuando dependence_id = TMC, no debe existir ningún movimiento
-        con origin == destination == TMC.
-        """
         tmc_vals = dict(
             self.valid_vals,
             number=99993,
@@ -184,19 +151,11 @@ class TestDocumentExp(TransactionCase):
         self.assertFalse(self_movements)
 
     def test_invalid_number_raises(self):
-        """
-        Verifica que la creación falla si number=0.
-        La constraint _check_number en tmc.document rechaza number=0 para tipo EXP.
-        """
         vals_numero_invalido = dict(self.valid_vals, number=0)
         with self.assertRaises(UserError):
             self.env["tmc.document_exp"].create(vals_numero_invalido)
 
     def test_create_registers_in_raa(self):
-        """
-        Verifica que al crear un expediente se crea automáticamente
-        un registro raa.registry_aa vinculado al tmc.document del expediente.
-        """
         document_exp = self.env["tmc.document_exp"].create(self.valid_vals)
         raa = self.env["raa.registry_aa"].search(
             [("document_id", "=", document_exp.document_id.id)]
@@ -205,11 +164,6 @@ class TestDocumentExp(TransactionCase):
         self.assertEqual(raa.document_id, document_exp.document_id)
 
     def test_unlink_cascades_to_tmc_document(self):
-        """
-        Verifica que al eliminar un expediente también se elimina el tmc.document
-        vinculado. El unlink() de tmc.document_exp llama explícitamente a
-        document_id.unlink() antes de super() para manejar la delegación _inherits.
-        """
         document_exp = self.env["tmc.document_exp"].create(self.valid_vals)
         doc_id = document_exp.document_id.id
         document_exp.unlink()
@@ -217,34 +171,25 @@ class TestDocumentExp(TransactionCase):
         self.assertFalse(doc_still_exists)
 
     def test_is_valid_false_without_jurisdiction(self):
-        """
-        Verifica que is_valid=False cuando falta jurisdiction_dependence.
-        Usa env.new() para crear un registro en memoria sin tocar la DB.
-        """
         record = self.env["tmc.document_exp"].new(
             {
                 "dependence_id": self.dep_dem.id,
                 "document_type_id": self.doc_type_exp.id,
                 "number": 1,
                 "period": self.current_year,
-                # jurisdiction_dependence ausente → is_valid debe ser False
             }
         )
         self.assertFalse(record.is_valid)
 
-    # --- EPIC-004: reacotamiento de la carga DEM (cesión jurisdicción/origen a JUNCO) ---
-
     def _create_dem_without_origin(self, number):
-        """Crear un expediente DEM con jurisdiction/source vacíos (nuevo flujo DEM)."""
+        """Create a DEM expediente with no jurisdiction or source."""
         vals = dict(self.valid_vals, number=number)
         vals.pop("jurisdiction_dependence", None)
         vals.pop("source_dependence_id", None)
         return self.env["tmc.document_exp"].create(vals)
 
     def _wire_classifier(self):
-        """Crear jurisdicciones DEM válidas bajo tmc_dependence_adm para que el método
-        _set_origin_from_junco pueda validarlas. Devuelve (jur_con_sub, source,
-        jur_sin_sub). Saltea el test si el clasificador de tmc_data no está disponible."""
+        """Create valid DEM jurisdictions, return (with_sub, source, without_sub)."""
         adm = self.env.ref("tmc_data.tmc_dependence_adm", raise_if_not_found=False)
         if not adm:
             self.fail("tmc_data.tmc_dependence_adm no disponible en esta DB")
@@ -281,8 +226,6 @@ class TestDocumentExp(TransactionCase):
         return jur, src, jur_nosub
 
     def test_create_dem_without_origin_ok(self):
-        """Un expediente DEM se crea con jurisdiction/source vacíos (los completa JUNCO),
-        sin error, y genera igual los 2 movimientos (1er pase DEM→TMC, 2do TMC→ME)."""
         exp = self._create_dem_without_origin(99994)
         self.assertFalse(exp.jurisdiction_dependence)
         self.assertFalse(exp.source_dependence_id)
@@ -292,7 +235,6 @@ class TestDocumentExp(TransactionCase):
         self.assertIn(self.dep_mesa, movements.mapped("destination_dependence_id"))
 
     def test_set_origin_from_junco_sets_fields(self):
-        """Happy path: el método escribe jurisdiction + source en un DEM vacío."""
         jur, src, _ = self._wire_classifier()
         exp = self._create_dem_without_origin(99995)
         exp._set_origin_from_junco(jur.id, src.id)
@@ -300,7 +242,6 @@ class TestDocumentExp(TransactionCase):
         self.assertEqual(exp.source_dependence_id, src)
 
     def test_set_origin_from_junco_source_optional(self):
-        """source_id=False es válido para una jurisdicción sin sub-dependencias."""
         _, _, jur_nosub = self._wire_classifier()
         exp = self._create_dem_without_origin(99996)
         exp._set_origin_from_junco(jur_nosub.id)
@@ -308,7 +249,6 @@ class TestDocumentExp(TransactionCase):
         self.assertFalse(exp.source_dependence_id)
 
     def test_set_origin_from_junco_non_dem_raises(self):
-        """El método rechaza expedientes que no son DEM (UserError)."""
         tmc_vals = dict(
             self.valid_vals,
             number=99997,
@@ -321,7 +261,6 @@ class TestDocumentExp(TransactionCase):
             exp._set_origin_from_junco(self.dep_jur.id)
 
     def test_set_origin_from_junco_invalid_jurisdiction_raises(self):
-        """Jurisdicción fuera del clasificador (no hija de adm) → UserError."""
         self._wire_classifier()
         exp = self._create_dem_without_origin(99998)
         bogus = self.env["tmc.dependence"].create(
@@ -331,7 +270,6 @@ class TestDocumentExp(TransactionCase):
             exp._set_origin_from_junco(bogus.id)
 
     def test_set_origin_from_junco_invalid_source_raises(self):
-        """source que no es hijo de la jurisdicción → UserError."""
         jur, _, _ = self._wire_classifier()
         exp = self._create_dem_without_origin(99999)
         bogus_src = self.env["tmc.dependence"].create(
@@ -341,7 +279,6 @@ class TestDocumentExp(TransactionCase):
             exp._set_origin_from_junco(jur.id, bogus_src.id)
 
     def test_set_origin_from_junco_idempotent(self):
-        """Llamar 2 veces con los mismos valores no falla (se llama en el inverse)."""
         jur, src, _ = self._wire_classifier()
         exp = self._create_dem_without_origin(99980)
         exp._set_origin_from_junco(jur.id, src.id)
@@ -350,7 +287,7 @@ class TestDocumentExp(TransactionCase):
         self.assertEqual(exp.source_dependence_id, src)
 
     def _closed_classifier_order(self, jur):
-        """Mover las órdenes de una jurisdicción a un clasificador ya cerrado."""
+        """Move the orders of a jurisdiction to a closed classifier."""
         closed = self.env["tmc.classifier"].create(
             {"kind": "institutional", "period": "2015", "due_date": "2015-06-30"}
         )
@@ -361,7 +298,6 @@ class TestDocumentExp(TransactionCase):
         self.assertFalse(any(orders.mapped("in_current_classifier")))
 
     def test_set_origin_from_junco_rejects_closed_classifier_jurisdiction(self):
-        """Una jurisdicción solo presente en un clasificador cerrado no se ofrece."""
         jur, _, jur_nosub = self._wire_classifier()
         self._closed_classifier_order(jur_nosub)
         exp = self._create_dem_without_origin(99979)
@@ -371,7 +307,6 @@ class TestDocumentExp(TransactionCase):
             exp._set_origin_from_junco(jur_nosub.id)
 
     def test_set_origin_from_junco_unchanged_origin_survives_rollover(self):
-        """Guardar el mismo origen no falla aunque su clasificador ya se cerró."""
         jur, src, _ = self._wire_classifier()
         exp = self._create_dem_without_origin(99978)
         exp._set_origin_from_junco(jur.id, src.id)
@@ -380,8 +315,6 @@ class TestDocumentExp(TransactionCase):
         self.assertEqual(exp.jurisdiction_dependence, jur)
 
     def test_set_origin_from_junco_callable_by_non_manager(self):
-        """Un no-manager (me.group_user) NO puede escribir la jurisdicción con un write
-        crudo (guard), pero SÍ a través del método controlado (canal JUNCO, D-4)."""
         jur, src, _ = self._wire_classifier()
         exp = self._create_dem_without_origin(99981)
         user = self.env["res.users"].create(
@@ -399,7 +332,6 @@ class TestDocumentExp(TransactionCase):
         self.assertEqual(exp.source_dependence_id, src)
 
     def test_is_origin_complete_true(self):
-        """is_origin_complete = True con dependence_id, number y period presentes."""
         record = self.env["tmc.document_exp"].new(
             {
                 "dependence_id": self.dep_dem.id,
@@ -410,7 +342,6 @@ class TestDocumentExp(TransactionCase):
         self.assertTrue(record.is_origin_complete)
 
     def test_is_origin_complete_false_missing_number(self):
-        """is_origin_complete = False si falta number."""
         record = self.env["tmc.document_exp"].new(
             {
                 "dependence_id": self.dep_dem.id,
@@ -420,7 +351,6 @@ class TestDocumentExp(TransactionCase):
         self.assertFalse(record.is_origin_complete)
 
     def test_is_origin_complete_false_missing_period(self):
-        """is_origin_complete = False si falta period."""
         record = self.env["tmc.document_exp"].new(
             {
                 "dependence_id": self.dep_dem.id,
@@ -430,7 +360,6 @@ class TestDocumentExp(TransactionCase):
         self.assertFalse(record.is_origin_complete)
 
     def test_is_origin_complete_false_missing_dependence(self):
-        """is_origin_complete = False si falta dependence_id."""
         record = self.env["tmc.document_exp"].new(
             {
                 "number": 1,
@@ -440,19 +369,13 @@ class TestDocumentExp(TransactionCase):
         self.assertFalse(record.is_origin_complete)
 
     def test_intake_date_future_raises(self):
-        """intake_date no puede ser fecha futura — debe lanzar ValidationError."""
         future_date = fields.Date.today() + timedelta(days=1)
         vals = dict(self.valid_vals, number=99992, intake_date=future_date)
         with self.assertRaises(ValidationError):
             self.env["tmc.document_exp"].create(vals)
 
     def test_intake_date_accepts_later_year_than_period(self):
-        """Un ingreso POSTERIOR al período es válido: un expediente del período anterior
-        puede llegar a Mesa después. Solo se bloquea el ingreso anterior al período
-        (ver test_intake_date_before_period_raises) — la regla es asimétrica a propósito."""
         later_year_date = date(2024, 1, 15)
-        # date acompaña al ingreso: si quedara en "hoy" chocaría con la regla
-        # ingreso >= fecha del documento, que este test no está probando.
         vals = dict(
             self.valid_vals,
             number=99993,
@@ -464,8 +387,6 @@ class TestDocumentExp(TransactionCase):
         self.assertEqual(document_exp.intake_date, later_year_date)
 
     def test_intake_date_before_period_raises(self):
-        """El ingreso no puede ser anterior al período: el expediente no pudo entrar
-        antes de existir su período."""
         vals = dict(
             self.valid_vals,
             number=99986,
@@ -476,7 +397,6 @@ class TestDocumentExp(TransactionCase):
             self.env["tmc.document_exp"].create(vals)
 
     def test_intake_date_before_period_raises_on_write(self):
-        """Mismo bloqueo al corregir la fecha de ingreso después de creado."""
         document_exp = self.env["tmc.document_exp"].create(
             dict(self.valid_vals, number=99985, period=str(date.today().year))
         )
@@ -484,21 +404,12 @@ class TestDocumentExp(TransactionCase):
             document_exp.write({"intake_date": date(2024, 3, 10)})
 
     def test_document_date_future_raises(self):
-        """La fecha del documento no puede ser futura.
-
-        `tmc.document` ya lo prohíbe (`_check_date_not_future`), pero ME escribe la fecha
-        por SQL directo para escapar del chequeo año==período de `tmc.document.create()`
-        (regla de negocio: un documento viejo puede archivarse en un expediente actual).
-        Ese SQL se llevaba puesta también la validación de fecha futura. Se revalida en
-        `_update_document_date`; NO alcanza un @api.constrains (el UPDATE directo no
-        dispara validaciones del ORM)."""
         future_date = fields.Date.today() + timedelta(days=30)
         vals = dict(self.valid_vals, number=99987, date=future_date)
         with self.assertRaises(ValidationError):
             self.env["tmc.document_exp"].create(vals)
 
     def test_document_date_future_raises_on_write(self):
-        """Mismo bloqueo al corregir la fecha después (write() usa el mismo embudo)."""
         document_exp = self.env["tmc.document_exp"].create(
             dict(self.valid_vals, number=99988)
         )
@@ -506,9 +417,6 @@ class TestDocumentExp(TransactionCase):
             document_exp.write({"date": fields.Date.today() + timedelta(days=30)})
 
     def test_document_date_accepts_past_year_different_from_period(self):
-        """NO endurecer de más: la fecha del documento SÍ puede ser pasada y de un año
-        distinto al período — es el motivo por el que existe el bypass SQL. Este test
-        protege esa regla de negocio de un 'arreglo' que restaure el chequeo de tmc."""
         old_date = date(2023, 5, 4)
         document_exp = self.env["tmc.document_exp"].create(
             dict(self.valid_vals, number=99989, date=old_date)
@@ -516,8 +424,6 @@ class TestDocumentExp(TransactionCase):
         self.assertEqual(document_exp.date, old_date)
 
     def test_intake_date_before_document_date_raises(self):
-        """El ingreso no puede ser anterior a la fecha del documento: no puede entrar a
-        Mesa antes de existir."""
         today = fields.Date.today()
         vals = dict(
             self.valid_vals,
@@ -529,7 +435,6 @@ class TestDocumentExp(TransactionCase):
             self.env["tmc.document_exp"].create(vals)
 
     def test_intake_date_equal_to_document_date_ok(self):
-        """Mismo día es válido (se carga el día que se emite)."""
         today = fields.Date.today()
         document_exp = self.env["tmc.document_exp"].create(
             dict(self.valid_vals, number=99983, date=today, intake_date=today)
@@ -537,11 +442,6 @@ class TestDocumentExp(TransactionCase):
         self.assertEqual(document_exp.intake_date, today)
 
     def test_document_date_after_intake_raises_on_write(self):
-        """Mover la FECHA DEL DOCUMENTO por delante del ingreso también se bloquea.
-
-        NO simplificar a un solo test sobre intake_date: la fecha del documento se escribe
-        con SQL directo, que no dispara constrains. Este caso solo lo cubre la validación
-        dentro de `_update_document_date`."""
         today = fields.Date.today()
         document_exp = self.env["tmc.document_exp"].create(
             dict(
@@ -555,8 +455,6 @@ class TestDocumentExp(TransactionCase):
             document_exp.write({"date": today})
 
     def test_list_default_order_by_intake_desc(self):
-        """La lista ordena por `intake_date` desc (ingreso más reciente primero),
-        con `id desc` de desempate (intake_date es un Date, muchos comparten día)."""
         today = fields.Date.today()
         older = self.env["tmc.document_exp"].create(
             dict(
@@ -577,7 +475,6 @@ class TestDocumentExp(TransactionCase):
         )
 
     def test_intake_date_stored_correctly(self):
-        """intake_date se persiste correctamente en el registro."""
         today = fields.Date.today()
         document_exp = self.env["tmc.document_exp"].create(
             dict(self.valid_vals, number=99994, intake_date=today)
@@ -585,8 +482,6 @@ class TestDocumentExp(TransactionCase):
         self.assertEqual(document_exp.intake_date, today)
 
     def test_computed_name_after_phase1_complete(self):
-        """computed_name se genera al completar dependence_id, number y period,
-        sin necesidad de jurisdiction_dependence ni document_type_id."""
         record = self.env["tmc.document_exp"].new(
             {
                 "dependence_id": self.dep_dem.id,
@@ -598,22 +493,15 @@ class TestDocumentExp(TransactionCase):
         self.assertEqual(record.computed_name, expected)
 
     def test_computed_name_empty_when_phase1_incomplete(self):
-        """computed_name es cadena vacía si falta algún campo de Fase 1."""
         record = self.env["tmc.document_exp"].new(
             {
                 "dependence_id": self.dep_dem.id,
                 "number": 42,
-                # period ausente
             }
         )
         self.assertEqual(record.computed_name, "Unnamed Document")
 
     def test_tmc_has_thirteen_internal_dependences_in_classifier(self):
-        """
-        Verifica que TMC tiene exactamente 13 dependencias internas en
-        tmc.dependence_order con parent_id = TMC (rango 1.13.02–1.13.14).
-        Requiere que los datos de odoo-tmc-data estén cargados.
-        """
         dep_tmc = self.env["tmc.dependence"].search(
             [("abbreviation", "=", "TMC")], limit=1
         )
@@ -633,15 +521,10 @@ class TestDocumentExp(TransactionCase):
         )
 
     def test_source_dependence_optional_on_create(self):
-        """source_dependence_id es opcional — crear expediente sin él no falla."""
         document_exp = self.env["tmc.document_exp"].create(self.valid_vals)
         self.assertFalse(document_exp.source_dependence_id)
 
     def test_dependence_invalid_abbreviation_raises(self):
-        """
-        Crear un expediente con una dependencia cuya abbreviation no está
-        en ['DEM', 'TMC', 'CM'] debe lanzar ValidationError.
-        """
         dep_invalid = self.env["tmc.dependence"].create(
             {
                 "name": "Dependencia Invalida Test",
@@ -653,10 +536,6 @@ class TestDocumentExp(TransactionCase):
             self.env["tmc.document_exp"].create(vals)
 
     def test_dependence_valid_abbreviations_accepted(self):
-        """
-        Crear expedientes con abbreviation DEM, TMC y CM no lanza error.
-        DEM ya existe en setUp. TMC y CM se buscan o crean.
-        """
         dep_tmc = self.env["tmc.dependence"].search(
             [("abbreviation", "=", "TMC")], limit=1
         )
@@ -678,10 +557,6 @@ class TestDocumentExp(TransactionCase):
             self.assertTrue(exp.id)
 
     def test_tmc_internal_dependences_include_expected_abbreviations(self):
-        """
-        Verifica que las dependencias internas de TMC incluyen las abreviaciones
-        esperadas: ME, VOC, SEC, FC, CF, DIC, DAL, DAT, DCD, DAF, AFC.
-        """
         dep_tmc = self.env["tmc.dependence"].search(
             [("abbreviation", "=", "TMC")], limit=1
         )
@@ -715,7 +590,7 @@ class TestDocumentExp(TransactionCase):
 
 @tagged("post_install", "-at_install")
 class TestSourceDependence(TransactionCase):
-    """Tests para source_dependence_id y allowed_sub_dependence_ids en tmc.document_exp."""
+    """Source dependence and allowed sub-dependences."""
 
     def setUp(self):
         super().setUp()
@@ -742,14 +617,12 @@ class TestSourceDependence(TransactionCase):
                 }
             )
 
-        # Jurisdicción de prueba aislada (no interfiere con datos reales)
         self.dep_jur_test = self.env["tmc.dependence"].create(
             {
                 "name": "Jurisdiccion Source Test",
                 "abbreviation": "JSRC",
             }
         )
-        # Otra jurisdicción para testear cambio de jurisdicción
         self.dep_jur_alt = self.env["tmc.dependence"].create(
             {
                 "name": "Jurisdiccion Alt Test",
@@ -757,7 +630,6 @@ class TestSourceDependence(TransactionCase):
             }
         )
 
-        # Reparticiones hijas de dep_jur_test
         self.dep_child_a = self.env["tmc.dependence"].create(
             {
                 "name": "Reparticion Child A",
@@ -770,7 +642,6 @@ class TestSourceDependence(TransactionCase):
                 "abbreviation": "RCB",
             }
         )
-        # Repartición que NO es hija de dep_jur_test
         self.dep_unrelated = self.env["tmc.dependence"].create(
             {
                 "name": "Reparticion Unrelated",
@@ -778,7 +649,6 @@ class TestSourceDependence(TransactionCase):
             }
         )
 
-        # Registros en tmc.dependence_order: child_a y child_b bajo dep_jur_test
         classifier = current_classifier(self.env)
         self.env["tmc.dependence_order"].create(
             {
@@ -811,18 +681,12 @@ class TestSourceDependence(TransactionCase):
         }
 
     def test_allowed_sub_dependence_ids_returns_children(self):
-        """
-        allowed_sub_dependence_ids retorna las dependencias hijas de la
-        jurisdicción seleccionada, consultando tmc.dependence_order por parent_id.
-        Usa un record guardado para evitar el problema de NewId en new() records.
-        """
         document_exp = self.env["tmc.document_exp"].create(self.base_vals)
         self.assertIn(self.dep_child_a, document_exp.allowed_sub_dependence_ids)
         self.assertIn(self.dep_child_b, document_exp.allowed_sub_dependence_ids)
         self.assertNotIn(self.dep_unrelated, document_exp.allowed_sub_dependence_ids)
 
     def test_allowed_sub_dependence_ids_excludes_non_current_classifier(self):
-        """Una orden fuera del clasificador vigente no se ofrece como repartición."""
         order = self.env["tmc.dependence_order"].create(
             {
                 "code": "9.99.03",
@@ -836,15 +700,10 @@ class TestSourceDependence(TransactionCase):
         self.assertNotIn(self.dep_unrelated, document_exp.allowed_sub_dependence_ids)
 
     def test_allowed_sub_dependence_ids_empty_without_jurisdiction(self):
-        """allowed_sub_dependence_ids es vacío cuando no hay jurisdicción seleccionada."""
         record = self.env["tmc.document_exp"].new({})
         self.assertFalse(record.allowed_sub_dependence_ids)
 
     def test_source_dependence_cleared_on_jurisdiction_change(self):
-        """
-        Al cambiar jurisdiction_dependence, source_dependence_id se limpia
-        para evitar datos inconsistentes entre jurisdicción y repartición.
-        """
         record = self.env["tmc.document_exp"].new(
             {
                 "jurisdiction_dependence": self.dep_jur_test.id,
@@ -859,7 +718,6 @@ class TestSourceDependence(TransactionCase):
         self.assertFalse(record.source_dependence_id)
 
     def test_create_with_source_dependence_persists(self):
-        """source_dependence_id se persiste correctamente al crear el expediente."""
         vals = dict(self.base_vals, source_dependence_id=self.dep_child_a.id)
         document_exp = self.env["tmc.document_exp"].create(vals)
         self.assertEqual(document_exp.source_dependence_id, self.dep_child_a)
@@ -867,11 +725,7 @@ class TestSourceDependence(TransactionCase):
 
 @tagged("post_install", "-at_install")
 class TestSecondaryTopics(TransactionCase):
-    """
-    Tests para #013 — Selección de subtema en el campo asunto.
-    Verifica el comportamiento de secondary_topic_ids heredado de tmc.document
-    vía _inherits en tmc.document_exp.
-    """
+    """Subtopic selection through secondary_topic_ids."""
 
     def setUp(self):
         super().setUp()
@@ -905,21 +759,18 @@ class TestSecondaryTopics(TransactionCase):
             }
         )
 
-        # Tema raíz de prueba aislado
         self.topic_root = self.env["tmc.document_topic"].create(
             {
                 "name": "Tema Raiz Test",
                 "important": True,
             }
         )
-        # Subtema bajo el tema raíz
         self.topic_sub = self.env["tmc.document_topic"].create(
             {
                 "name": "Subtema Test A",
                 "parent_id": self.topic_root.id,
             }
         )
-        # Segundo tema raíz sin subtemas
         self.topic_root_no_sub = self.env["tmc.document_topic"].create(
             {
                 "name": "Tema Sin Subtemas",
@@ -940,12 +791,10 @@ class TestSecondaryTopics(TransactionCase):
         }
 
     def test_create_without_secondary_topic_does_not_fail(self):
-        """secondary_topic_ids es opcional — crear expediente sin él no falla."""
         document_exp = self.env["tmc.document_exp"].create(self.base_vals)
         self.assertFalse(document_exp.secondary_topic_ids)
 
     def test_create_with_secondary_topic_persists(self):
-        """secondary_topic_ids se persiste correctamente al crear el expediente."""
         vals = dict(
             self.base_vals,
             number=99997,
@@ -956,20 +805,9 @@ class TestSecondaryTopics(TransactionCase):
         self.assertIn(self.topic_sub, document_exp.secondary_topic_ids)
 
     def test_secondary_topic_filters_to_children_of_main(self):
-        """
-        secondary_topic_ids del modelo tiene domain [('parent_id', 'in', main_topic_ids)].
-        Verificamos que el subtema creado pertenece al tema raíz correcto.
-        """
         self.assertEqual(self.topic_sub.parent_id, self.topic_root)
 
     def test_onchange_main_topic_clears_unrelated_secondary(self):
-        """
-        Al cambiar main_topic_ids, secondary_topic_ids se limpia si el subtema
-        no pertenece al nuevo tema.
-        _onchange_main_topic_ids está definido en tmc.document (_inherits no hereda
-        métodos en tmc.document_exp). Se testea directamente sobre tmc.document,
-        que es la capa donde el onchange opera cuando se dispara desde la UI.
-        """
         doc = self.env["tmc.document"].new(
             {
                 "main_topic_ids": [(4, self.topic_root.id)],
@@ -978,33 +816,23 @@ class TestSecondaryTopics(TransactionCase):
         )
         self.assertTrue(doc.secondary_topic_ids)
 
-        # Cambiar main_topic_ids a vacío y ejecutar el onchange
         doc.main_topic_ids = self.env["tmc.document_topic"]
         doc._onchange_main_topic_ids()
 
         self.assertFalse(doc.secondary_topic_ids)
 
     def test_secondary_topic_empty_when_no_subtopics_exist(self):
-        """
-        Si el tema seleccionado no tiene subtemas, secondary_topic_ids
-        queda vacío — el campo aparece pero sin opciones disponibles.
-        """
         record = self.env["tmc.document_exp"].new(
             {
                 "main_topic_ids": [(4, self.topic_root_no_sub.id)],
             }
         )
-        # No hay subtemas de topic_root_no_sub — secondary sigue vacío
         self.assertFalse(record.secondary_topic_ids)
 
 
 @tagged("post_install", "-at_install")
 class TestTopicProxyFields(TransactionCase):
-    """
-    Tests para los campos proxy main_topic_id y secondary_topic_id en tmc.document_exp.
-    Estos campos Many2one envuelven los Many2many subyacentes de tmc.document,
-    proporcionando selección única de tema y subtema sin modificar el modelo base.
-    """
+    """Proxy fields main_topic_id and secondary_topic_id."""
 
     def setUp(self):
         super().setUp()
@@ -1070,7 +898,6 @@ class TestTopicProxyFields(TransactionCase):
         }
 
     def test_main_topic_id_computes_from_main_topic_ids(self):
-        """main_topic_id retorna el primer elemento de main_topic_ids."""
         document_exp = self.env["tmc.document_exp"].create(
             dict(
                 self.base_vals,
@@ -1080,7 +907,6 @@ class TestTopicProxyFields(TransactionCase):
         self.assertEqual(document_exp.main_topic_id, self.topic_root)
 
     def test_secondary_topic_id_computes_from_secondary_topic_ids(self):
-        """secondary_topic_id retorna el primer elemento de secondary_topic_ids."""
         document_exp = self.env["tmc.document_exp"].create(
             dict(
                 self.base_vals,
@@ -1092,14 +918,12 @@ class TestTopicProxyFields(TransactionCase):
         self.assertEqual(document_exp.secondary_topic_id, self.topic_sub)
 
     def test_set_main_topic_id_writes_to_main_topic_ids(self):
-        """Asignar main_topic_id (inverse) actualiza main_topic_ids subyacente."""
         document_exp = self.env["tmc.document_exp"].create(self.base_vals)
         topic = self.env.ref("tmc_data.tmc_document_topic_concurso_precios")
         document_exp.main_topic_id = topic
         self.assertIn(topic, document_exp.main_topic_ids)
 
     def test_set_secondary_topic_id_writes_to_secondary_topic_ids(self):
-        """Asignar secondary_topic_id (inverse) actualiza secondary_topic_ids subyacente."""
         document_exp = self.env["tmc.document_exp"].create(
             dict(
                 self.base_vals,
@@ -1110,7 +934,6 @@ class TestTopicProxyFields(TransactionCase):
         self.assertIn(self.topic_sub, document_exp.secondary_topic_ids)
 
     def test_onchange_main_topic_id_clears_secondary(self):
-        """Al cambiar main_topic_id, secondary_topic_id se limpia vía onchange."""
         record = self.env["tmc.document_exp"].new(
             {
                 "main_topic_ids": [(4, self.topic_root.id)],
@@ -1125,41 +948,24 @@ class TestTopicProxyFields(TransactionCase):
         self.assertFalse(record.secondary_topic_id)
 
     def test_secondary_topic_id_empty_when_no_main(self):
-        """secondary_topic_id es False cuando no hay tema principal seleccionado."""
         record = self.env["tmc.document_exp"].new({})
         self.assertFalse(record.main_topic_id)
         self.assertFalse(record.secondary_topic_id)
 
     def test_allowed_exp_topic_ids_contains_licitacion_and_nota(self):
-        """
-        allowed_exp_topic_ids incluye exactamente los temas raíz Licitación y Nota,
-        resueltos por XML ID (tmc_data.tmc_document_topic_licitacion y _nota).
-        Requiere que los datos de tmc_data estén instalados.
-        """
         record = self.env["tmc.document_exp"].new({})
         topic_names = record.allowed_exp_topic_ids.mapped("name")
         self.assertIn("Licitación", topic_names)
         self.assertIn("Nota", topic_names)
 
     def test_allowed_exp_topic_ids_excludes_other_root_topics(self):
-        """
-        allowed_exp_topic_ids no incluye temas raíz ajenos a EXP.
-        El tema de prueba topic_root (creado en setUp, sin XML ID) no debe aparecer.
-        """
         record = self.env["tmc.document_exp"].new({})
         self.assertNotIn(self.topic_root, record.allowed_exp_topic_ids)
 
 
 @tagged("post_install", "-at_install")
 class TestRequiredFields017(TransactionCase):
-    """Tests para #017 — Campos obligatorios en Fase 2 del expediente.
-
-    Cubre las reglas:
-    - date: required, validación manual en create() y write()
-    - fojas: default=0, required en vista; 0 es valor válido
-    - source_dependence_id: required condicional cuando la jurisdicción
-      tiene hijos en tmc.dependence_order
-    """
+    """Required fields of the second form phase."""
 
     def setUp(self):
         super().setUp()
@@ -1186,7 +992,6 @@ class TestRequiredFields017(TransactionCase):
                 }
             )
 
-        # Jurisdicción sin hijos en el clasificador
         self.dep_jur_no_children = self.env["tmc.dependence"].create(
             {
                 "name": "Jurisdiccion Sin Hijos 017",
@@ -1194,7 +999,6 @@ class TestRequiredFields017(TransactionCase):
             }
         )
 
-        # Jurisdicción con hijos en el clasificador
         self.dep_jur_with_children = self.env["tmc.dependence"].create(
             {
                 "name": "Jurisdiccion Con Hijos 017",
@@ -1226,7 +1030,6 @@ class TestRequiredFields017(TransactionCase):
         self.current_year = str(fields.Date.today().year)
         self.today = fields.Date.today()
 
-        # Vals base válidos (jurisdiction sin hijos)
         self.base_vals = {
             "dependence_id": self.dep_dem.id,
             "document_type_id": self.doc_type_exp.id,
@@ -1238,29 +1041,20 @@ class TestRequiredFields017(TransactionCase):
         }
 
     def test_create_without_date_raises(self):
-        """Crear expediente sin date lanza ValidationError."""
         vals = dict(self.base_vals, number=88891)
         del vals["date"]
         with self.assertRaises(ValidationError):
             self.env["tmc.document_exp"].create(vals)
 
     def test_create_with_date_does_not_raise(self):
-        """Crear expediente con date válida no falla."""
         exp = self.env["tmc.document_exp"].create(dict(self.base_vals, number=88892))
         self.assertTrue(exp.id)
 
     def test_date_persists_after_create(self):
-        """La fecha debe persistirse y leerse correctamente via ORM después de create().
-
-        Regresión: _update_document_date() actualizaba la DB via SQL pero no invalidaba
-        el cache ORM. La relectura del campo retornaba False (valor cacheado antes del
-        UPDATE), vaciando visualmente la fecha en el formulario tras el save.
-        """
         exp = self.env["tmc.document_exp"].create(dict(self.base_vals, number=88897))
         self.assertEqual(exp.date, self.today)
 
     def test_create_with_fojas_zero_does_not_raise(self):
-        """Crear expediente con fojas=0 no falla (0 es valor válido)."""
         exp = self.env["tmc.document_exp"].create(
             dict(self.base_vals, number=88893, fojas=0)
         )
@@ -1268,8 +1062,6 @@ class TestRequiredFields017(TransactionCase):
         self.assertEqual(exp.fojas, 0)
 
     def test_create_jurisdiction_with_children_without_source_raises(self):
-        """Crear expediente con jurisdicción que tiene hijos y sin
-        source_dependence_id lanza ValidationError."""
         vals = dict(
             self.base_vals,
             number=88894,
@@ -1279,15 +1071,11 @@ class TestRequiredFields017(TransactionCase):
             self.env["tmc.document_exp"].create(vals)
 
     def test_create_jurisdiction_without_children_no_source_does_not_raise(self):
-        """Crear expediente con jurisdicción sin hijos y sin source_dependence_id
-        no falla (conditional required — no hay opciones disponibles)."""
         exp = self.env["tmc.document_exp"].create(dict(self.base_vals, number=88895))
         self.assertTrue(exp.id)
         self.assertFalse(exp.source_dependence_id)
 
     def test_create_jurisdiction_with_children_and_source_does_not_raise(self):
-        """Crear expediente con jurisdicción con hijos y source_dependence_id
-        válido no falla."""
         exp = self.env["tmc.document_exp"].create(
             dict(
                 self.base_vals,
@@ -1300,12 +1088,6 @@ class TestRequiredFields017(TransactionCase):
         self.assertEqual(exp.source_dependence_id, self.dep_sub)
 
     def test_main_topic_id_available_regardless_of_dependence(self):
-        """
-        main_topic_id no filtra por dependence_id.document_topic_ids.
-        El mismo tema raíz debe ser seleccionable para expedientes de
-        cualquier dependencia (DEM, TMC, CM): los temas EXP son independientes
-        del organismo de origen.
-        """
         dep_tmc = self.env["tmc.dependence"].search(
             [("abbreviation", "=", "TMC")], limit=1
         )
@@ -1337,12 +1119,7 @@ class TestRequiredFields017(TransactionCase):
 
 @tagged("post_install", "-at_install")
 class TestDocumentTopicsTMC(TransactionCase):
-    """
-    Tests para #014 — Nomenclador de temas y subtemas para expedientes del TMC.
-    Verifica que los temas y subtemas cargados en odoo-tmc-data están disponibles
-    para la dependencia TMC.
-    Requiere que los datos de odoo-tmc-data estén instalados.
-    """
+    """Topics and subtopics that tmc_data defines for TMC."""
 
     def setUp(self):
         super().setUp()
@@ -1351,20 +1128,12 @@ class TestDocumentTopicsTMC(TransactionCase):
         )
 
     def test_tmc_has_licitacion_and_nota_topics(self):
-        """
-        Para dependence_id = TMC, document_topic_ids incluye al menos
-        tmc_document_topic_licitacion y tmc_document_topic_nota.
-        """
         self.assertTrue(self.dep_tmc, "La dependencia TMC debe existir")
         topic_names = self.dep_tmc.document_topic_ids.mapped("name")
         self.assertIn("Licitación", topic_names)
         self.assertIn("Nota", topic_names)
 
     def test_licitacion_subtopics_include_expected(self):
-        """
-        Los subtemas de Licitación incluyen los 5 esperados:
-        Pública, Privada, Documentación, Descargo, Impugnación.
-        """
         licitacion = self.env["tmc.document_topic"].search(
             [("name", "=", "Licitación"), ("parent_id", "=", False)], limit=1
         )
@@ -1384,10 +1153,6 @@ class TestDocumentTopicsTMC(TransactionCase):
             )
 
     def test_nota_subtopics_include_all_four(self):
-        """
-        Los subtemas de Nota incluyen los 4 definidos:
-        Externa, Interna, Originada en el TMC, Informe.
-        """
         nota = self.env["tmc.document_topic"].search(
             [("name", "=", "Nota"), ("parent_id", "=", False)], limit=1
         )
@@ -1401,7 +1166,6 @@ class TestDocumentTopicsTMC(TransactionCase):
             )
 
     def test_nota_is_root_topic(self):
-        """Nota es un tema raíz (parent_id = False)."""
         nota = self.env["tmc.document_topic"].search(
             [("name", "=", "Nota"), ("parent_id", "=", False)], limit=1
         )
@@ -1409,10 +1173,6 @@ class TestDocumentTopicsTMC(TransactionCase):
         self.assertFalse(nota.parent_id)
 
     def test_nota_subtopics_have_nota_as_parent(self):
-        """
-        Cada subtema de Nota tiene parent_id apuntando al tema raíz 'Nota'.
-        Verifica la integridad de la jerarquía.
-        """
         nota = self.env["tmc.document_topic"].search(
             [("name", "=", "Nota"), ("parent_id", "=", False)], limit=1
         )
@@ -1429,13 +1189,7 @@ class TestDocumentTopicsTMC(TransactionCase):
 
 @tagged("post_install", "-at_install")
 class TestFojasLock(TransactionCase):
-    """Tests para #018 — matriz de permisos de me y restricción de fojas.
-
-    Regla: fojas puede cargarse al crear el expediente. Una vez creado,
-    solo me.group_manager puede modificar el valor.
-    me.group_user tiene perm_write=0 en tmc.document_exp → AccessError antes
-    de llegar al check de fojas.
-    """
+    """Permission matrix and page count lock."""
 
     def setUp(self):
         super().setUp()
@@ -1462,7 +1216,6 @@ class TestFojasLock(TransactionCase):
                 }
             )
 
-        # Jurisdicción sin hijos para no disparar constraint de source_dependence_id
         self.dep_jur = self.env["tmc.dependence"].create(
             {
                 "name": "Jurisdiccion Fojas Lock Test",
@@ -1486,8 +1239,6 @@ class TestFojasLock(TransactionCase):
             }
         )
 
-        # Gestor ME: CRUD en tmc.document_exp y me.document_movement.
-        # implied_ids: me.group_user → tmc.group_user; tmc.group_manager (para write en tmc.document)
         self.manager_user = (
             self.env["res.users"]
             .with_context(no_reset_password=True)
@@ -1500,8 +1251,6 @@ class TestFojasLock(TransactionCase):
             )
         )
 
-        # Operador ME: R_C_ en tmc.document_exp y me.document_movement.
-        # implied_ids: tmc.group_user (para crear tmc.document via _inherits)
         self.operator_user = (
             self.env["res.users"]
             .with_context(no_reset_password=True)
@@ -1515,22 +1264,17 @@ class TestFojasLock(TransactionCase):
         )
 
     def test_create_with_fojas_works(self):
-        """Crear expediente con fojas cargado no lanza error."""
         self.assertEqual(self.document_exp.fojas, 3)
 
     def test_manager_can_write_fojas(self):
-        """me.group_manager puede corregir fojas post-creación."""
         self.document_exp.with_user(self.manager_user).write({"fojas": 10})
         self.assertEqual(self.document_exp.fojas, 10)
 
     def test_admin_can_write_fojas(self):
-        """Usuario con base.group_system puede modificar fojas (implica me.group_manager)."""
-        # El usuario de test (uid=1) pertenece a base.group_system
         self.document_exp.write({"fojas": 10})
         self.assertEqual(self.document_exp.fojas, 10)
 
     def test_manager_can_write_other_fields(self):
-        """me.group_manager puede editar campos que no son fojas."""
         self.document_exp.with_user(self.manager_user).write(
             {
                 "document_object": "Referencia de prueba",
@@ -1539,7 +1283,6 @@ class TestFojasLock(TransactionCase):
         self.assertEqual(self.document_exp.document_object, "Referencia de prueba")
 
     def test_operator_cannot_write_fojas(self):
-        """me.group_user no puede modificar expedientes existentes — recibe AccessError."""
         with self.assertRaises(AccessError):
             self.document_exp.with_user(self.operator_user).write({"fojas": 10})
 
@@ -1549,7 +1292,6 @@ class TestFojasLock(TransactionCase):
         )
 
     def test_fojas_correction_updates_both_automatic_movements(self):
-        """EPIC-007/TASK-014: corregir las fojas de ingreso alinea los dos pases automáticos."""
         self.assertEqual(self._automatic_fojas(), [3, 3])
         self.document_exp.with_user(self.manager_user).write({"fojas": 10})
         self.assertEqual(self._automatic_fojas(), [10, 10])
@@ -1605,7 +1347,6 @@ class TestFojasLock(TransactionCase):
         self.assertNotIn("Intake Page Count", operator_arch)
 
     def test_operator_can_create_document_exp(self):
-        """me.group_user puede crear expedientes (perm_create=1)."""
         new_exp = (
             self.env["tmc.document_exp"]
             .with_user(self.operator_user)
@@ -1625,12 +1366,6 @@ class TestFojasLock(TransactionCase):
         self.assertEqual(new_exp.fojas, 5)
 
     def test_operator_can_create_new_document_exp(self):
-        """me.group_user puede crear expedientes nuevos sin AccessError.
-
-        Verifica que el flag me_create_in_progress permite que write() interno
-        del flujo de create() (ORM _inherits sync, computed-field flush) no
-        quede bloqueado por el guard de no-managers.
-        """
         new_exp = (
             self.env["tmc.document_exp"]
             .with_user(self.operator_user)
@@ -1650,14 +1385,12 @@ class TestFojasLock(TransactionCase):
         self.assertEqual(new_exp.fojas, 5)
 
     def test_operator_cannot_edit_existing_document_exp(self):
-        """me.group_user no puede editar expedientes existentes — recibe AccessError."""
         with self.assertRaises(AccessError):
             self.document_exp.with_user(self.operator_user).write(
                 {"document_object": "Intento de edición"}
             )
 
     def test_operator_holder_can_create_new_movement(self):
-        """me.group_user poseedor puede crear movimientos nuevos por ORM directo."""
         self.document_exp.sudo().document_movement_ids.sorted("id")[
             -1
         ].user_id = self.operator_user
@@ -1687,7 +1420,6 @@ class TestFojasLock(TransactionCase):
         self.assertTrue(movement.id)
 
     def test_operator_cannot_edit_existing_movement(self):
-        """me.group_user no puede editar movimientos existentes — recibe AccessError."""
         existing_movement = self.document_exp.document_movement_ids[:1]
         self.assertTrue(
             existing_movement,
@@ -1697,33 +1429,16 @@ class TestFojasLock(TransactionCase):
             existing_movement.with_user(self.operator_user).write({"fojas": 99})
 
     def test_create_in_progress_flag_allows_internal_write(self):
-        """El flag me_create_in_progress permite write() para no-managers.
-
-        Simula el write() interno que el ORM ejecuta durante el flujo de create()
-        (e.g., flush de stored computed fields, _inherits sync de campos propios
-        del modelo hijo). Sin el flag, el guard bloquearía con AccessError; con
-        él, debe pasar. Solo aplica a campos en la tabla me_document_exp (no
-        delegados a tmc.document, que tiene su propia ACL).
-        """
         self.document_exp.with_user(self.operator_user).with_context(
             me_create_in_progress=CREATE_IN_PROGRESS
         ).write({"fojas": 99})
         self.document_exp.invalidate_recordset(["fojas"])
         self.assertEqual(self.document_exp.fojas, 99)
 
-        # Sin el flag, el mismo write() queda bloqueado.
         with self.assertRaises(AccessError):
             self.document_exp.with_user(self.operator_user).write({"fojas": 10})
 
     def test_operator_write_delegated_fields_during_create_flow(self):
-        """me_create_in_progress permite write() sobre campos delegados (tmc.document) vía sudo().
-
-        Reproduce el path de UI/web_save: el ORM llama tmc.document_exp.write() con campos
-        almacenados en tmc_document (delegados via _inherits) durante el flujo de alta.
-        Sin sudo() en self.document_id.write(), falla con AccessError por perm_write=0
-        en tmc.document para me.group_user.
-        """
-        # Simula el write() que el ORM emite en web_save con campos delegados.
         self.document_exp.with_user(self.operator_user).with_context(
             me_create_in_progress=CREATE_IN_PROGRESS
         ).write({"document_object": "Referencia asignada durante alta"})
@@ -1733,14 +1448,12 @@ class TestFojasLock(TransactionCase):
         )
 
     def test_operator_cannot_write_delegated_fields_without_flag(self):
-        """Sin me_create_in_progress, el guard bloquea write() sobre campos delegados."""
         with self.assertRaises(AccessError):
             self.document_exp.with_user(self.operator_user).write(
                 {"document_object": "Intento directo"}
             )
 
     def test_manager_can_write_delegated_fields_without_flag(self):
-        """me.group_manager puede escribir campos delegados sin flag."""
         self.document_exp.with_user(self.manager_user).write(
             {"document_object": "Edición de manager"}
         )
@@ -1748,15 +1461,6 @@ class TestFojasLock(TransactionCase):
         self.assertEqual(self.document_exp.document_object, "Edición de manager")
 
     def test_operator_create_with_main_topic_id(self):
-        """Operador puede crear expediente con main_topic_id — inverse no dispara AccessError.
-
-        Reproduce el bug: _inverse_main_topic_id asignaba record.main_topic_ids = [...]
-        que pasaba por _inverse_related del ORM y llamaba tmc.document.write() con
-        usuario operador (perm_write=0) → AccessError envuelto con 'Implicitly accessed
-        through'. El fix escribe directamente vía record.document_id.sudo().write().
-        """
-        # Contratación directa (tema de compra que NO requiere subtema) como tema neutro:
-        # licitación ahora exige subtema (EPIC-004/TASK-005) y acá probamos el inverse, no eso.
         topic = self.env.ref(
             "tmc_data.tmc_document_topic_contratacion_directa", raise_if_not_found=False
         )
@@ -1786,7 +1490,6 @@ class TestFojasLock(TransactionCase):
         self.assertEqual(new_exp.main_topic_id.id, topic.id)
 
     def test_operator_create_with_secondary_topic_id(self):
-        """Operador puede crear expediente con secondary_topic_id — inverse no dispara AccessError."""
         parent_topic = self.env.ref("tmc_data.tmc_document_topic_licitacion")
         child_topic = self.env.ref("tmc_data.tmc_document_topic_licitacion_publica")
         new_exp = (
@@ -1810,7 +1513,6 @@ class TestFojasLock(TransactionCase):
         self.assertEqual(new_exp.secondary_topic_id.id, child_topic.id)
 
     def test_operator_cannot_edit_main_topic_on_existing(self):
-        """Operador no puede cambiar main_topic_id en un expediente existente — guard bloquea."""
         topic = self.env.ref(
             "tmc_data.tmc_document_topic_licitacion", raise_if_not_found=False
         )
@@ -1822,8 +1524,6 @@ class TestFojasLock(TransactionCase):
             )
 
     def test_manager_can_edit_main_topic_on_existing(self):
-        """Manager puede cambiar main_topic_id en un expediente existente."""
-        # Contratación directa (tema neutro, sin subtema requerido — TASK-005).
         topic = self.env.ref(
             "tmc_data.tmc_document_topic_contratacion_directa", raise_if_not_found=False
         )
@@ -1838,12 +1538,6 @@ class TestFojasLock(TransactionCase):
         self.assertEqual(self.document_exp.main_topic_id.id, topic.id)
 
     def test_clear_main_topic_id_does_not_raise(self):
-        """Clearing main_topic_id writes (6,0,[]) to tmc.document — not (5,0,0).
-
-        (5,0,0)[2] = int 0 → set(0) → TypeError in tmc.document.write().
-        (6,0,[])[2] = [] → set([]) = set() → no error.
-        """
-        # Contratación directa (tema neutro, sin subtema requerido — TASK-005).
         topic = self.env.ref(
             "tmc_data.tmc_document_topic_contratacion_directa", raise_if_not_found=False
         )
@@ -1859,9 +1553,6 @@ class TestFojasLock(TransactionCase):
         self.assertFalse(self.document_exp.main_topic_id)
 
     def test_clear_secondary_topic_id_does_not_raise(self):
-        """Clearing secondary_topic_id writes (6,0,[]) to tmc.document — not (5,0,0)."""
-        # Tema genérico (NO Licitación) con un hijo: clearear su subtema prueba el mecanismo
-        # (6,0,[]) sin disparar la regla "licitación requiere subtema" (TASK-005).
         parent_topic = self.env.ref("tmc_data.tmc_document_topic_concurso_precios")
         child_topic = self.env["tmc.document_topic"].create(
             {
@@ -1884,11 +1575,6 @@ class TestFojasLock(TransactionCase):
         self.assertFalse(self.document_exp.secondary_topic_id)
 
     def test_manager_can_create_and_edit_without_tmc_manual_assignment(self):
-        """me.group_manager puede crear y editar sin asignación manual de tmc.group_manager.
-
-        implied_ids en me.group_manager incluye tmc.group_manager, que otorga
-        perm_write en tmc.document (necesario para campos delegados via _inherits).
-        """
         new_exp = (
             self.env["tmc.document_exp"]
             .with_user(self.manager_user)
@@ -1905,22 +1591,13 @@ class TestFojasLock(TransactionCase):
                 }
             )
         )
-        # Editar un campo delegado (tmc.document) — requiere tmc.group_manager via implied_ids
         new_exp.with_user(self.manager_user).write({"document_object": "Test objeto"})
         self.assertEqual(new_exp.document_object, "Test objeto")
 
 
 @tagged("post_install", "-at_install")
 class TestJurisdictionConditional012(TransactionCase):
-    """Tests para #012 — Comportamiento condicional de jurisdicción y repartición.
-
-    Cubre:
-    - allowed_jurisdiction_ids: retorna las ~21 jurisdicciones madre del clasificador
-    - Regla 1 TMC: auto-asignación de jurisdiction_dependence = TMC
-    - Regla 2 CM: auto-asignación interna CM, movimiento CM→TMC generado
-    - Regla 3 (EPIC-004): DEM sin jurisdiction_dependence ahora se crea (la completa JUNCO)
-    - onchange: comportamiento de _onchange_dependence para TMC y DEM
-    """
+    """Conditional jurisdiction and source dependence."""
 
     def setUp(self):
         super().setUp()
@@ -1980,7 +1657,6 @@ class TestJurisdictionConditional012(TransactionCase):
                 }
             )
 
-        # Jurisdicción de prueba aislada (no es hijo de ADM → no aparece en allowed_jurisdiction_ids)
         self.dep_jur_test = self.env["tmc.dependence"].create(
             {
                 "name": "Jurisdiccion 012 Test",
@@ -2004,35 +1680,27 @@ class TestJurisdictionConditional012(TransactionCase):
         return vals
 
     def test_allowed_jurisdiction_ids_includes_major_bodies(self):
-        """allowed_jurisdiction_ids retorna las ~21 jurisdicciones madre del clasificador.
-        Requiere tmc_data: incluye secretarías además de DEM/TMC/CM."""
         record = self.env["tmc.document_exp"].new({})
         jur_ids = record.allowed_jurisdiction_ids
         abbrs = jur_ids.mapped("abbreviation")
         self.assertIn("DEM", abbrs)
         self.assertIn("TMC", abbrs)
         self.assertIn("CM", abbrs)
-        # Should include more than just DEM/TMC/CM (Secretarías, etc.)
         self.assertGreater(len(jur_ids), 3)
 
     def test_create_tmc_auto_assigns_jurisdiction(self):
-        """create() con dependence_id=TMC sin jurisdiction_dependence
-        auto-asigna jurisdiction_dependence = TMC record."""
         exp = self.env["tmc.document_exp"].create(
             self._make_vals(55552, self.dep_tmc.id)
         )
         self.assertEqual(exp.jurisdiction_dependence, self.dep_tmc)
 
     def test_create_cm_auto_assigns_jurisdiction(self):
-        """create() con dependence_id=CM sin jurisdiction_dependence
-        auto-asigna jurisdiction_dependence = CM record."""
         exp = self.env["tmc.document_exp"].create(
             self._make_vals(55553, self.dep_cm.id)
         )
         self.assertEqual(exp.jurisdiction_dependence, self.dep_cm)
 
     def test_create_cm_generates_cm_tmc_and_tmc_me_movements(self):
-        """Expediente CM genera 2 movimientos: CM→TMC y TMC→ME."""
         exp = self.env["tmc.document_exp"].create(
             self._make_vals(55554, self.dep_cm.id)
         )
@@ -2046,9 +1714,6 @@ class TestJurisdictionConditional012(TransactionCase):
         self.assertIn(self.dep_mesa, destinations)
 
     def test_create_dem_without_jurisdiction_succeeds(self):
-        """EPIC-004: create() con dependence_id=DEM sin jurisdiction_dependence ya NO
-        falla. La jurisdicción queda vacía al ingresar (la completa JUNCO después vía
-        _set_origin_from_junco). Antes era required=True; ahora es opcional."""
         exp = self.env["tmc.document_exp"].create(
             self._make_vals(55555, self.dep_dem.id)
         )
@@ -2056,7 +1721,6 @@ class TestJurisdictionConditional012(TransactionCase):
         self.assertFalse(exp.jurisdiction_dependence)
 
     def test_create_dem_with_jurisdiction_succeeds(self):
-        """create() con dependence_id=DEM y jurisdiction_dependence explícito no falla."""
         exp = self.env["tmc.document_exp"].create(
             self._make_vals(
                 55556, self.dep_dem.id, jurisdiction_dependence=self.dep_jur_test.id
@@ -2065,7 +1729,6 @@ class TestJurisdictionConditional012(TransactionCase):
         self.assertEqual(exp.jurisdiction_dependence, self.dep_jur_test)
 
     def test_onchange_dependence_tmc_sets_jurisdiction(self):
-        """_onchange_dependence con TMC auto-completa jurisdiction_dependence = TMC."""
         record = self.env["tmc.document_exp"].new(
             {
                 "dependence_id": self.dep_tmc.id,
@@ -2075,7 +1738,6 @@ class TestJurisdictionConditional012(TransactionCase):
         self.assertEqual(record.jurisdiction_dependence, self.dep_tmc)
 
     def test_onchange_dependence_tmc_to_dem_clears_jurisdiction(self):
-        """Cambiar dependence_id de TMC a DEM limpia jurisdiction_dependence."""
         record = self.env["tmc.document_exp"].new(
             {
                 "dependence_id": self.dep_tmc.id,
@@ -2089,16 +1751,7 @@ class TestJurisdictionConditional012(TransactionCase):
 
 @tagged("post_install", "-at_install")
 class TestHasReentry021(TransactionCase):
-    """Tests para #021 — Detección de reingreso institucional.
-
-    Verifica:
-    - Expediente sin salidas → has_reentry = False
-    - Expediente con salida pero sin reingreso → has_reentry = False
-    - Expediente con salida y reingreso posterior → has_reentry = True
-    - Solo movimientos automáticos (todos a destinos internos) → has_reentry = False
-    - Secuencia interno → externo → externo → interno → has_reentry = True
-    - Cambiar is_internal de una dependencia recalcula has_reentry
-    """
+    """Detection of institutional reentry."""
 
     def setUp(self):
         super().setUp()
@@ -2125,7 +1778,6 @@ class TestHasReentry021(TransactionCase):
                 }
             )
 
-        # Dependencia interna de test (is_internal=True explícito)
         self.dep_int = self.env["tmc.dependence"].create(
             {
                 "name": "Dependencia Interna 021 Test",
@@ -2134,7 +1786,6 @@ class TestHasReentry021(TransactionCase):
             }
         )
 
-        # Dependencia externa de test (is_internal=False, el default)
         self.dep_ext = self.env["tmc.dependence"].create(
             {
                 "name": "Dependencia Externa 021 Test",
@@ -2143,8 +1794,6 @@ class TestHasReentry021(TransactionCase):
             }
         )
 
-        # Jurisdicción aislada: no tiene hijos en el clasificador,
-        # evita disparar _check_source_dependence_required.
         self.dep_jur = self.env["tmc.dependence"].create(
             {
                 "name": "Jurisdiccion 021 Test",
@@ -2180,7 +1829,6 @@ class TestHasReentry021(TransactionCase):
         )
 
     def test_secretaria_vocalia_is_internal(self):
-        """Secretaría de Vocalía es del Tribunal: me la marca is_internal."""
         sec = self.env.ref("tmc_data.tmc_dependence_sec", raise_if_not_found=False)
         if not sec:
             self.fail("Secretaría de Vocalía no disponible en esta DB")
@@ -2193,7 +1841,6 @@ class TestHasReentry021(TransactionCase):
         self.assertTrue(cf.is_internal)
 
     def test_pass_through_secretaria_vocalia_is_not_reentry(self):
-        """DCD → SEC → VOC se queda dentro del Tribunal: no hay salida ni reingreso."""
         r = self.env.ref
         dcd = r("tmc_data.tmc_dependence_dcd", raise_if_not_found=False)
         sec = r("tmc_data.tmc_dependence_sec", raise_if_not_found=False)
@@ -2207,70 +1854,51 @@ class TestHasReentry021(TransactionCase):
         self.assertFalse(exp.has_reentry)
 
     def test_no_movements_has_no_reentry(self):
-        """Expediente sin movimientos: has_reentry = False."""
         exp = self._make_document_exp(33001)
         exp.document_movement_ids.unlink()
         self.assertFalse(exp.has_reentry)
 
     def test_only_internal_movements_no_reentry(self):
-        """Solo movimientos automáticos (destinos internos): has_reentry = False.
-
-        Los movimientos automáticos apuntan a TMC y ME, ambos internos.
-        No hay salida institucional → no puede haber reingreso.
-        """
         exp = self._make_document_exp(33002)
-        # Forzar todos los destinos como internos para que el test sea determinístico
-        # independientemente de si tmc_data está cargado.
         for mov in exp.document_movement_ids:
             mov.destination_dependence_id.is_internal = True
         self.assertFalse(exp.has_reentry)
 
     def test_exit_without_reentry_is_false(self):
-        """Salida a dependencia externa sin reingreso posterior: has_reentry = False."""
         exp = self._make_document_exp(33003)
         exp.document_movement_ids.unlink()
-        self._add_movement(exp, self.dep_int, self.dep_ext)  # salida
+        self._add_movement(exp, self.dep_int, self.dep_ext)
         self.assertFalse(exp.has_reentry)
 
     def test_exit_followed_by_reentry_is_true(self):
-        """Salida a externa seguida de movimiento a interna: has_reentry = True."""
         exp = self._make_document_exp(33004)
         exp.document_movement_ids.unlink()
-        self._add_movement(exp, self.dep_int, self.dep_ext)  # salida
-        self._add_movement(exp, self.dep_ext, self.dep_int)  # reingreso
+        self._add_movement(exp, self.dep_int, self.dep_ext)
+        self._add_movement(exp, self.dep_ext, self.dep_int)
         self.assertTrue(exp.has_reentry)
 
     def test_internal_before_exit_does_not_count(self):
-        """Movimientos internos previos a una salida no cuentan como reingreso."""
         exp = self._make_document_exp(33005)
         exp.document_movement_ids.unlink()
-        self._add_movement(
-            exp, self.dep_ext, self.dep_int
-        )  # interno (sin salida previa)
-        self._add_movement(exp, self.dep_int, self.dep_ext)  # salida
-        # Todavía sin reingreso posterior
+        self._add_movement(exp, self.dep_ext, self.dep_int)
+        self._add_movement(exp, self.dep_int, self.dep_ext)
         self.assertFalse(exp.has_reentry)
 
     def test_multiple_exits_then_reentry_is_true(self):
-        """Salida → salida → salida → reingreso: has_reentry = True."""
         exp = self._make_document_exp(33006)
         exp.document_movement_ids.unlink()
-        self._add_movement(exp, self.dep_int, self.dep_ext)  # salida 1
-        self._add_movement(
-            exp, self.dep_ext, self.dep_ext
-        )  # salida 2 (externo→externo)
-        self._add_movement(exp, self.dep_ext, self.dep_int)  # reingreso
+        self._add_movement(exp, self.dep_int, self.dep_ext)
+        self._add_movement(exp, self.dep_ext, self.dep_ext)
+        self._add_movement(exp, self.dep_ext, self.dep_int)
         self.assertTrue(exp.has_reentry)
 
     def test_is_internal_change_triggers_recompute(self):
-        """Cambiar is_internal de una dependencia recalcula has_reentry."""
         exp = self._make_document_exp(33007)
         exp.document_movement_ids.unlink()
-        self._add_movement(exp, self.dep_int, self.dep_ext)  # salida
-        self._add_movement(exp, self.dep_ext, self.dep_int)  # reingreso
+        self._add_movement(exp, self.dep_int, self.dep_ext)
+        self._add_movement(exp, self.dep_ext, self.dep_int)
         self.assertTrue(exp.has_reentry)
 
-        # Marcar dep_ext como interna: ya no hay salida → has_reentry debe ser False
         self.dep_ext.is_internal = True
         exp.invalidate_recordset(["has_reentry"])
         exp._compute_has_reentry()
@@ -2279,17 +1907,7 @@ class TestHasReentry021(TransactionCase):
 
 @tagged("post_install", "-at_install")
 class TestSearchFilters022023024(TransactionCase):
-    """Tests para #022, #023, #024 — Filtros de búsqueda.
-
-    #022 — is_currently_internal:
-      Verdadero cuando el último movimiento (por id) tiene destino interno.
-
-    #023 — is_licitacion:
-      Verdadero cuando main_topic_ids contiene el tema Licitación.
-
-    #024 — Filtro por origen TMC:
-      Domain directo sobre dependence_id.abbreviation == 'TMC'.
-    """
+    """Search filters: location, Licitación and TMC origin."""
 
     def setUp(self):
         super().setUp()
@@ -2327,8 +1945,6 @@ class TestSearchFilters022023024(TransactionCase):
                 }
             )
 
-        # Dependencias internas y externas aisladas para tests de is_currently_internal.
-        # Se crean siempre nuevas para evitar colisión con datos reales o de otros tests.
         self.dep_int = self.env["tmc.dependence"].create(
             {
                 "name": "Dependencia Interna 022 Test",
@@ -2344,7 +1960,6 @@ class TestSearchFilters022023024(TransactionCase):
             }
         )
 
-        # Jurisdicción aislada: sin hijos en clasificador, evita constraint source_dependence.
         self.dep_jur = self.env["tmc.dependence"].create(
             {
                 "name": "Jurisdiccion 022 Test",
@@ -2380,67 +1995,48 @@ class TestSearchFilters022023024(TransactionCase):
             }
         )
 
-    # ------------------------------------------------------------------
-    # #022 — is_currently_internal
-    # ------------------------------------------------------------------
-
     def test_no_movements_is_not_currently_internal(self):
-        """Sin movimientos: is_currently_internal = False."""
         exp = self._make_document_exp(34001)
         exp.document_movement_ids.unlink()
         self.assertFalse(exp.is_currently_internal)
 
     def test_last_movement_to_internal_is_true(self):
-        """Último movimiento con destino interno: is_currently_internal = True."""
         exp = self._make_document_exp(34002)
         exp.document_movement_ids.unlink()
-        self._add_movement(exp, self.dep_int, self.dep_ext)  # externo
-        self._add_movement(exp, self.dep_ext, self.dep_int)  # interno — es el último
+        self._add_movement(exp, self.dep_int, self.dep_ext)
+        self._add_movement(exp, self.dep_ext, self.dep_int)
         self.assertTrue(exp.is_currently_internal)
 
     def test_last_movement_to_external_is_false(self):
-        """Último movimiento con destino externo: is_currently_internal = False."""
         exp = self._make_document_exp(34003)
         exp.document_movement_ids.unlink()
-        self._add_movement(exp, self.dep_ext, self.dep_int)  # interno
-        self._add_movement(exp, self.dep_int, self.dep_ext)  # externo — es el último
+        self._add_movement(exp, self.dep_ext, self.dep_int)
+        self._add_movement(exp, self.dep_int, self.dep_ext)
         self.assertFalse(exp.is_currently_internal)
 
     def test_only_automatic_movements_last_destination_internal(self):
-        """Movimientos automáticos apuntan a ME (interno): is_currently_internal = True
-        cuando is_internal de la dependencia destino del último movimiento es True."""
         exp = self._make_document_exp(34004)
-        # Forzar último movimiento automático con destino interno
         last_auto = exp.document_movement_ids.sorted("id")[-1:]
         if last_auto:
             last_auto.destination_dependence_id.is_internal = True
         self.assertTrue(exp.is_currently_internal)
 
     def test_is_currently_internal_updates_on_new_movement(self):
-        """Al agregar un nuevo movimiento se actualiza is_currently_internal."""
         exp = self._make_document_exp(34005)
         exp.document_movement_ids.unlink()
-        self._add_movement(exp, self.dep_int, self.dep_int)  # interno
+        self._add_movement(exp, self.dep_int, self.dep_int)
         self.assertTrue(exp.is_currently_internal)
 
-        self._add_movement(exp, self.dep_int, self.dep_ext)  # externo — nuevo último
+        self._add_movement(exp, self.dep_int, self.dep_ext)
         self.assertFalse(exp.is_currently_internal)
 
-    # ------------------------------------------------------------------
-    # #023 — is_licitacion
-    # ------------------------------------------------------------------
-
     def test_no_topic_is_not_licitacion(self):
-        """Sin tema asignado: is_licitacion = False."""
         exp = self._make_document_exp(34010)
         self.assertFalse(exp.is_licitacion)
 
     def test_unclassified_filter_finds_topicless(self):
-        """EPIC-004/TASK-006: el filtro 'Sin clasificar' (main_topic_ids = False) encuentra
-        los expedientes sin tema (los que quedarían invisibles para JUNCO)."""
         sin_tema = self._make_document_exp(34901)
         con_tema = self._make_document_exp(34902)
-        # Tema genérico (no licitación → no exige subtema) para el que SÍ está clasificado.
         topic = self.env["tmc.document_topic"].create(
             {"name": "Tema Test Unclassified"}
         )
@@ -2451,7 +2047,6 @@ class TestSearchFilters022023024(TransactionCase):
         self.assertEqual(found, sin_tema)
 
     def test_licitacion_topic_sets_is_licitacion(self):
-        """Tema principal = Licitación: is_licitacion = True."""
         licitacion = self.env.ref(
             "tmc_data.tmc_document_topic_licitacion", raise_if_not_found=False
         )
@@ -2461,7 +2056,6 @@ class TestSearchFilters022023024(TransactionCase):
         if not (licitacion and publica):
             self.fail("temas de licitación de tmc_data no disponibles")
         exp = self._make_document_exp(34011)
-        # Con subtema: la licitación lo requiere (TASK-005); acá solo probamos is_licitacion.
         exp.write(
             {
                 "main_topic_ids": [(6, 0, [licitacion.id])],
@@ -2471,7 +2065,6 @@ class TestSearchFilters022023024(TransactionCase):
         self.assertTrue(exp.is_licitacion)
 
     def test_other_topic_is_not_licitacion(self):
-        """Tema distinto de Licitación: is_licitacion = False."""
         nota = self.env.ref(
             "tmc_data.tmc_document_topic_nota", raise_if_not_found=False
         )
@@ -2481,13 +2074,7 @@ class TestSearchFilters022023024(TransactionCase):
         exp.main_topic_ids = [(6, 0, [nota.id])]
         self.assertFalse(exp.is_licitacion)
 
-    # ------------------------------------------------------------------
-    # #024 — Filtro por origen TMC
-    # ------------------------------------------------------------------
-
     def test_origin_tmc_appears_in_tmc_filter(self):
-        """Expediente originado en TMC aparece al filtrar por dependence_id.abbreviation='TMC'."""
-        # TMC auto-asigna jurisdiction_dependence = TMC (backup en create)
         exp_tmc = self.env["tmc.document_exp"].create(
             {
                 "dependence_id": self.dep_tmc.id,
@@ -2508,7 +2095,6 @@ class TestSearchFilters022023024(TransactionCase):
         self.assertEqual(result, exp_tmc)
 
     def test_origin_dem_excluded_from_tmc_filter(self):
-        """Expediente originado en DEM no aparece en el filtro por origen TMC."""
         exp_dem = self._make_document_exp(34021, dependence=self.dep_dem)
         result = self.env["tmc.document_exp"].search(
             [
@@ -2519,12 +2105,9 @@ class TestSearchFilters022023024(TransactionCase):
         self.assertFalse(result)
 
     def test_tmc_filter_does_not_confuse_current_location_with_origin(self):
-        """Un expediente de DEM que terminó en una dependencia TMC-interna
-        NO aparece en el filtro de origen TMC."""
         exp_dem = self._make_document_exp(34022, dependence=self.dep_dem)
         exp_dem.document_movement_ids.unlink()
-        self._add_movement(exp_dem, self.dep_ext, self.dep_int)  # destino interno
-        # is_currently_internal = True, pero origin = DEM → no debe aparecer en filtro TMC
+        self._add_movement(exp_dem, self.dep_ext, self.dep_int)
         self.assertTrue(exp_dem.is_currently_internal)
         result = self.env["tmc.document_exp"].search(
             [
@@ -2537,16 +2120,7 @@ class TestSearchFilters022023024(TransactionCase):
 
 @tagged("post_install", "-at_install")
 class TestArchivoDependence025(TransactionCase):
-    """Tests para #025 — Archivo del TMC como destino de movimiento.
-
-    Verifica:
-    - La dependencia ARCH existe en el clasificador con nombre "Archivo".
-    - ARCH tiene is_internal=True.
-    - ARCH aparece en tmc.dependence_order con código 1.13.13 y parent=TMC.
-    - ARCH es seleccionable como destino de un movimiento estándar.
-    - Movimiento a ARCH sin salida previa no genera has_reentry=True.
-    - Salida a externo seguida de movimiento a ARCH sí genera has_reentry=True.
-    """
+    """The Archive dependence as a movement destination."""
 
     def setUp(self):
         super().setUp()
@@ -2585,7 +2159,6 @@ class TestArchivoDependence025(TransactionCase):
             }
         )
 
-        # Jurisdicción aislada: sin hijos en clasificador, evita constraint source_dependence.
         self.dep_jur = self.env["tmc.dependence"].create(
             {
                 "name": "Jurisdiccion 025 Test",
@@ -2621,19 +2194,16 @@ class TestArchivoDependence025(TransactionCase):
         )
 
     def test_archivo_dependence_exists(self):
-        """La dependencia ARCH existe con nombre 'Archivo'."""
         self.assertTrue(
             self.dep_arch, "La dependencia ARCH debe existir en el clasificador"
         )
         self.assertEqual(self.dep_arch.name, "Archivo")
 
     def test_archivo_is_internal(self):
-        """ARCH tiene is_internal=True."""
         self.assertTrue(self.dep_arch, "La dependencia ARCH debe existir")
         self.assertTrue(self.dep_arch.is_internal)
 
     def test_archivo_is_child_of_tmc_in_classifier(self):
-        """ARCH aparece en tmc.dependence_order con código 1.13.13 y parent=TMC."""
         self.assertTrue(self.dep_arch, "La dependencia ARCH debe existir")
         dep_tmc = self.env["tmc.dependence"].search(
             [("abbreviation", "=", "TMC")], limit=1
@@ -2649,7 +2219,6 @@ class TestArchivoDependence025(TransactionCase):
         self.assertEqual(order.parent_id, dep_tmc)
 
     def test_archivo_selectable_as_movement_destination(self):
-        """Se puede crear un movimiento con ARCH como destino."""
         self.assertTrue(self.dep_arch, "La dependencia ARCH debe existir")
         exp = self._make_document_exp(35001)
         exp.document_movement_ids.unlink()
@@ -2657,7 +2226,6 @@ class TestArchivoDependence025(TransactionCase):
         self.assertEqual(mov.destination_dependence_id, self.dep_arch)
 
     def test_movement_to_archivo_does_not_generate_reentry(self):
-        """Movimiento directo a ARCH sin salida previa: has_reentry = False."""
         self.assertTrue(self.dep_arch, "La dependencia ARCH debe existir")
         exp = self._make_document_exp(35002)
         exp.document_movement_ids.unlink()
@@ -2665,29 +2233,17 @@ class TestArchivoDependence025(TransactionCase):
         self.assertFalse(exp.has_reentry)
 
     def test_exit_then_archivo_is_reentry(self):
-        """Salida a externo seguida de movimiento a ARCH: has_reentry = True."""
         self.assertTrue(self.dep_arch, "La dependencia ARCH debe existir")
         exp = self._make_document_exp(35003)
         exp.document_movement_ids.unlink()
-        self._add_movement(exp, self.dep_dem, self.dep_ext)  # salida a externo
-        self._add_movement(exp, self.dep_ext, self.dep_arch)  # reingreso vía ARCH
+        self._add_movement(exp, self.dep_dem, self.dep_ext)
+        self._add_movement(exp, self.dep_ext, self.dep_arch)
         self.assertTrue(exp.has_reentry)
 
 
 @tagged("post_install", "-at_install")
 class TestLegajoDependence026(TransactionCase):
-    """Tests para #026 — Movimiento a Legajo: destino y número de legajo.
-
-    Verifica:
-    - La dependencia LEG existe con nombre 'Adjunto a Legajo'.
-    - LEG tiene is_internal=True.
-    - LEG aparece en tmc.dependence_order con código 1.13.14 y parent=TMC.
-    - Crear un movimiento con destino LEG sin legajo_number lanza ValidationError.
-    - Crear un movimiento con destino LEG con legajo_number funciona correctamente.
-    - Crear un movimiento con destino distinto de LEG no requiere legajo_number.
-    - Movimiento a LEG sin salida previa no genera has_reentry=True.
-    - Salida a externo seguida de movimiento a LEG genera has_reentry=True.
-    """
+    """Movements to a Legajo and the file number."""
 
     def setUp(self):
         super().setUp()
@@ -2770,19 +2326,16 @@ class TestLegajoDependence026(TransactionCase):
         return self.env["me.document_movement"].create(vals)
 
     def test_leg_dependence_exists(self):
-        """La dependencia LEG existe con nombre 'Adjunto a Legajo'."""
         self.assertTrue(
             self.dep_leg, "La dependencia LEG debe existir en el clasificador"
         )
         self.assertEqual(self.dep_leg.name, "Adjunto a Legajo")
 
     def test_leg_is_internal(self):
-        """LEG tiene is_internal=True."""
         self.assertTrue(self.dep_leg, "La dependencia LEG debe existir")
         self.assertTrue(self.dep_leg.is_internal)
 
     def test_leg_is_child_of_tmc_in_classifier(self):
-        """LEG aparece en tmc.dependence_order con código 1.13.14 y parent=TMC."""
         self.assertTrue(self.dep_leg, "La dependencia LEG debe existir")
         dep_tmc = self.env["tmc.dependence"].search(
             [("abbreviation", "=", "TMC")], limit=1
@@ -2798,7 +2351,6 @@ class TestLegajoDependence026(TransactionCase):
         self.assertEqual(order.parent_id, dep_tmc)
 
     def test_movement_to_leg_without_legajo_number_raises(self):
-        """Movimiento a LEG sin legajo_number lanza ValidationError."""
         self.assertTrue(self.dep_leg, "La dependencia LEG debe existir")
         exp = self._make_document_exp(36001)
         exp.document_movement_ids.unlink()
@@ -2806,7 +2358,6 @@ class TestLegajoDependence026(TransactionCase):
             self._add_movement(exp, self.dep_dem, self.dep_leg)
 
     def test_movement_to_leg_with_legajo_number_succeeds(self):
-        """Movimiento a LEG con legajo_number guardado correctamente."""
         self.assertTrue(self.dep_leg, "La dependencia LEG debe existir")
         exp = self._make_document_exp(36002)
         exp.document_movement_ids.unlink()
@@ -2817,16 +2368,12 @@ class TestLegajoDependence026(TransactionCase):
         self.assertEqual(mov.destination_dependence_id, self.dep_leg)
 
     def test_movement_to_other_destination_does_not_require_legajo_number(self):
-        """Movimiento a destino distinto de LEG no requiere legajo_number."""
         exp = self._make_document_exp(36003)
         exp.document_movement_ids.unlink()
         mov = self._add_movement(exp, self.dep_dem, self.dep_int)
         self.assertFalse(mov.legajo_number)
 
-    # --- IDEA 5: indicador "En Legajo Nº X" (current_legajo_number, estado actual) ---
-
     def test_current_legajo_number_when_in_leg(self):
-        """current_legajo_number = número del ÚLTIMO movimiento cuando su destino es LEG."""
         if not self.dep_leg:
             self.fail("LEG no disponible")
         exp = self._make_document_exp(36010)
@@ -2835,7 +2382,6 @@ class TestLegajoDependence026(TransactionCase):
         self.assertEqual(exp.current_legajo_number, "4521")
 
     def test_current_legajo_number_empty_when_last_not_leg(self):
-        """Estado actual: si tras Legajo el expediente se mueve a otro lado, deja de mostrarse."""
         if not self.dep_leg:
             self.fail("LEG no disponible")
         exp = self._make_document_exp(36011)
@@ -2845,7 +2391,6 @@ class TestLegajoDependence026(TransactionCase):
         self.assertFalse(exp.current_legajo_number)
 
     def test_current_legajo_number_uses_last_leg(self):
-        """Con varios pases a Legajo, muestra el del último."""
         if not self.dep_leg:
             self.fail("LEG no disponible")
         exp = self._make_document_exp(36012)
@@ -2855,13 +2400,10 @@ class TestLegajoDependence026(TransactionCase):
         self.assertEqual(exp.current_legajo_number, "222")
 
     def test_current_legajo_number_empty_without_leg(self):
-        """Sin pase a Legajo (solo movimientos automáticos), current_legajo_number vacío."""
         exp = self._make_document_exp(36013)
         self.assertFalse(exp.current_legajo_number)
 
     def test_in_legajo_filter_domain_finds_legajo_document_exp(self):
-        """El filtro 'Adjuntos a Legajo' (domain sobre current_location) encuentra el
-        expediente cuyo último pase fue a Legajo, y NO uno que después se movió."""
         if not self.dep_leg:
             self.fail("LEG no disponible")
         domain = [("current_location_dependence_id.abbreviation", "=", "LEG")]
@@ -2878,7 +2420,6 @@ class TestLegajoDependence026(TransactionCase):
         self.assertEqual(found, en_legajo)
 
     def test_movement_to_leg_does_not_generate_reentry(self):
-        """Movimiento directo a LEG sin salida previa: has_reentry = False."""
         self.assertTrue(self.dep_leg, "La dependencia LEG debe existir")
         exp = self._make_document_exp(36004)
         exp.document_movement_ids.unlink()
@@ -2886,7 +2427,6 @@ class TestLegajoDependence026(TransactionCase):
         self.assertFalse(exp.has_reentry)
 
     def test_exit_then_leg_is_reentry(self):
-        """Salida a externo seguida de movimiento a LEG: has_reentry = True."""
         self.assertTrue(self.dep_leg, "La dependencia LEG debe existir")
         exp = self._make_document_exp(36005)
         exp.document_movement_ids.unlink()
@@ -2895,7 +2435,6 @@ class TestLegajoDependence026(TransactionCase):
         self.assertTrue(exp.has_reentry)
 
     def test_destination_abbreviation_computed_on_movement(self):
-        """destination_abbreviation devuelve la abreviación del destino del movimiento."""
         self.assertTrue(self.dep_leg, "La dependencia LEG debe existir")
         exp = self._make_document_exp(36006)
         exp.document_movement_ids.unlink()
@@ -2905,12 +2444,7 @@ class TestLegajoDependence026(TransactionCase):
 
 @tagged("post_install", "-at_install")
 class TestMovementDefaultGet(TransactionCase):
-    """Tests para default_get de me.document_movement.
-
-    Verifica la pre-carga de fojas y origin_dependence_id al crear
-    un nuevo movimiento. La fuente correcta para fojas es el último
-    movimiento persistido (snapshot chain), no expediente.fojas.
-    """
+    """Values preloaded by default_get on a new movement."""
 
     def setUp(self):
         super().setUp()
@@ -2975,7 +2509,7 @@ class TestMovementDefaultGet(TransactionCase):
         )
 
     def _call_default_get(self, document_exp_id):
-        """Llama a default_get simulando el contexto del popup del One2many."""
+        """Call default_get with the context of the one2many popup."""
         Movement = self.env["me.document_movement"].with_context(
             default_document_exp_id=document_exp_id
         )
@@ -2993,15 +2527,8 @@ class TestMovementDefaultGet(TransactionCase):
         )
 
     def test_fojas_preloaded_from_last_movement_not_document_exp(self):
-        """fojas se pre-carga desde el último movimiento, no desde expediente.fojas.
-
-        Regresión: default_get leía expediente.fojas (valor original de alta)
-        en lugar del fojas del último movimiento persistido.
-        """
-        # expediente.fojas = 5 (valor de creación)
         self.assertEqual(self.document_exp.fojas, 5)
 
-        # Creamos un movimiento manual con fojas=30 (snapshot corregido)
         self.document_exp.document_movement_ids.unlink()
         self.env["me.document_movement"].create(
             {
@@ -3015,7 +2542,6 @@ class TestMovementDefaultGet(TransactionCase):
 
         defaults = self._call_default_get(self.document_exp.id)
 
-        # Debe pre-cargar 30 (último movimiento), no 5 (expediente.fojas)
         self.assertEqual(
             defaults.get("fojas"),
             30,
@@ -3023,13 +2549,11 @@ class TestMovementDefaultGet(TransactionCase):
         )
 
     def test_fojas_zero_when_no_movements(self):
-        """Sin movimientos previos, fojas se pre-carga como 0."""
         self.document_exp.document_movement_ids.unlink()
         defaults = self._call_default_get(self.document_exp.id)
         self.assertEqual(defaults.get("fojas"), 0)
 
     def test_origin_preloaded_from_last_movement_destination(self):
-        """origin_dependence_id se pre-carga con el destino del último movimiento."""
         self.document_exp.document_movement_ids.unlink()
         self.env["me.document_movement"].create(
             {
@@ -3050,9 +2574,7 @@ class TestMovementDefaultGet(TransactionCase):
         )
 
     def test_fojas_and_origin_use_same_last_movement(self):
-        """fojas y origin_dependence_id provienen del mismo último movimiento."""
         self.document_exp.document_movement_ids.unlink()
-        # Primer movimiento
         self.env["me.document_movement"].create(
             {
                 "document_exp_id": self.document_exp.id,
@@ -3062,7 +2584,6 @@ class TestMovementDefaultGet(TransactionCase):
                 "fojas": 10,
             }
         )
-        # Segundo movimiento (el último): fojas=25, destino=dep_b
         self.env["me.document_movement"].create(
             {
                 "document_exp_id": self.document_exp.id,
@@ -3081,12 +2602,7 @@ class TestMovementDefaultGet(TransactionCase):
 
 @tagged("post_install", "-at_install")
 class TestMovementPoseedor027(TransactionCase):
-    """Tests para #027 — solo el poseedor puede registrar nuevos pases desde UI.
-
-    El poseedor actual = user_id del movimiento con mayor id del expediente.
-    El guard de write() en tmc.document_exp distingue comandos O2M CREATE de
-    otros writes, y para CREATE verifica que el usuario sea el poseedor.
-    """
+    """Only the current holder registers new movements."""
 
     def setUp(self):
         super().setUp()
@@ -3158,7 +2674,6 @@ class TestMovementPoseedor027(TransactionCase):
             )
         )
 
-        # Expediente creado por operator_a → operator_a es el poseedor inicial
         self.document_exp = (
             self.env["tmc.document_exp"]
             .with_user(self.operator_a)
@@ -3189,7 +2704,6 @@ class TestMovementPoseedor027(TransactionCase):
         )
 
     def test_poseedor_can_add_movement_via_o2m_write(self):
-        """Escenario 1: operador poseedor puede agregar un nuevo pase vía O2M write."""
         count_before = len(self.document_exp.document_movement_ids)
         self.document_exp.with_user(self.operator_a).write(
             {
@@ -3199,7 +2713,6 @@ class TestMovementPoseedor027(TransactionCase):
         self.assertEqual(len(self.document_exp.document_movement_ids), count_before + 1)
 
     def test_non_poseedor_cannot_add_movement_via_o2m_write(self):
-        """Escenario 2: operador que NO es el poseedor recibe AccessError."""
         with self.assertRaises(AccessError):
             self.document_exp.with_user(self.operator_b).write(
                 {
@@ -3208,7 +2721,6 @@ class TestMovementPoseedor027(TransactionCase):
             )
 
     def test_operator_cannot_update_movement_via_o2m(self):
-        """Escenario 4: operador no puede enviar comando UPDATE sobre movimientos existentes."""
         existing_mov = self.document_exp.document_movement_ids[:1]
         self.assertTrue(existing_mov)
         with self.assertRaises(AccessError):
@@ -3219,8 +2731,7 @@ class TestMovementPoseedor027(TransactionCase):
             )
 
     def test_no_movements_any_operator_can_add(self):
-        """Escenario 5: sin movimientos, cualquier operador puede agregar el primero."""
-        # sudo() needed: self.expediente env is operator_a (no perm_unlink)
+        # sudo: self.expediente env is operator_a, without unlink
         self.document_exp.sudo().document_movement_ids.unlink()
         self.assertFalse(self.document_exp.document_movement_ids)
         self.document_exp.with_user(self.operator_b).write(
@@ -3231,7 +2742,6 @@ class TestMovementPoseedor027(TransactionCase):
         self.assertTrue(self.document_exp.document_movement_ids)
 
     def test_manager_can_always_add_movement(self):
-        """Escenario 6: manager puede agregar movimientos sin ser el poseedor."""
         count_before = len(self.document_exp.document_movement_ids)
         self.document_exp.with_user(self.manager_user).write(
             {
@@ -3250,7 +2760,6 @@ class TestMovementPoseedor027(TransactionCase):
         }
 
     def test_external_destination_clears_holder_on_create(self):
-        """Un pase a una dependencia externa no lleva poseedor, aunque se lo cargue."""
         external = self.env["tmc.dependence"].create(
             {"name": "Externa 027 Test", "abbreviation": "EX027", "is_internal": False}
         )
@@ -3266,7 +2775,6 @@ class TestMovementPoseedor027(TransactionCase):
         self.assertFalse(self.document_exp.current_holder_id)
 
     def test_operator_cannot_create_automatic_movement(self):
-        """Un operador no puede marcar un pase como automático."""
         vals = dict(self._direct_movement_vals(), is_automatic=True)
         with self.assertRaises(AccessError):
             self.env["me.document_movement"].with_user(self.operator_a).create(vals)
@@ -3274,7 +2782,6 @@ class TestMovementPoseedor027(TransactionCase):
     def test_external_destination_without_user_id_does_not_default_to_session_user(
         self,
     ):
-        """La vista no envía el poseedor (readonly): el default no debe llenarlo."""
         external = self.env["tmc.dependence"].create(
             {"name": "Externa 027 Test", "abbreviation": "EX027", "is_internal": False}
         )
@@ -3286,7 +2793,6 @@ class TestMovementPoseedor027(TransactionCase):
         self.assertFalse(movement.user_id)
 
     def test_external_destination_via_form_write_has_no_holder(self):
-        """Camino del formulario: el pase llega sin user_id y queda sin poseedor."""
         external = self.env["tmc.dependence"].create(
             {"name": "Externa 027 Test", "abbreviation": "EX027", "is_internal": False}
         )
@@ -3336,7 +2842,6 @@ class TestMovementPoseedor027(TransactionCase):
         self.assertEqual(movement.user_id, self.operator_a)
 
     def test_non_poseedor_cannot_create_movement_directly(self):
-        """IDEA 8: create() directo por ORM de un no-poseedor recibe AccessError."""
         count_before = len(self.document_exp.document_movement_ids)
         with self.assertRaises(AccessError):
             self.env["me.document_movement"].with_user(self.operator_b).create(
@@ -3377,7 +2882,6 @@ class TestMovementPoseedor027(TransactionCase):
         return [first, second]
 
     def test_poseedor_cannot_add_several_movements_in_one_save(self):
-        """Dos pases en un guardado dejarían el segundo a nombre de quien ya no es poseedor."""
         count_before = len(self.document_exp.document_movement_ids)
         with self.assertRaises(ValidationError):
             self.document_exp.with_user(self.operator_a).write(
@@ -3397,7 +2901,6 @@ class TestMovementPoseedor027(TransactionCase):
         self.assertEqual(len(self.document_exp.document_movement_ids), count_before + 2)
 
     def test_operator_editing_document_exp_field_still_blocked(self):
-        """Regresión: operador sigue bloqueado al editar campos del expediente."""
         with self.assertRaises(AccessError):
             self.document_exp.with_user(self.operator_a).write(
                 {"document_object": "test"}
@@ -3406,16 +2909,7 @@ class TestMovementPoseedor027(TransactionCase):
 
 @tagged("post_install", "-at_install")
 class TestMovementCorrection028(TransactionCase):
-    """Tests para #028 — el responsable actual puede corregir el último movimiento manual.
-
-    Reglas cerradas:
-    - Solo el último movimiento manual (is_automatic=False) es corregible.
-    - Solo el user_id de ese movimiento puede corregirlo.
-    - Campos permitidos: fojas, user_id, legajo_number (este último solo si destino=LEG).
-    - Campos bloqueados para operador: origin_dependence_id, destination_dependence_id, date.
-    - Movimientos automáticos: nunca corregibles por operador.
-    - Managers: sin restricción.
-    """
+    """The holder corrects the last manual movement."""
 
     def setUp(self):
         super().setUp()
@@ -3507,7 +3001,6 @@ class TestMovementCorrection028(TransactionCase):
             )
         )
 
-        # Add one manual movement owned by operator_a
         self.manual_mov = self.env["me.document_movement"].create(
             {
                 "document_exp_id": self.document_exp.id,
@@ -3519,22 +3012,17 @@ class TestMovementCorrection028(TransactionCase):
             }
         )
 
-    # --- Campos permitidos ---
-
     def test_holder_can_correct_fojas_on_last_manual(self):
-        """Responsable actual puede corregir fojas del último movimiento manual."""
         self.manual_mov.with_user(self.operator_a).write({"fojas": 10})
         self.assertEqual(self.manual_mov.fojas, 10)
 
     def test_holder_can_correct_user_id_on_last_manual(self):
-        """Responsable actual puede corregir user_id del último movimiento manual."""
         self.manual_mov.with_user(self.operator_a).write(
             {"user_id": self.operator_b.id}
         )
         self.assertEqual(self.manual_mov.user_id, self.operator_b)
 
     def test_holder_can_correct_legajo_number_when_destination_is_leg(self):
-        """Responsable puede corregir legajo_number si el destino es LEG."""
         if not self.dep_leg:
             self.fail("LEG dependence not installed in this database")
         leg_mov = self.env["me.document_movement"].create(
@@ -3551,10 +3039,7 @@ class TestMovementCorrection028(TransactionCase):
         leg_mov.with_user(self.operator_a).write({"legajo_number": "002/2025"})
         self.assertEqual(leg_mov.legajo_number, "002/2025")
 
-    # --- Campos bloqueados ---
-
     def test_holder_cannot_correct_origin_dependence(self):
-        """Operador no puede modificar origin_dependence_id aunque sea el poseedor."""
         with self.assertRaises(AccessError):
             self.manual_mov.with_user(self.operator_a).write(
                 {
@@ -3563,7 +3048,6 @@ class TestMovementCorrection028(TransactionCase):
             )
 
     def test_holder_cannot_correct_destination_dependence(self):
-        """Operador no puede modificar destination_dependence_id aunque sea el poseedor."""
         with self.assertRaises(AccessError):
             self.manual_mov.with_user(self.operator_a).write(
                 {
@@ -3572,7 +3056,6 @@ class TestMovementCorrection028(TransactionCase):
             )
 
     def test_holder_cannot_correct_date(self):
-        """Operador no puede modificar date aunque sea el poseedor."""
         with self.assertRaises(AccessError):
             self.manual_mov.with_user(self.operator_a).write(
                 {
@@ -3581,14 +3064,10 @@ class TestMovementCorrection028(TransactionCase):
             )
 
     def test_holder_cannot_correct_legajo_number_when_destination_is_not_leg(self):
-        """Operador no puede modificar legajo_number cuando el destino no es LEG."""
         with self.assertRaises(AccessError):
             self.manual_mov.with_user(self.operator_a).write({"legajo_number": "X"})
 
-    # --- No es el último movimiento ---
-
     def test_holder_cannot_correct_non_last_movement(self):
-        """Una vez que hay un movimiento posterior, el anterior queda bloqueado."""
         self.env["me.document_movement"].create(
             {
                 "document_exp_id": self.document_exp.id,
@@ -3602,47 +3081,34 @@ class TestMovementCorrection028(TransactionCase):
         with self.assertRaises(AccessError):
             self.manual_mov.with_user(self.operator_a).write({"fojas": 99})
 
-    # --- No es el responsable ---
-
     def test_non_holder_cannot_correct_last_manual(self):
-        """Operador que no es el responsable no puede corregir el último movimiento."""
         with self.assertRaises(AccessError):
             self.manual_mov.with_user(self.operator_b).write({"fojas": 99})
 
-    # --- Movimientos automáticos ---
-
     def test_automatic_movement_not_correctable_by_operator(self):
-        """Movimientos automáticos nunca son corregibles por operador."""
         auto_mov = self.document_exp.document_movement_ids.filtered("is_automatic")[:1]
         self.assertTrue(auto_mov, "Debe existir al menos un movimiento automático")
         with self.assertRaises(AccessError):
             auto_mov.with_user(self.operator_a).write({"fojas": 99})
 
-    # --- Managers ---
-
     def test_manager_can_correct_any_movement(self):
-        """Manager puede editar cualquier movimiento sin restricción."""
         auto_mov = self.document_exp.document_movement_ids.filtered("is_automatic")[:1]
         self.manual_mov.with_user(self.manager_user).write({"fojas": 77})
         self.assertEqual(self.manual_mov.fojas, 77)
         auto_mov.with_user(self.manager_user).write({"fojas": 55})
         self.assertEqual(auto_mov.fojas, 55)
 
-    # --- O2M path (UI) — edición inline via tmc.document_exp.write() ---
-
     def _o2m_update(self, movement, field_vals):
-        """Simula el comando O2M UPDATE que envía el cliente web al guardar inline."""
+        """Build the one2many update command of the web client."""
         return {"document_movement_ids": [(1, movement.id, field_vals)]}
 
     def test_o2m_holder_can_correct_fojas(self):
-        """UI path: responsable actual corrige fojas del último movimiento manual → OK."""
         self.document_exp.with_user(self.operator_a).write(
             self._o2m_update(self.manual_mov, {"fojas": 20})
         )
         self.assertEqual(self.manual_mov.fojas, 20)
 
     def test_o2m_holder_cannot_correct_origin_dependence(self):
-        """UI path: operador no puede actualizar origin_dependence_id (campo bloqueado)."""
         with self.assertRaises(AccessError):
             self.document_exp.with_user(self.operator_a).write(
                 self._o2m_update(
@@ -3651,7 +3117,6 @@ class TestMovementCorrection028(TransactionCase):
             )
 
     def test_o2m_holder_cannot_correct_destination_dependence(self):
-        """UI path: operador no puede actualizar destination_dependence_id."""
         with self.assertRaises(AccessError):
             self.document_exp.with_user(self.operator_a).write(
                 self._o2m_update(
@@ -3660,21 +3125,18 @@ class TestMovementCorrection028(TransactionCase):
             )
 
     def test_o2m_holder_cannot_correct_date(self):
-        """UI path: operador no puede actualizar date."""
         with self.assertRaises(AccessError):
             self.document_exp.with_user(self.operator_a).write(
                 self._o2m_update(self.manual_mov, {"date": fields.Datetime.now()})
             )
 
     def test_o2m_non_holder_cannot_correct_last_manual(self):
-        """UI path: operador que no es el responsable recibe AccessError."""
         with self.assertRaises(AccessError):
             self.document_exp.with_user(self.operator_b).write(
                 self._o2m_update(self.manual_mov, {"fojas": 99})
             )
 
     def test_o2m_holder_cannot_correct_non_last_movement(self):
-        """UI path: movimiento que ya no es el último queda bloqueado."""
         self.env["me.document_movement"].create(
             {
                 "document_exp_id": self.document_exp.id,
@@ -3691,7 +3153,6 @@ class TestMovementCorrection028(TransactionCase):
             )
 
     def test_o2m_automatic_movement_not_correctable(self):
-        """UI path: movimientos automáticos nunca corregibles por operador."""
         auto_mov = self.document_exp.document_movement_ids.filtered("is_automatic")[:1]
         self.assertTrue(auto_mov)
         with self.assertRaises(AccessError):
@@ -3700,7 +3161,6 @@ class TestMovementCorrection028(TransactionCase):
             )
 
     def test_o2m_manager_can_correct_any_movement(self):
-        """UI path: manager puede editar cualquier movimiento sin restricción."""
         self.document_exp.with_user(self.manager_user).write(
             self._o2m_update(self.manual_mov, {"fojas": 88})
         )
@@ -3709,7 +3169,7 @@ class TestMovementCorrection028(TransactionCase):
 
 @tagged("post_install", "-at_install")
 class TestCurrentHolder029(TransactionCase):
-    """Tests para #029 — campo current_holder_id en tmc.document_exp."""
+    """The current_holder_id field."""
 
     def setUp(self):
         super().setUp()
@@ -3788,11 +3248,9 @@ class TestCurrentHolder029(TransactionCase):
         )
 
     def test_holder_after_create_is_creator(self):
-        """Después de create, el holder es user_a (quien creó el expediente)."""
         self.assertEqual(self.document_exp.current_holder_id, self.user_a)
 
     def test_holder_changes_after_new_movement(self):
-        """Cuando se registra un nuevo movimiento con user_b, el holder pasa a user_b."""
         self.env["me.document_movement"].create(
             {
                 "document_exp_id": self.document_exp.id,
@@ -3806,7 +3264,6 @@ class TestCurrentHolder029(TransactionCase):
         self.assertEqual(self.document_exp.current_holder_id, self.user_b)
 
     def test_holder_updates_when_user_id_corrected(self):
-        """Cuando se corrige el user_id del último movimiento (#028), el holder se actualiza."""
         last_mov = self.document_exp.document_movement_ids.sorted("id")[-1:]
         last_mov.with_context(me_create_in_progress=CREATE_IN_PROGRESS).write(
             {"user_id": self.user_b.id}
@@ -3814,7 +3271,6 @@ class TestCurrentHolder029(TransactionCase):
         self.assertEqual(self.document_exp.current_holder_id, self.user_b)
 
     def test_holder_follows_last_movement_not_first(self):
-        """El holder es el user_id del movimiento con mayor id, no del primero."""
         internal = self.env["tmc.dependence"].create(
             {"name": "Interna 029 Test", "abbreviation": "IN029", "is_internal": True}
         )
@@ -3842,12 +3298,10 @@ class TestCurrentHolder029(TransactionCase):
         self.assertEqual(self.document_exp.current_holder_id, self.user_a)
 
     def test_no_movements_holder_is_false(self):
-        """Sin movimientos, current_holder_id es False."""
         self.document_exp.sudo().document_movement_ids.unlink()
         self.assertFalse(self.document_exp.current_holder_id)
 
     def test_search_filter_in_my_possession(self):
-        """El domain [('current_holder_id', '=', uid)] devuelve el expediente del holder."""
         results = (
             self.env["tmc.document_exp"]
             .with_user(self.user_a)
@@ -3864,8 +3318,7 @@ class TestCurrentHolder029(TransactionCase):
 
 @tagged("post_install", "-at_install")
 class TestCurrentLocation(TransactionCase):
-    """Tests para current_location_dependence_id (EPIC-003/TASK-002): ubicación actual =
-    destino (destination_dependence_id) del último movimiento, espejo de current_holder_id."""
+    """Current location: internal destination of the last movement."""
 
     def setUp(self):
         super().setUp()
@@ -3943,31 +3396,26 @@ class TestCurrentLocation(TransactionCase):
         )
 
     def test_location_is_internal_destination(self):
-        """Un movimiento a una oficina interna fija la ubicación en esa oficina."""
         self._move_to(self.office_a, self.dep_dem, 2)
         self.assertEqual(self.exp.current_location_dependence_id, self.office_a)
 
     def test_location_false_when_left_tribunal(self):
-        """Si el último destino NO es interno (salió del Tribunal), la ubicación es False."""
         self._move_to(self.office_a, self.dep_dem, 2)
         self.assertEqual(self.exp.current_location_dependence_id, self.office_a)
         self._move_to(self.office_ext, self.office_a, 3)
         self.assertFalse(self.exp.current_location_dependence_id)
 
     def test_location_follows_last_movement_not_first(self):
-        """La ubicación es el destino del movimiento con mayor id, no del primero."""
         self._move_to(self.office_a, self.dep_dem, 2)
         self.assertEqual(self.exp.current_location_dependence_id, self.office_a)
         self._move_to(self.office_b, self.office_a, 3)
         self.assertEqual(self.exp.current_location_dependence_id, self.office_b)
 
     def test_no_movements_location_is_false(self):
-        """Sin movimientos, current_location_dependence_id es False."""
         self.exp.sudo().document_movement_ids.unlink()
         self.assertFalse(self.exp.current_location_dependence_id)
 
     def test_search_filter_by_location(self):
-        """El domain por current_location_dependence_id devuelve el expediente tras moverlo."""
         self._move_to(self.office_a, self.dep_dem, 2)
         results = self.env["tmc.document_exp"].search(
             [("current_location_dependence_id", "=", self.office_a.id)]
@@ -3977,7 +3425,7 @@ class TestCurrentLocation(TransactionCase):
 
 @tagged("post_install", "-at_install")
 class TestNumberRange032(TransactionCase):
-    """Tests para #032 — número de expediente: rango válido 1 ≤ number ≤ 999999."""
+    """Expediente number range, 1 to 999999."""
 
     def setUp(self):
         super().setUp()
@@ -4025,43 +3473,35 @@ class TestNumberRange032(TransactionCase):
         )
 
     def test_number_1_is_valid(self):
-        """Límite inferior: number=1 es válido."""
         exp = self._make_exp(1)
         self.assertEqual(exp.number, 1)
 
     def test_number_999999_is_valid(self):
-        """Límite superior: number=999999 es válido."""
         exp = self._make_exp(999999)
         self.assertEqual(exp.number, 999999)
 
     def test_number_typical_is_valid(self):
-        """Número típico de 6 dígitos es válido."""
         exp = self._make_exp(123456)
         self.assertEqual(exp.number, 123456)
 
     def test_number_1000000_raises(self):
-        """number=1000000 (7 dígitos) lanza ValidationError."""
         with self.assertRaises(ValidationError):
             self._make_exp(1000000)
 
     def test_number_0_raises(self):
-        """number=0 lanza ValidationError."""
         with self.assertRaises(ValidationError):
             self._make_exp(0)
 
     def test_number_negative_raises(self):
-        """number negativo lanza ValidationError."""
         with self.assertRaises(ValidationError):
             self._make_exp(-1)
 
     def test_write_invalid_number_raises(self):
-        """Editar number a valor inválido vía write() también lanza ValidationError."""
         exp = self._make_exp(100)
         with self.assertRaises(ValidationError):
             exp.sudo().write({"number": 9999999})
 
     def test_write_valid_number_passes(self):
-        """Editar number a valor válido vía write() no lanza error."""
         exp = self._make_exp(100)
         exp.sudo().write({"number": 500})
         self.assertEqual(exp.number, 500)
@@ -4069,7 +3509,7 @@ class TestNumberRange032(TransactionCase):
 
 @tagged("post_install", "-at_install")
 class TestDefaultResponsible030(TransactionCase):
-    """Tests para #030 — onchange de default_responsible_id en destination_dependence_id."""
+    """Default responsible onchange on the destination."""
 
     def setUp(self):
         super().setUp()
@@ -4116,21 +3556,19 @@ class TestDefaultResponsible030(TransactionCase):
         self.dep_internal.default_responsible_id = self.responsible_user
 
     def _new_movement(self, destination_id=None):
-        """Crea un movimiento in-memory para disparar onchanges."""
+        """Build an in-memory movement to run onchanges."""
         vals = {}
         if destination_id:
             vals["destination_dependence_id"] = destination_id
         return self.env["me.document_movement"].new(vals)
 
     def test_internal_with_config_prefills_user_id(self):
-        """Destino interno con responsable configurado → user_id se pre-carga."""
         mov = self._new_movement()
         mov.destination_dependence_id = self.dep_internal
         mov._onchange_destination_dependence_id()
         self.assertEqual(mov.user_id, self.responsible_user)
 
     def test_internal_without_config_does_not_change_user_id(self):
-        """Destino interno sin responsable configurado → user_id no se modifica."""
         mov = self._new_movement()
         other_user = self.env.ref("base.user_admin")
         mov.user_id = other_user
@@ -4139,7 +3577,6 @@ class TestDefaultResponsible030(TransactionCase):
         self.assertEqual(mov.user_id, other_user)
 
     def test_external_destination_clears_user_id(self):
-        """Destino externo → user_id queda vacío."""
         mov = self._new_movement()
         mov.user_id = self.responsible_user
         mov.destination_dependence_id = self.dep_external
@@ -4147,7 +3584,6 @@ class TestDefaultResponsible030(TransactionCase):
         self.assertFalse(mov.user_id)
 
     def test_no_destination_clears_user_id(self):
-        """Sin destino seleccionado → user_id queda vacío."""
         mov = self._new_movement()
         mov.user_id = self.responsible_user
         mov.destination_dependence_id = False
@@ -4155,7 +3591,6 @@ class TestDefaultResponsible030(TransactionCase):
         self.assertFalse(mov.user_id)
 
     def test_changing_to_internal_overrides_previous_user(self):
-        """Cambiar de externo a interno con config → user_id se actualiza."""
         mov = self._new_movement()
         mov.destination_dependence_id = self.dep_external
         mov._onchange_destination_dependence_id()
@@ -4165,14 +3600,12 @@ class TestDefaultResponsible030(TransactionCase):
         self.assertEqual(mov.user_id, self.responsible_user)
 
     def test_default_responsible_field_on_dependence(self):
-        """El campo default_responsible_id se puede leer y escribir en tmc.dependence."""
         self.assertEqual(
             self.dep_internal.default_responsible_id, self.responsible_user
         )
         self.assertFalse(self.dep_external.default_responsible_id)
 
     def test_poseedor_logic_unaffected(self):
-        """Regresión #029: current_holder_id sigue basado en user_id del último movimiento."""
         doc_type = self.env["tmc.document_type"].search(
             [("abbreviation", "=", "EXP")], limit=1
         )
@@ -4213,9 +3646,7 @@ class TestDefaultResponsible030(TransactionCase):
                 }
             )
         )
-        # Destino interno distinto de TMC: el 1er movimiento automático ahora es
-        # DEM→TMC (EPIC-004, origen = dependence_id), por lo que un movimiento manual
-        # DEM→TMC con la misma fecha colisionaría con el unique de movimientos.
+        # Not TMC, or the manual movement collides with the automatic one
         self.env["me.document_movement"].create(
             {
                 "document_exp_id": exp.id,
@@ -4231,7 +3662,7 @@ class TestDefaultResponsible030(TransactionCase):
 
 @tagged("post_install", "-at_install")
 class TestPurchaseFirstMovement(TransactionCase):
-    """EPIC-007/TASK-012: el 1er pase de las compras DEM sale de Compras y Suministros."""
+    """DEM purchases start at the purchasing office."""
 
     def setUp(self):
         super().setUp()
@@ -4337,7 +3768,7 @@ class TestPurchaseFirstMovement(TransactionCase):
 
 @tagged("post_install", "-at_install")
 class TestCurrentFojas(TransactionCase):
-    """EPIC-007/TASK-013: fojas actuales = las del último pase."""
+    """Current page count comes from the last movement."""
 
     def setUp(self):
         super().setUp()

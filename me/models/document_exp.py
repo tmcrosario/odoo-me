@@ -6,19 +6,14 @@ from .context_flags import CREATE_IN_PROGRESS, ORIGIN_FROM_JUNCO
 class DocumentExp(models.Model):
     _inherit = "tmc.document_exp"
     _description = "Expediente Registry"
-    # Lista ordenada por ingreso más reciente primero; `id desc` desempata (intake_date es
-    # un Date, muchos comparten día). Es el _order del modelo → default de todas las vistas
-    # de lista (el <list> de Odoo no lleva orden propio en el arch).
     _order = "intake_date desc, id desc"
 
-    # Field for filtering jurisdiction (first-level nodes 1.XX.00 in the classifier)
     allowed_jurisdiction_ids = fields.Many2many(
         "tmc.dependence",
         compute="_compute_allowed_jurisdictions",
         string="Allowed Jurisdictions",
     )
 
-    # Expediente-specific fields
     external_key = fields.Char(help="Used by the municipality to identify expedientes")
     jurisdiction_dependence = fields.Many2one(
         "tmc.dependence",
@@ -26,7 +21,7 @@ class DocumentExp(models.Model):
         help=(
             "Jurisdiction dependence for this expediente. For DEM origin it is left "
             "empty at intake and written later by JUNCO via "
-            "_set_origin_from_junco() (EPIC-004). TMC/CM auto-assign it in create()."
+            "_set_origin_from_junco(). TMC/CM auto-assign it in create()."
         ),
     )
     source_dependence_id = fields.Many2one(
@@ -42,18 +37,10 @@ class DocumentExp(models.Model):
     fojas = fields.Integer(
         string="Page Count", default=0, help="Number of pages in the expediente"
     )
-    # asunto = fields.Char(
-    #     string="Asunto",
-    #     help="Asunto específico del expediente"
-    # )
 
-    # Temas raíz permitidos para expedientes (EXP) en este módulo.
-    # Se resuelven por XML ID para no depender de nombres ni de dependence_id.
     _EXP_ROOT_TOPIC_XMLIDS = (
         "tmc_data.tmc_document_topic_licitacion",
         "tmc_data.tmc_document_topic_nota",
-        # contratación directa y concurso de precios (junco:EPIC-011) — el porqué
-        # (derivación de process_type en JUNCO) en business_rules.md (Temas raíz).
         "tmc_data.tmc_document_topic_contratacion_directa",
         "tmc_data.tmc_document_topic_concurso_precios",
     )
@@ -70,8 +57,7 @@ class DocumentExp(models.Model):
         string="Allowed EXP Topics",
     )
 
-    # relation= explícito: sin él colisionaría la tabla auto-inferida con allowed_exp_topic_ids
-    # (mismo par de modelos tmc.document_exp ↔ tmc.document_topic).
+    # relation= avoids a table name clash with allowed_exp_topic_ids
     allowed_secondary_topic_ids = fields.Many2many(
         comodel_name="tmc.document_topic",
         relation="me_exp_allowed_secondary_topic_rel",
@@ -79,9 +65,6 @@ class DocumentExp(models.Model):
         string="Allowed Secondary Topics",
     )
 
-    # Proxy Many2one fields for subject selection (topic + subtopic).
-    # Wrap main_topic_ids and secondary_topic_ids from tmc.document (Many2many)
-    # to provide single-value selection in the UI without modifying the base model.
     main_topic_id = fields.Many2one(
         comodel_name="tmc.document_topic",
         string="Subject",
@@ -97,11 +80,7 @@ class DocumentExp(models.Model):
         domain="[('id', 'in', allowed_secondary_topic_ids)]",
     )
 
-    # NO re-declarar number aquí. Re-declararlo rompe el mecanismo _inherits:
-    # el campo deja de ser proxy y Odoo no lo pasa a tmc.document en create(),
-    # dejando tmc.document.number = 0 y generando name = "Unnamed Document".
-    # El required se define en la vista (required="1" en el campo).
-    # number = fields.Integer(required=True)
+    # Do not redeclare number: it breaks _inherits and leaves name unset
 
     intake_date = fields.Date(
         required=True,
@@ -179,7 +158,7 @@ class DocumentExp(models.Model):
         help=(
             "True when the expediente's main topic is Nota. Notas never reach JUNCO "
             "(it only offers purchase topics), so for DEM origin ME loads the "
-            "jurisdiction/source itself at intake instead of ceding them (EPIC-004/TASK-002)."
+            "jurisdiction/source itself at intake instead of ceding them."
         ),
     )
 
@@ -236,8 +215,6 @@ class DocumentExp(models.Model):
         for record in self:
             last = record.document_movement_ids.sorted("id")[-1:]
             dest = last.destination_dependence_id if last else False
-            # Solo ubicación interna: si el expediente ya salió del Tribunal (último
-            # destino no interno), no interesa dónde fue → queda vacío.
             record.current_location_dependence_id = (
                 dest if (dest and dest.is_internal) else False
             )
@@ -262,9 +239,7 @@ class DocumentExp(models.Model):
                 last.legajo_number if (dest and dest.abbreviation == "LEG") else False
             )
 
-    # Depende del m2m del padre Y del proxy main_topic_id para reaccionar EN VIVO en el form
-    # (antes de guardar), como is_nota: así el `required` del subtema en la vista se activa al
-    # elegir el tema Licitación.
+    # Depends on the form proxy too, to react before saving
     @api.depends("main_topic_ids", "main_topic_id")
     def _compute_is_licitacion(self):
         licitacion = self.env.ref(
@@ -279,10 +254,7 @@ class DocumentExp(models.Model):
                 )
             )
 
-    # Depends on BOTH the stored source of truth (main_topic_ids, on the parent) and the
-    # form proxy (main_topic_id): the proxy only writes through to the parent on save, so
-    # without it is_nota stays False while loading and the view never reveals the
-    # jurisdiction fields for a Nota (the backend would then reject the save).
+    # Depends on the form proxy too, to react before saving
     @api.depends("main_topic_ids", "main_topic_id")
     def _compute_is_nota(self):
         nota = self.env.ref(
@@ -319,8 +291,7 @@ class DocumentExp(models.Model):
         for record in self:
             record.allowed_exp_topic_ids = topics
 
-    # Depende de main_topic_id (el proxy del form) para reaccionar EN VIVO al elegir el tema,
-    # antes de guardar (main_topic_ids recién se escribe al guardar).
+    # The form proxy reacts before main_topic_ids is written
     @api.depends("main_topic_id")
     def _compute_allowed_secondary_topic_ids(self):
         Topic = self.env["tmc.document_topic"]
@@ -342,12 +313,9 @@ class DocumentExp(models.Model):
         for record in self:
             main = record.main_topic_id
             if licitacion and main == licitacion:
-                # Licitación: acotar a los 2 subtipos reales (Privada/Pública), no los 23
-                # subtemas documentales de GD que cuelgan del tema — ver business_rules
-                # ("Subtema acotado al tema") / brainstorming IDEA 2.
+                # Only the two real subtypes, not every GD subtopic
                 record.allowed_secondary_topic_ids = subtipos
             elif directa and main == directa:
-                # Sus hijos son subtemas documentales de GD que JUNCO no consume.
                 record.allowed_secondary_topic_ids = Topic.browse()
             elif main:
                 record.allowed_secondary_topic_ids = Topic.search(
@@ -368,12 +336,7 @@ class DocumentExp(models.Model):
                 raise exceptions.ValidationError(
                     self.env._("This subject is not allowed for an expediente.")
                 )
-            # Write directly to the tmc.document parent via sudo. Assigning
-            # record.main_topic_ids = [...] would route through the ORM's
-            # _inverse_related, which calls tmc.document.write() with the
-            # current user — failing for operators (perm_write=0 on tmc.document).
-            # The ME write() guard is the security boundary: operators only reach
-            # this inverse after the guard has passed.
+            # sudo: operators cannot write tmc.document, the ME write() guard applies
             record.document_id.sudo().write(
                 {
                     "main_topic_ids": [(6, 0, [record.main_topic_id.id])]
@@ -405,10 +368,7 @@ class DocumentExp(models.Model):
     @api.onchange("main_topic_id")
     def _onchange_main_topic_id(self):
         self.secondary_topic_id = False
-        # EPIC-004/TASK-002: al cambiar el tema DESDE Nota mientras se carga, limpiar lo
-        # tipeado — si no, queda un valor colgado detrás de un campo que para entonces ya
-        # es readonly/invisible (y no se envía al guardar). Qué origen carga cada tema →
-        # business_rules.md (excepción Nota).
+        # Clear the origin typed for a Nota: hidden fields are not saved
         nota = self.env.ref(
             "tmc_data.tmc_document_topic_nota", raise_if_not_found=False
         )
@@ -444,7 +404,7 @@ class DocumentExp(models.Model):
 
     @api.model
     def _get_allowed_jurisdictions(self):
-        """Jurisdicciones del clasificador vigente (hijas de adm)."""
+        """Jurisdictions of the current classifier, children of adm."""
         adm = self.env.ref("tmc_data.tmc_dependence_adm", raise_if_not_found=False)
         if not adm:
             return self.env["tmc.dependence"].browse()
@@ -456,7 +416,7 @@ class DocumentExp(models.Model):
 
     @api.model
     def _get_valid_sources(self, jurisdiction):
-        """Reparticiones del clasificador vigente bajo una jurisdicción."""
+        """Offices of the current classifier under a jurisdiction."""
         if not jurisdiction:
             return self.env["tmc.dependence"].browse()
         return (
@@ -478,7 +438,7 @@ class DocumentExp(models.Model):
 
     @api.depends("jurisdiction_dependence")
     def _compute_allowed_sub_dependences(self):
-        """Computar las reparticiones hijas de la jurisdicción seleccionada"""
+        """Offices under the selected jurisdiction."""
         for record in self:
             record.allowed_sub_dependence_ids = self._get_valid_sources(
                 record.jurisdiction_dependence
@@ -496,7 +456,7 @@ class DocumentExp(models.Model):
             )
 
     def _validate_dependence(self, dependence_id_val):
-        """Valida que la dependencia de origen sea DEM, TMC o CM."""
+        """Require the origin dependence to be DEM, TMC or CM."""
         if not dependence_id_val:
             return
         dep = self.env["tmc.dependence"].browse(dependence_id_val)
@@ -517,14 +477,9 @@ class DocumentExp(models.Model):
                     self.env._("Intake date cannot be in the future.")
                 )
 
+    # Also called from _update_document_date, raw SQL skips constrains
     def _validate_intake_not_before_document_date(self, doc_date=None):
-        """El ingreso a Mesa no puede ser anterior a la fecha del documento: no puede
-        entrar antes de existir.
-
-        Se valida por DOS caminos a propósito: este método lo llama la constrains de
-        `intake_date` (cuando cambia el ingreso) y `_update_document_date` (cuando cambia
-        la fecha del documento). Una constrains sobre `date` NO alcanzaría: esa fecha se
-        escribe con SQL directo y el ORM nunca dispara sus validaciones."""
+        """Reject an intake date earlier than the document date."""
         for record in self:
             doc = doc_date if doc_date is not None else record.date
             if record.intake_date and doc and record.intake_date < doc:
@@ -543,20 +498,14 @@ class DocumentExp(models.Model):
 
     @api.constrains("intake_date", "period")
     def _check_intake_date_not_before_period(self):
-        """El ingreso no puede ser anterior al período del expediente: el expediente no
-        pudo entrar antes de existir su período.
-
-        Asimétrico a propósito: un ingreso POSTERIOR al período sí es válido (un
-        expediente del período anterior puede llegar a Mesa después) — lo fija
-        `test_intake_date_accepts_later_year_than_period`. Solo se bloquea el caso hacia
-        atrás."""
+        """Reject an intake year earlier than the expediente period."""
         for record in self:
             if not record.intake_date or not record.period:
                 continue
             try:
                 period_year = int(record.period)
             except (TypeError, ValueError):
-                continue  # período inválido: lo rechaza _check_period de tmc.document
+                continue  # Invalid period: tmc.document rejects it
             if record.intake_date.year < period_year:
                 raise exceptions.ValidationError(
                     self.env._(
@@ -587,7 +536,7 @@ class DocumentExp(models.Model):
         "jurisdiction_dependence",
     )
     def _compute_is_valid(self):
-        """Computar si el expediente tiene todos los campos básicos completos"""
+        """Whether all basic fields are filled."""
         for record in self:
             record.is_valid = bool(
                 record.dependence_id
@@ -599,7 +548,7 @@ class DocumentExp(models.Model):
 
     @api.depends("dependence_id", "number", "period")
     def _compute_name(self):
-        """Computar el nombre del expediente en tiempo real"""
+        """Name shown while the form is being filled."""
         for record in self:
             if record.dependence_id and record.number and record.period:
                 dep_abbr = record.dependence_id.abbreviation
@@ -611,14 +560,10 @@ class DocumentExp(models.Model):
 
     @api.onchange("jurisdiction_dependence")
     def _onchange_jurisdiction_dependence(self):
-        """Limpiar repartición al cambiar jurisdicción para evitar datos inconsistentes"""
         self.source_dependence_id = False
 
     def _validate_nota_jurisdiction(self):
-        """DEM + Nota: ME loads the jurisdiction itself, so it is mandatory here
-        (EPIC-004/TASK-002). Backend counterpart of the view's `required`: the UI does
-        not replace backend validation. Other topics keep ceding it to JUNCO, so they
-        are legitimately empty at intake and must NOT be checked."""
+        """Require a jurisdiction on DEM Notas, other topics get it from JUNCO."""
         for record in self:
             if (
                 record.dependence_id.abbreviation == "DEM"
@@ -633,15 +578,7 @@ class DocumentExp(models.Model):
                 )
 
     def _validate_licitacion_subtopic(self):
-        """Una Licitación no puede quedar sin subtema (EPIC-004/TASK-005, pedido de junco):
-        JUNCO deriva el subtipo del proceso (public_tender/private_tender) del subtema
-        (Pública/Privada) y no puede cerrar upstream el caso 'licitación sin subtema'.
-        Concurso de precios y contratación directa NO llevan subtema → no se validan.
-
-        Como _validate_nota_jurisdiction: se llama desde create()/write(), NO vía
-        @api.constrains('is_licitacion') — al ser stored, recomputarlo dispararía la
-        constraint sobre TODAS las licitaciones en cada -u y rompería el update sobre las
-        viejas sin subtema (required solo para nuevas, decisión del usuario)."""
+        """Require a subtype: JUNCO derives the process type from it."""
         for record in self:
             if record.is_licitacion and not record.secondary_topic_id:
                 raise exceptions.ValidationError(
@@ -651,13 +588,7 @@ class DocumentExp(models.Model):
                     )
                 )
 
-    # Deliberately NOT @api.constrains('is_nota'): is_nota is a stored computed field, and
-    # recomputing a stored field runs the constraints that list it (orm/models.py,
-    # _compute_field_value). On module update is_nota is recomputed for EVERY existing
-    # record, so listing it would abort the update on pre-existing DEM Notas loaded before
-    # this rule (they were legitimately empty under EPIC-004). New records are covered by
-    # the explicit call in create() instead: on create the ORM only runs the constraints
-    # whose fields are in vals, and the whole point here is that jurisdiction is missing.
+    # Not constrains('is_nota'): recomputing it on -u would fail old records
     @api.constrains("jurisdiction_dependence")
     def _check_nota_jurisdiction_required(self):
         self._validate_nota_jurisdiction()
@@ -678,16 +609,7 @@ class DocumentExp(models.Model):
                 )
 
     def _set_origin_from_junco(self, jurisdiction_id, source_id=False):
-        """Single controlled entry point for JUNCO to write the origin of a DEM
-        expediente (EPIC-004 / D-4).
-
-        JUNCO calls this instead of writing directly because write() rejects any
-        non-manager write that is not a movement. Scope (DEM only) and values (against
-        the classifier in tmc.dependence_order) are validated here, BEFORE elevating,
-        so the security boundary stays in ME. Only jurisdiction_dependence and
-        source_dependence_id are written. Idempotent: re-calling with the same values
-        is a safe no-op write (used from JUNCO's inverse, which may run on every save).
-        """
+        """Controlled entry point for JUNCO to set the origin of a DEM expediente."""
         self.ensure_one()
         if self.dependence_id.abbreviation != "DEM":
             raise exceptions.UserError(
@@ -697,10 +619,7 @@ class DocumentExp(models.Model):
                     self.dependence_id.abbreviation or self.env._("undefined"),
                 )
             )
-        # Defensa en profundidad (EPIC-004/TASK-002): lo que impide llegar acá desde JUNCO
-        # es solo un domain de VISTA; una escritura por ORM/import/API lo sortearía y
-        # pisaría el origen cargado en Mesa. La regla (JUNCO no toca Notas) y la
-        # coordinación con junco → business_rules.md (excepción Nota) / task card.
+        # Backend guard: the view domain does not stop RPC writes on a Nota
         if self.is_nota:
             raise exceptions.UserError(
                 self.env._(
@@ -709,8 +628,7 @@ class DocumentExp(models.Model):
                 )
             )
         jurisdiction = self.env["tmc.dependence"].browse(jurisdiction_id)
-        # Unchanged origin: skip validation so a retired jurisdiction (classifier
-        # rollover) does not block later saves of the JUNCO process
+        # Skip validation so a retired jurisdiction does not block later saves
         if (
             self.jurisdiction_dependence == jurisdiction
             and self.source_dependence_id.id == (source_id or False)
@@ -723,8 +641,6 @@ class DocumentExp(models.Model):
                     "classifier."
                 )
             )
-        # Sub-dependences valid for the jurisdiction being set (mirror of
-        # _compute_allowed_sub_dependences, computed for that jurisdiction).
         valid_sources = self._get_valid_sources(jurisdiction)
         if valid_sources:
             if not source_id:
@@ -748,9 +664,6 @@ class DocumentExp(models.Model):
                     "must not be provided."
                 )
             )
-        # Boundary validated above. sudo() grants ORM write permission; the
-        # me_origin_from_junco context flag passes the write() guard, restricted there
-        # to exactly these two fields.
         self.with_context(me_origin_from_junco=ORIGIN_FROM_JUNCO).sudo().write(
             {
                 "jurisdiction_dependence": jurisdiction.id,
@@ -799,7 +712,7 @@ class DocumentExp(models.Model):
         "jurisdiction_dependence",
     )
     def _onchange_document_data(self):
-        """Validar que el expediente no exista cuando se completan los campos básicos"""
+        """Warn when a document with the same data already exists."""
         if (
             self.dependence_id
             and self.document_type_id
@@ -807,16 +720,13 @@ class DocumentExp(models.Model):
             and self.period
             and self.jurisdiction_dependence
         ):
-            # Verificar si ya existe un documento con estos datos
             domain = [
                 ("dependence_id", "=", self.dependence_id.id),
                 ("document_type_id", "=", self.document_type_id.id),
                 ("number", "=", self.number),
                 ("period", "=", self.period),
             ]
-            # Excluirse a sí mismo: en un expediente YA guardado este onchange se
-            # encontraba a sí mismo y avisaba "ya existe" sobre el propio registro.
-            # Antes no se notaba porque estos campos no eran editables después del alta.
+            # Exclude itself, or a saved record is reported as duplicated
             own_document = self._origin.document_id
             if own_document:
                 domain.append(("id", "!=", own_document.id))
@@ -864,11 +774,7 @@ class DocumentExp(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):  # noqa: C901
-        # Validate and extract date before calling super().
-        # tmc.document.create() expects date as a string and runs a period-match
-        # check; passing a datetime.date object or mismatched year raises UserError.
-        # We bypass it entirely by removing date from vals and applying it via SQL
-        # after creation — same pattern as write() / _update_document_date().
+        # date is set by SQL afterwards to skip the period match check of tmc
         dates = []
         for vals in vals_list:
             if not vals.get("date"):
@@ -880,8 +786,7 @@ class DocumentExp(models.Model):
                 self._validate_number(vals["number"])
             if "dependence_id" in vals:
                 self._validate_dependence(vals["dependence_id"])
-            # Auto-assign jurisdiction_dependence for TMC and CM when not provided.
-            # The form onchange handles the UI case; this backup covers API calls.
+            # Covers API calls, the form uses the onchange
             if not vals.get("jurisdiction_dependence"):
                 dep_id = vals.get("dependence_id")
                 if dep_id:
@@ -889,27 +794,7 @@ class DocumentExp(models.Model):
                     if dep.abbreviation in ("TMC", "CM"):
                         vals["jurisdiction_dependence"] = dep.id
 
-        # Call the parent create() with me_create_in_progress in the context so
-        # any write() within the ORM chain (e.g. _inherits field sync, stored
-        # computed-field flush) passes the non-manager guard in write().
-        # The flag is scoped only to this super() call; we strip it from the
-        # returned records so callers do NOT inherit it (which would silently
-        # bypass the guard on all subsequent operations on the returned objects).
-        # _inherits maneja la creación de tmc.document automáticamente.
-        # No crear tmc.document manualmente — rompe el mecanismo de delegación.
-        #
-        # EPIC-015 (opción 1): me.group_user ya NO tiene create/write sobre
-        # tmc.document (GD) — solo lectura. Como el _inherits crea el tmc.document
-        # padre DENTRO de este super().create(), se eleva con sudo() para que el
-        # operativo pueda dar de alta expedientes sin ACL de escritura en GD (la
-        # única escritura GD es esta creación del padre, elevada). No se crea el
-        # padre a mano (rompería la delegación). Inmediatamente se des-eleva al
-        # nivel su del llamador conservando me_create_in_progress, para que los
-        # movimientos y demás corran con los permisos normales del usuario.
-        # El super() elevado saltea el chequeo de ACL del propio tmc.document_exp
-        # (ir.model.access.check corta por env.su), así que se valida explícitamente
-        # contra los permisos REALES del llamador ANTES de elevar. self es el recordset
-        # vacío del modelo y no está elevado → chequea el permiso a nivel modelo.
+        # Elevated to create the parent tmc.document, ACL is checked before
         self.check_access("create")
         self._check_create_vals(vals_list)
         records = super(
@@ -918,21 +803,14 @@ class DocumentExp(models.Model):
         ).create(vals_list)
         records = records.sudo(self.env.su)
 
-        # EPIC-004/TASK-002/005: enforced here, not via @api.constrains on the stored
-        # is_nota/is_licitacion — see _validate_nota_jurisdiction for why. Runs before the
-        # movements/RAA below so a rejected expediente does not leave side effects behind.
+        # Before movements and RAA, so a rejected record leaves no side effects
         records._validate_document_type()
         records._validate_nota_jurisdiction()
         records._validate_licitacion_subtopic()
 
-        # env_create retains me_create_in_progress=True so write() calls
-        # triggered by movement creation (e.g. has_reentry recompute) also pass.
         env_create = records.env
         for record, date_val in zip(records, dates, strict=False):
-            # sudo(): el seteo de fecha es parte de la creación del tmc.document padre, que
-            # ya se eleva (EPIC-015: el operativo lee GD pero no la escribe). Sin esto, el
-            # check_access('write') que ahora impone _update_document_date cortaría el alta
-            # del operativo. El camino gobernado por ACL real es write() (managers, sin sudo).
+            # sudo: setting the date is part of the elevated create of the parent
             record.sudo()._update_document_date(date_val)
         tmc_dependence = env_create.ref(
             "tmc_data.tmc_dependence_tmc", raise_if_not_found=False
@@ -944,30 +822,17 @@ class DocumentExp(models.Model):
             "tmc_data.tmc_dependence_comp", raise_if_not_found=False
         )
         for record in records:
-            # Crear registro en RAA (solo si raa está instalado: raa depende de me, no al revés).
-            # sudo() necesario: la creación RAA es un efecto interno del sistema;
-            # el usuario no necesita permisos en raa.registry_aa para crear expedientes.
+            # sudo: registering in RAA does not require RAA permissions
             if "raa.registry_aa" in env_create:
                 env_create["raa.registry_aa"].sudo().create(
                     {
                         "document_id": record.document_id.id,
                     }
                 )
-            # Movimientos automáticos de ingreso.
-            # Si el expediente proviene de TMC, el origen ya es TMC, por lo que el
-            # movimiento origen→TMC sería TMC→TMC (sin sentido): se genera solo TMC→ME.
-            # El 1er movimiento usa la dependencia de origen (dependence_id), NO la
-            # jurisdicción (EPIC-004, opción A): así el 1er pase DEM→TMC se crea al
-            # ingresar aunque la jurisdicción quede vacía (la completa JUNCO después).
+            # The first movement uses the origin dependence, TMC origin skips it
             origin_is_tmc = tmc_dependence and record.dependence_id == tmc_dependence
             if not origin_is_tmc and tmc_dependence:
-                # Movimiento 1 (DEM/CM): dependencia de origen → TMC.
-                # EPIC-004/TASK-002 (IDEA 4): en una Nota, ME carga la jurisdicción al
-                # ingreso (obligatoria, estable, JUNCO no la toca) → el 1er movimiento
-                # refleja la secretaría REAL de origen, no el genérico dependence_id. Las
-                # compras siguen con dependence_id: su jurisdicción está vacía al ingreso y
-                # JUNCO la completa DESPUÉS, cuando este movimiento ya existe (por eso el
-                # origen es un snapshot y no la seguiría). Defensivo: cae a dependence_id.
+                # A Nota starts at its jurisdiction, purchases at the purchasing office
                 origin_dependence = (
                     record.jurisdiction_dependence
                     if record.is_nota and record.jurisdiction_dependence
@@ -986,7 +851,6 @@ class DocumentExp(models.Model):
                         "is_automatic": True,
                     }
                 )
-            # Movimiento final: TMC → Mesa de Entradas (siempre, si existen ambas dependencias)
             if tmc_dependence and mesa_entrada_dependence:
                 env_create["me.document_movement"].create(
                     {
@@ -1000,8 +864,7 @@ class DocumentExp(models.Model):
                     }
                 )
 
-        # Return records in the CALLER's environment (without me_create_in_progress)
-        # so subsequent operations on the returned objects are correctly guarded.
+        # Return the caller env, without the create flag
         return records.with_env(self.env)
 
     def _is_dem_purchase(self):
@@ -1014,11 +877,10 @@ class DocumentExp(models.Model):
         return bool(topics & self.main_topic_ids)
 
     def _update_document_date(self, date_val):
-        """Actualizar la fecha del documento padre evitando la validación problemática"""
+        """Write the date of the parent document with SQL."""
         if date_val is None:
             return
 
-        # Convertir a string si es necesario
         if hasattr(date_val, "strftime"):
             date_str = date_val.strftime("%Y-%m-%d")
         elif hasattr(date_val, "year"):
@@ -1026,41 +888,22 @@ class DocumentExp(models.Model):
         else:
             date_str = str(date_val)
 
-        # tmc.document protege la fecha por DOS lados: el create() exige que el año
-        # coincida con el período, y _check_date_not_future prohíbe fechas futuras. El SQL
-        # de abajo elude el ORM para escapar del PRIMERO (regla de negocio: un documento
-        # viejo puede archivarse en un expediente del período actual), pero de paso también
-        # eludía el SEGUNDO, que nadie quiso desactivar: quedaban pasando fechas de
-        # documento futuras. Se revalida acá, que es el único embudo de escritura de la
-        # fecha (create() y write() pasan por este método; un @api.constrains NO serviría:
-        # el UPDATE directo no dispara validaciones del ORM).
+        # Raw SQL skips the period match on purpose, so re-check future dates here
         new_date = fields.Date.to_date(date_str)
         if new_date > fields.Date.context_today(self):
             raise exceptions.ValidationError(
                 self.env._("The document date cannot be in the future.")
             )
-        # Mismo embudo, misma razón: el SQL de abajo no dispara constrains, así que la
-        # coherencia ingreso >= fecha del documento se valida acá contra el valor NUEVO.
         self._validate_intake_not_before_document_date(doc_date=new_date)
 
-        # El UPDATE crudo de abajo saltea el ORM y, con él, ir.model.access y las record
-        # rules de tmc.document: sin esto, cualquiera que llegue a este método escribe la
-        # fecha aunque no tenga write sobre GD. Se re-impone el ACL a mano (misma API que
-        # create(), ~L751) para que la escritura quede gobernada. El alta legítima corre
-        # este método bajo sudo (el seteo de fecha es parte de la creación elevada del
-        # padre, EPIC-015), así que ahí pasa; el camino gobernado de verdad es write()
-        # (solo managers lo alcanzan, sin sudo → se les exige el write real sobre GD).
+        # Raw SQL skips the ACL of tmc.document, so check it here
         self.document_id.check_access("write")
 
-        # Actualizar directamente en la base de datos para evitar la validación
         self.env.cr.execute(
             "UPDATE tmc_document SET date = %s WHERE id = %s",
             (date_str, self.document_id.id),
         )
-        # Invalidar el caché en AMBOS lados. `date` es un campo delegado (_inherits): el
-        # expediente lo cachea aparte del documento padre, así que invalidar solo el padre
-        # dejaba pegado el valor viejo (típicamente False, leído antes de este UPDATE) y
-        # `expediente.date` devolvía False aunque la DB tuviera el valor correcto.
+        # date is delegated and cached on both records
         self.document_id.invalidate_recordset(["date"])
         self.invalidate_recordset(["date"])
 
@@ -1070,10 +913,7 @@ class DocumentExp(models.Model):
         if self.env.context.get(
             "me_create_in_progress"
         ) is not CREATE_IN_PROGRESS and not self.env.user.has_group("me.group_manager"):
-            # Controlled origin write from JUNCO (EPIC-004 / D-4). _set_origin_from_junco()
-            # validates scope (DEM) and values before reaching here; this branch only
-            # confirms the write is restricted to the two origin fields, so the context
-            # flag can never become a general bypass of the guard below.
+            # The JUNCO flag only allows the two origin fields
             if self.env.context.get("me_origin_from_junco") is ORIGIN_FROM_JUNCO:
                 if not set(vals.keys()) <= {
                     "jurisdiction_dependence",
@@ -1118,7 +958,7 @@ class DocumentExp(models.Model):
                             )
                         )
             elif is_only_update_cmds:
-                pass  # me.document_movement.write() enforces poseedor and last-manual checks
+                pass  # me.document_movement.write() enforces the holder rules
             else:
                 raise exceptions.AccessError(
                     self.env._(
@@ -1127,7 +967,6 @@ class DocumentExp(models.Model):
                 )
         if "dependence_id" in vals:
             self._validate_dependence(vals["dependence_id"])
-        # Separar la fecha del resto de campos
         date_in_vals = "date" in vals
         date_val = vals.pop("date", None) if date_in_vals else None
         if date_in_vals and not date_val:
@@ -1142,19 +981,14 @@ class DocumentExp(models.Model):
             "period",
             "document_object",
         ]
-        # Pop delegated fields from vals so super().write() does not try a second
-        # write to tmc.document without sudo (which would fail for operators).
+        # Written below with sudo, operators cannot write tmc.document
         document_vals = {
             field: vals.pop(field) for field in doc_fields if field in vals
         }
 
-        # sudo() scoped only to this call: the ME guard above is the security boundary.
-        # tmc.document.user has perm_write=0, so operators can't reach this directly;
-        # only managers and the create() chain (me_create_in_progress) pass the guard.
         if document_vals:
             self.document_id.sudo().write(document_vals)
 
-        # Actualizar la fecha usando el método personalizado
         if date_val is not None:
             self._update_document_date(date_val)
 
@@ -1164,29 +998,18 @@ class DocumentExp(models.Model):
             else self.browse()
         )
 
-        # Llamar al super().write() solo con campos propios de me_document_exp
         res = super().write(vals)
 
-        # Los pases automáticos del ingreso guardan el valor de ingreso (create()): al corregirlo
-        # se alinean; los pases manuales son fotos de cada poseedor y no se tocan.
+        # Automatic movements follow the intake page count, manual ones are kept
         if fojas_changed:
             fojas_changed.document_movement_ids.filtered("is_automatic").write(
                 {"fojas": vals["fojas"]}
             )
 
-        # EPIC-004/TASK-002: el tema puede cambiar DESPUÉS del alta (un expediente
-        # guardado sin tema al que luego se le pone "Nota"). Sin esto quedaba is_nota=True
-        # sin jurisdicción, un estado que ninguna validación cubría. Se valida solo si el
-        # write toca el tema: hacerlo siempre rompería los expedientes anteriores a esta
-        # regla (quedaron legítimamente vacíos) ante cualquier edición, p.ej. agregar un
-        # movimiento. Tampoco sirve @api.constrains('is_nota'): al ser stored, recomputarlo
-        # dispara la constraint sobre TODOS los registros en cada `-u me`.
+        # Validate only when the topic changes, old records may lack jurisdiction
         touched = set(vals)
         if {"main_topic_id", "main_topic_ids"} & touched:
             self._validate_nota_jurisdiction()
-        # EPIC-004/TASK-005: reclasificar a Licitación (o quitarle el subtema a una) tampoco
-        # puede dejarla sin subtema. Se valida si el write toca el tema O el subtema; igual
-        # que la Nota, no rompe las licitaciones viejas sin subtema salvo que se re-toquen.
         if {
             "main_topic_id",
             "main_topic_ids",
@@ -1205,18 +1028,13 @@ class DocumentExp(models.Model):
 
     def unlink(self):
         for record in self:
-            # Capturar document antes de cualquier eliminación.
-            # raa.unlink() puede cascade-eliminar tmc.document y luego tmc.document_exp,
-            # por lo que acceder a record.document_id después lanzaría MissingError.
+            # raa.unlink() may cascade-delete the document and this record
             document = record.document_id
-            # Eliminar raa.registry_aa antes de tmc.document para evitar
-            # violación de la FK constraint (raa.document_id RESTRICT).
+            # RAA first: its document_id FK is RESTRICT
             if "raa.registry_aa" in self.env:
                 self.env["raa.registry_aa"].search(
                     [("document_id", "=", document.id)]
                 ).unlink()
-            # raa.unlink() puede haber eliminado tmc.document (si estaba vacío);
-            # solo eliminar manualmente si aún existe.
             if document.exists():
                 document.unlink()
         return super().unlink()

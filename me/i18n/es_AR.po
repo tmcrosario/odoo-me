@@ -743,12 +743,12 @@ msgstr "Es Automático"
 #: model:ir.model.fields,help:me.field_tmc_document_exp__jurisdiction_dependence
 msgid ""
 "Jurisdiction dependence for this expediente. For DEM origin it is left empty "
-"at intake and written later by JUNCO via _set_origin_from_junco() "
-"(EPIC-004). TMC/CM auto-assign it in create()."
+"at intake and written later by JUNCO via _set_origin_from_junco()"
+". TMC/CM auto-assign it in create()."
 msgstr ""
 "Dependencia de jurisdicción de este expediente. En origen DEM queda vacía al "
-"ingreso y la completa JUNCO después mediante _set_origin_from_junco() "
-"(EPIC-004). TMC/CM la asignan solos en create()."
+"ingreso y la completa JUNCO después mediante _set_origin_from_junco()"
+". TMC/CM la asignan solos en create()."
 
 #. module: me
 #: model:ir.model.fields,field_description:me.field_me_document_movement__write_uid
@@ -818,13 +818,13 @@ msgstr ""
 msgid ""
 "True when the expediente's main topic is Nota. Notas never reach JUNCO (it "
 "only offers purchase topics), so for DEM origin ME loads the "
-"jurisdiction/source itself at intake instead of ceding them "
-"(EPIC-004/TASK-002)."
+"jurisdiction/source itself at intake instead of ceding them"
+"."
 msgstr ""
 "Verdadero cuando el tema principal del expediente es Nota. Las Notas nunca "
 "llegan a JUNCO (solo ofrece temas de compra), por lo que en origen DEM ME "
-"carga la jurisdicción y la repartición en el ingreso en lugar de cederlas "
-"(EPIC-004/TASK-002)."
+"carga la jurisdicción y la repartición en el ingreso en lugar de cederlas"
+"."
 
 #. module: me
 #: model:ir.model.fields,help:me.field_tmc_dependence__default_responsible_id

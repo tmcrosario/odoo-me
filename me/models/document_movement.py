@@ -34,7 +34,6 @@ class Movement(models.Model):
         default=False,
         help="True when the movement was automatically generated upon expediente creation",
     )
-    # notes = fields.Text(string="Notes")
     user_id = fields.Many2one(
         "res.users",
         string="Holder",
@@ -68,10 +67,7 @@ class Movement(models.Model):
     @api.model
     def default_get(self, fields_list):
         defaults = super().default_get(fields_list)
-        # La vista pasa {'default_document_exp_id': id}. super() lo resuelve en
-        # defaults['document_exp_id'] solo si 'document_exp_id' está en fields_list.
-        # El form popup de un One2many no incluye document_exp_id en fields_list,
-        # por lo que se lee directamente del contexto como fallback.
+        # A one2many popup omits document_exp_id from fields_list, use the context
         document_exp_id = defaults.get("document_exp_id") or self.env.context.get(
             "default_document_exp_id"
         )
@@ -85,8 +81,7 @@ class Movement(models.Model):
                     limit=1,
                 )
                 if need_fojas:
-                    # Pre-load fojas from the last movement snapshot, not from
-                    # expediente.fojas (which reflects only the creation value).
+                    # Page count comes from the last movement, not from the intake value
                     defaults["fojas"] = last_movement.fojas if last_movement else 0
                 if (
                     need_origin
@@ -98,7 +93,7 @@ class Movement(models.Model):
                     )
         return defaults
 
-    # Absorbs wall-clock steps between setting a movement to "now" and validating it.
+    # Tolerate clock steps between setting a date to now and validating it
     _FUTURE_DATE_TOLERANCE = timedelta(seconds=60)
 
     @api.constrains("date")
@@ -175,8 +170,7 @@ class Movement(models.Model):
         normalized = []
         for vals in vals_list:
             destination = Dependence.browse(vals.get("destination_dependence_id"))
-            # Sin la clave, el default (usuario de sesión) llenaría el poseedor: un campo
-            # readonly en la vista no viaja en el guardado.
+            # Send user_id=False, or the default would set a holder outside the Tribunal
             if destination and not destination.is_internal:
                 vals = dict(vals, user_id=False)
             normalized.append(vals)
