@@ -363,6 +363,11 @@ class DocumentExp(models.Model):
 
     def _inverse_main_topic_id(self):
         for record in self:
+            topic = record.main_topic_id
+            if topic and topic not in record.allowed_exp_topic_ids:
+                raise exceptions.ValidationError(
+                    self.env._("This subject is not allowed for an expediente.")
+                )
             # Write directly to the tmc.document parent via sudo. Assigning
             # record.main_topic_ids = [...] would route through the ORM's
             # _inverse_related, which calls tmc.document.write() with the
@@ -384,6 +389,11 @@ class DocumentExp(models.Model):
 
     def _inverse_secondary_topic_id(self):
         for record in self:
+            topic = record.secondary_topic_id
+            if topic and topic not in record.allowed_secondary_topic_ids:
+                raise exceptions.ValidationError(
+                    self.env._("This specification is not allowed for the subject.")
+                )
             record.document_id.sudo().write(
                 {
                     "secondary_topic_ids": [(6, 0, [record.secondary_topic_id.id])]
@@ -409,12 +419,25 @@ class DocumentExp(models.Model):
             self.source_dependence_id = False
 
     @api.model
+    def _get_exp_document_type(self):
+        return (
+            self.env.ref("tmc_data.tmc_document_type_exp", raise_if_not_found=False)
+            or self.env["tmc.document_type"].browse()
+        )
+
+    def _validate_document_type(self):
+        """Reject an expediente whose parent document is not of type EXP."""
+        exp_type = self._get_exp_document_type()
+        if any(record.document_type_id != exp_type for record in self):
+            raise exceptions.ValidationError(
+                self.env._("The document type of an expediente must be EXP.")
+            )
+
+    @api.model
     def default_get(self, fields_list):
         defaults = super().default_get(fields_list)
         if "document_type_id" not in defaults or not defaults.get("document_type_id"):
-            exp_type = self.env["tmc.document_type"].search(
-                [("abbreviation", "=", "EXP")], limit=1
-            )
+            exp_type = self._get_exp_document_type()
             if exp_type:
                 defaults["document_type_id"] = exp_type.id
         return defaults
@@ -741,9 +764,7 @@ class DocumentExp(models.Model):
         """Set document_type_id and auto-assign jurisdiction for TMC/CM."""
         self.document_type_id = False
         if self.dependence_id:
-            exp_type = self.env["tmc.document_type"].search(
-                [("abbreviation", "=", "EXP")], limit=1
-            )
+            exp_type = self._get_exp_document_type()
             if exp_type:
                 self.document_type_id = exp_type
             abbr = self.dependence_id.abbreviation
@@ -900,6 +921,7 @@ class DocumentExp(models.Model):
         # EPIC-004/TASK-002/005: enforced here, not via @api.constrains on the stored
         # is_nota/is_licitacion — see _validate_nota_jurisdiction for why. Runs before the
         # movements/RAA below so a rejected expediente does not leave side effects behind.
+        records._validate_document_type()
         records._validate_nota_jurisdiction()
         records._validate_licitacion_subtopic()
 
@@ -912,11 +934,11 @@ class DocumentExp(models.Model):
             # check_access('write') que ahora impone _update_document_date cortaría el alta
             # del operativo. El camino gobernado por ACL real es write() (managers, sin sudo).
             record.sudo()._update_document_date(date_val)
-        tmc_dependence = env_create["tmc.dependence"].search(
-            [("abbreviation", "=", "TMC")], limit=1
+        tmc_dependence = env_create.ref(
+            "tmc_data.tmc_dependence_tmc", raise_if_not_found=False
         )
-        mesa_entrada_dependence = env_create["tmc.dependence"].search(
-            [("abbreviation", "=", "ME")], limit=1
+        mesa_entrada_dependence = env_create.ref(
+            "tmc_data.tmc_dependence_me", raise_if_not_found=False
         )
         purchasing_dependence = env_create.ref(
             "tmc_data.tmc_dependence_comp", raise_if_not_found=False
@@ -1173,6 +1195,13 @@ class DocumentExp(models.Model):
         } & touched:
             self._validate_licitacion_subtopic()
         return res
+
+    @api.ondelete(at_uninstall=False)
+    def _unlink_except_non_manager(self):
+        if not self.env.su and not self.env.user.has_group("me.group_manager"):
+            raise exceptions.AccessError(
+                self.env._("Only an Intake Register manager can delete expedientes.")
+            )
 
     def unlink(self):
         for record in self:

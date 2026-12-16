@@ -194,6 +194,18 @@ movimiento:
   copia a los 2 pases automáticos (EPIC-007/TASK-014). Sigue vigente: el poseedor
   corrige la `fojas` de su último pase manual (#018).
 
+### Borrado y campos compartidos con GD
+
+- `tmc.document_exp.unlink()` exige además `me.group_manager`, sobre el ACL.
+- Un `tmc.document` con expediente solo lo borra `me.group_manager`: el `ondelete` de la
+  base borraría el expediente sin pasar por su ACL. Se implementa con `@api.ondelete`
+  porque `auditlog` puede parchear `unlink()` antes de que cargue `me`.
+- El tipo de un documento con expediente no puede dejar de ser EXP.
+- `is_internal` y `default_responsible_id` de `tmc.dependence` los escribe solo
+  `me.group_manager`. La lectura queda abierta: los pases la necesitan.
+- El tema y la especificación se validan contra los permitidos antes del `write()` con
+  `sudo()`.
+
 ## `sudo()` — elevaciones deliberadas (fronteras de privilegio)
 
 | Lugar                                                                                                                                                | Por qué                                                                                                                                                                                                                                                                                                                                                                                                                                         |

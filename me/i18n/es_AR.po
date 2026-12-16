@@ -860,3 +860,41 @@ msgstr "El documento padre no se puede definir al crear."
 #: code:addons/me/models/document_movement.py:0
 msgid "Automatic movements cannot be created manually."
 msgstr "Los pases automáticos no se pueden crear manualmente."
+
+#. module: me
+#. odoo-python
+#: code:addons/me/models/dependence.py:0
+msgid "Only an Intake Register manager can change the routing settings."
+msgstr "Solo un responsable de Mesa de Entradas puede cambiar la configuración de pases."
+
+#. module: me
+#. odoo-python
+#: code:addons/me/models/document.py:0
+msgid ""
+"Only an Intake Register manager can delete a document that has an "
+"expediente."
+msgstr "Solo un responsable de Mesa de Entradas puede eliminar un documento que tiene un expediente."
+
+#. module: me
+#. odoo-python
+#: code:addons/me/models/document_exp.py:0
+msgid "Only an Intake Register manager can delete expedientes."
+msgstr "Solo un responsable de Mesa de Entradas puede eliminar expedientes."
+
+#. module: me
+#. odoo-python
+#: code:addons/me/models/document_exp.py:0
+msgid "The document type of an expediente must be EXP."
+msgstr "El tipo de documento de un expediente debe ser EXP."
+
+#. module: me
+#. odoo-python
+#: code:addons/me/models/document_exp.py:0
+msgid "This specification is not allowed for the subject."
+msgstr "Esta especificación no está permitida para el asunto."
+
+#. module: me
+#. odoo-python
+#: code:addons/me/models/document_exp.py:0
+msgid "This subject is not allowed for an expediente."
+msgstr "Este asunto no está permitido para un expediente."

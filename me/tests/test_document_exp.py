@@ -1094,8 +1094,9 @@ class TestTopicProxyFields(TransactionCase):
     def test_set_main_topic_id_writes_to_main_topic_ids(self):
         """Asignar main_topic_id (inverse) actualiza main_topic_ids subyacente."""
         document_exp = self.env["tmc.document_exp"].create(self.base_vals)
-        document_exp.main_topic_id = self.topic_root
-        self.assertIn(self.topic_root, document_exp.main_topic_ids)
+        topic = self.env.ref("tmc_data.tmc_document_topic_concurso_precios")
+        document_exp.main_topic_id = topic
+        self.assertIn(topic, document_exp.main_topic_ids)
 
     def test_set_secondary_topic_id_writes_to_secondary_topic_ids(self):
         """Asignar secondary_topic_id (inverse) actualiza secondary_topic_ids subyacente."""
@@ -1786,23 +1787,8 @@ class TestFojasLock(TransactionCase):
 
     def test_operator_create_with_secondary_topic_id(self):
         """Operador puede crear expediente con secondary_topic_id — inverse no dispara AccessError."""
-        parent_topic = self.env.ref(
-            "tmc_data.tmc_document_topic_licitacion", raise_if_not_found=False
-        )
-        if not parent_topic:
-            parent_topic = self.env["tmc.document_topic"].create(
-                {"name": "Parent Topic Test"}
-            )
-        child_topic = self.env["tmc.document_topic"].search(
-            [("parent_id", "=", parent_topic.id)], limit=1
-        )
-        if not child_topic:
-            child_topic = self.env["tmc.document_topic"].create(
-                {
-                    "name": "Child Topic Test",
-                    "parent_id": parent_topic.id,
-                }
-            )
+        parent_topic = self.env.ref("tmc_data.tmc_document_topic_licitacion")
+        child_topic = self.env.ref("tmc_data.tmc_document_topic_licitacion_publica")
         new_exp = (
             self.env["tmc.document_exp"]
             .with_user(self.operator_user)
@@ -1876,9 +1862,7 @@ class TestFojasLock(TransactionCase):
         """Clearing secondary_topic_id writes (6,0,[]) to tmc.document — not (5,0,0)."""
         # Tema genérico (NO Licitación) con un hijo: clearear su subtema prueba el mecanismo
         # (6,0,[]) sin disparar la regla "licitación requiere subtema" (TASK-005).
-        parent_topic = self.env["tmc.document_topic"].create(
-            {"name": "Clear Secondary Parent"}
-        )
+        parent_topic = self.env.ref("tmc_data.tmc_document_topic_concurso_precios")
         child_topic = self.env["tmc.document_topic"].create(
             {
                 "name": "Clear Secondary Child",
