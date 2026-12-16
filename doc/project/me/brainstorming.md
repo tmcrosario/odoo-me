@@ -18,7 +18,7 @@ Documento vivo para ideas, dudas y posibles tareas del módulo `me`.
 
 ### Resumen
 
-Tras EPIC-004, en los expedientes **DEM** los campos `jurisdiction_dependence` y
+Tras EPIC-004, en los expedientes **DEM** los campos `jurisdiction_dependence_id` y
 `source_dependence_id` ya no se cargan en ME (los completa JUNCO al vincular; en la UI
 quedan **ocultos si vacíos / readonly si cargados**). Queda la duda de si hay que poder
 **buscar** expedientes por esos dos campos en ME aunque estén ocultos en la carga.
@@ -302,7 +302,7 @@ está** al ingreso (EPIC-004/TASK-002). Entonces el 1er movimiento podría refle
   `is_currently_internal` miran el **destino**. Cambiar el origen del 1er movimiento
   **no** afecta el rastreo interno.
 - El cambio sería acotado en `create()` (bloque de movimientos automáticos): para Notas
-  con jurisdicción, usar `jurisdiction_dependence` como origen del 1er movimiento.
+  con jurisdicción, usar `jurisdiction_dependence_id` como origen del 1er movimiento.
 
 ### Puntos a explorar
 
@@ -355,10 +355,10 @@ posteriores de la jurisdicción. Corte temporal limpio en me2:
 
 **El caso que reportó el usuario (EXP-039310):** licitación pre-EPIC-004; su movimiento
 congeló origen="Hacienda", y **JUNCO después le cambió la jurisdicción a
-"Planeamiento"** vía `_set_origin_from_junco` — que actualiza `jurisdiction_dependence`
-pero **no toca el movimiento ya creado**. Por eso jurisdicción≠origen-del-movimiento. Es
-**dato legacy**, no un bug del código actual, y **JUNCO no escribe movimientos de ME**
-(verificado por grep).
+"Planeamiento"** vía `_set_origin_from_junco` — que actualiza
+`jurisdiction_dependence_id` pero **no toca el movimiento ya creado**. Por eso
+jurisdicción≠origen-del-movimiento. Es **dato legacy**, no un bug del código actual, y
+**JUNCO no escribe movimientos de ME** (verificado por grep).
 
 **Implicación para esta idea (buena):** poner origen = jurisdicción para **Notas** es
 seguro justo porque el desfase que se ve arriba es un fenómeno de **compras+JUNCO**

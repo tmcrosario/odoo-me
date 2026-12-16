@@ -302,7 +302,7 @@ Riesgo de búsqueda por ilike:
 - [ ] Test: al crear un expediente, se generan los 2 movimientos automáticos
       correctamente
 - [ ] Verificar in_actual_nomenclator en instalación: TMC debe aparecer marcada como
-      activa para ser seleccionable en el campo jurisdiction_dependence (si aplica el
+      activa para ser seleccionable en el campo jurisdiction_dependence_id (si aplica el
       filtro)
 
 Impacto:
@@ -413,10 +413,10 @@ Fase 1 — Origen (siempre visible):
 
 Fase 2 — Procedencia (visible cuando is_origin_complete = True):
 
-- Título "Procedencia" encima de `jurisdiction_dependence`
-- Campos que se habilitan: `jurisdiction_dependence`, `document_type_id`, `intake_date`,
-  y el resto de los campos existentes (temas, objeto, fojas…)
-- `jurisdiction_dependence` representa la oficina de origen físico
+- Título "Procedencia" encima de `jurisdiction_dependence_id`
+- Campos que se habilitan: `jurisdiction_dependence_id`, `document_type_id`,
+  `intake_date`, y el resto de los campos existentes (temas, objeto, fojas…)
+- `jurisdiction_dependence_id` representa la oficina de origen físico
 - `document_type_id` se completa automáticamente con EXP, no editable
 - `intake_date` es obligatorio y lo completa el operador manualmente
 
@@ -426,7 +426,7 @@ Campo computed en me.document_exp. Depende de: `dependence_id`, `number`, `perio
 Controla la progresión visual de Fase 1 a Fase 2.
 
 No reemplaza ni modifica `is_valid`. `is_valid` mantiene sus 5 dependencias originales:
-(dependence_id, document_type_id, number, period, jurisdiction_dependence)
+(dependence_id, document_type_id, number, period, jurisdiction_dependence_id)
 
 Motivo: completitud funcional del expediente y progresión visual de carga son dos
 conceptos distintos. No mezclarlos.
@@ -488,8 +488,8 @@ Vista:
 
 - [ ] Grupo "Origen" visible siempre: dependence_id, number, period
 - [ ] Grupo "Procedencia" visible solo cuando is_origin_complete = True:
-      jurisdiction_dependence, document_type_id, intake_date, y el resto de los campos
-      existentes
+      jurisdiction_dependence_id, document_type_id, intake_date, y el resto de los
+      campos existentes
 - [ ] document_type_id readonly en la vista (no editable manualmente)
 - [ ] intake_date visible en Fase 2, obligatorio en la vista
 
@@ -519,11 +519,11 @@ Impacto técnico:
 
 [DONE]
 
-Contexto: En la vista form de me.document_exp, `jurisdiction_dependence` permite elegir
-la dependencia de jurisdicción del expediente (Many2one → tmc.dependence). Se agrega un
-segundo campo dependiente que muestra solo las dependencias hijas de la jurisdicción
-seleccionada (la dependencia específica que originó el expediente dentro de esa
-jurisdicción).
+Contexto: En la vista form de me.document_exp, `jurisdiction_dependence_id` permite
+elegir la dependencia de jurisdicción del expediente (Many2one → tmc.dependence). Se
+agrega un segundo campo dependiente que muestra solo las dependencias hijas de la
+jurisdicción seleccionada (la dependencia específica que originó el expediente dentro de
+esa jurisdicción).
 
 ---- Análisis del nomenclador ----
 
@@ -536,14 +536,14 @@ tmc.dependence_order: 197 registros. Campos relevantes:
 - code → código jerárquico X.XX.XX (3 segmentos, zero-padded)
 
 La jerarquía se obtiene consultando tmc.dependence_order donde parent_id =
-jurisdiction_dependence.id, y mapeando .dependence_id.
+jurisdiction_dependence_id.id, y mapeando .dependence_id.
 
 Las jurisdicciones permitidas (DEM, TMC, CM) tienen o tendrán hijos en el nomenclador:
 
 - DEM (1.02.00): 8 hijos actuales
 - CM: tiene hijos
 - TMC (1.13.00): 11 dependencias internas cargadas por #010 (rango 1.13.80–1.13.89). El
-  campo tendrá opciones disponibles cuando jurisdiction_dependence = TMC.
+  campo tendrá opciones disponibles cuando jurisdiction_dependence_id = TMC.
 
 Nota sobre codificación de dependencias propias de TMC: El campo code en
 tmc.dependence_order usa exclusivamente 3 segmentos (X.XX.XX). No usar 4 segmentos
@@ -556,7 +556,7 @@ oficial externo. El campo code no afecta la búsqueda de hijos (que usa parent_i
 ---- Decisiones ----
 
 1. El campo apunta a tmc.dependence (no a tmc.dependence_order). Motivo: consistencia
-   con jurisdiction_dependence, semántica correcta, el usuario ve el nombre de la
+   con jurisdiction_dependence_id, semántica correcta, el usuario ve el nombre de la
    dependencia, no el código.
 
 2. Domain del campo hijo: campo computed auxiliary allowed_sub_dependence_ids
@@ -572,11 +572,11 @@ oficial externo. El campo code no afecta la búsqueda de hijos (que usa parent_i
 
 5. Obligatorio: No. Motivo: la jurisdicción puede ser suficiente en algunos casos.
 
-6. Auto-limpieza: Sí, vía onchange sobre jurisdiction_dependence. Si cambia la
+6. Auto-limpieza: Sí, vía onchange sobre jurisdiction_dependence_id. Si cambia la
    jurisdicción, source_dependence_id se limpia para evitar datos inconsistentes.
 
 7. Impacto en movimientos automáticos: ninguno en esta tarea. Los movimientos en
-   create() siguen usando jurisdiction_dependence como origen del movimiento 1.
+   create() siguen usando jurisdiction_dependence_id como origen del movimiento 1.
    source_dependence_id no se incorpora.
 
 ---- Criterios de aceptación ----
@@ -586,13 +586,13 @@ Modelo:
 - [ ] Campo source_dependence_id: Many2one(tmc.dependence, required=False) en
       me.document_exp
 - [ ] Campo computed allowed_sub_dependence_ids: Many2many(tmc.dependence), depende de
-      jurisdiction_dependence; consulta tmc.dependence_order donde parent_id =
-      jurisdiction_dependence.id
-- [ ] Onchange sobre jurisdiction_dependence que limpia source_dependence_id
+      jurisdiction_dependence_id; consulta tmc.dependence_order donde parent_id =
+      jurisdiction_dependence_id.id
+- [ ] Onchange sobre jurisdiction_dependence_id que limpia source_dependence_id
 
 Vista:
 
-- [ ] source_dependence_id en Fase 2, debajo de jurisdiction_dependence, con
+- [ ] source_dependence_id en Fase 2, debajo de jurisdiction_dependence_id, con
       string="Repartición"
 - [ ] Domain del campo referencia allowed_sub_dependence_ids
 - [ ] Visible cuando is_origin_complete = True
@@ -600,7 +600,7 @@ Vista:
 Tests:
 
 - [ ] source_dependence_id se filtra a hijos de la jurisdicción seleccionada
-- [ ] source_dependence_id se limpia al cambiar jurisdiction_dependence
+- [ ] source_dependence_id se limpia al cambiar jurisdiction_dependence_id
 - [ ] Expediente sin source_dependence_id se crea sin error (campo opcional)
 
 Impacto técnico:
@@ -624,9 +624,10 @@ desde el momento en que #010 esté implementada.
 [DONE]
 
 Contexto: La task #009 agrega el campo source_dependence_id en me.document_exp, que
-filtra dependencias hijas de jurisdiction_dependence a través de tmc.dependence_order.
-Para que ese campo funcione cuando la jurisdicción sea TMC, deben existir dependencias
-internas de TMC cargadas en el nomenclador con parent_id = tmc_dependence_tmc.
+filtra dependencias hijas de jurisdiction_dependence_id a través de
+tmc.dependence_order. Para que ese campo funcione cuando la jurisdicción sea TMC, deben
+existir dependencias internas de TMC cargadas en el nomenclador con parent_id =
+tmc_dependence_tmc.
 
 ---- Estructura del nomenclador en 1.13.xx ----
 
@@ -775,12 +776,12 @@ Documentación:
 
 [DONE]
 
-Contexto: El campo jurisdiction_dependence actualmente no tiene domain filter en la
+Contexto: El campo jurisdiction_dependence_id actualmente no tiene domain filter en la
 vista — muestra las 191 dependencias del nomenclador. Tampoco existe comportamiento
 diferenciado según la dependencia de origen elegida en Fase 1.
 
 Se definen tres reglas funcionales que condicionan la visibilidad y el valor de
-jurisdiction_dependence y source_dependence_id según el valor de dependence_id.
+jurisdiction_dependence_id y source_dependence_id según el valor de dependence_id.
 
 ---- Datos del nomenclador ----
 
@@ -795,26 +796,26 @@ TRIBUNAL MUNICIPAL DE CUENTAS (TMC) 1.14.00–1.17.00 Turismo, Control, Transpor
 Economía Social 1.90.00, 1.91.00 Servicios de deuda / Tesorería
 
 Sub-dependencias (2do nivel y más profundos) deben aparecer únicamente en
-source_dependence_id, no en jurisdiction_dependence.
+source_dependence_id, no en jurisdiction_dependence_id.
 
 ---- Reglas ----
 
 1. Expedientes del TMC — auto-asignación de jurisdicción Cuando
-   dependence_id.abbreviation == 'TMC', jurisdiction_dependence se asigna
+   dependence_id.abbreviation == 'TMC', jurisdiction_dependence_id se asigna
    automáticamente al registro TMC y es readonly para el operador. Al cambiar
-   dependence_id a otro valor, jurisdiction_dependence se limpia.
+   dependence_id a otro valor, jurisdiction_dependence_id se limpia.
 
 2. Expedientes del Concejo Municipal — ocultamiento y auto-asignación Cuando
    dependence_id.abbreviation == 'CM':
-   - jurisdiction_dependence y source_dependence_id se ocultan en la vista
-   - jurisdiction_dependence se auto-asigna al registro CM internamente
+   - jurisdiction_dependence_id y source_dependence_id se ocultan en la vista
+   - jurisdiction_dependence_id se auto-asigna al registro CM internamente
    - El sistema genera el movimiento automático CM→TMC normalmente El operador nunca ve
      ni edita esos campos para expedientes CM.
 
 3. Campo jurisdicción restringido a jurisdicciones madre del nomenclador
-   jurisdiction_dependence muestra solo los 21 registros 1.XX.00. Las sub-dependencias
-   (2do nivel o más) no deben aparecer aquí; pertenecen exclusivamente a
-   source_dependence_id.
+   jurisdiction_dependence_id muestra solo los 21 registros 1.XX.00. Las
+   sub-dependencias (2do nivel o más) no deben aparecer aquí; pertenecen exclusivamente
+   a source_dependence_id.
 
 ---- Decisiones cerradas ----
 
@@ -825,13 +826,13 @@ parent_id == tmc_dependence_adm y mapea .dependence_id. Retorna los ~21 registro
 raise_if_not_found=False), patrón ya establecido en \_EXP_ROOT_TOPIC_XMLIDS. Sin
 hardcoding de abbreviations. No toca odoo-tmc.
 
-B. Caso CM: auto-asignar jurisdiction_dependence = CM, ocultar campos, mantener
-movimiento jurisdiction_dependence conserva required=True — siempre tiene valor:
+B. Caso CM: auto-asignar jurisdiction_dependence_id = CM, ocultar campos, mantener
+movimiento jurisdiction_dependence_id conserva required=True — siempre tiene valor:
 
 - DEM: el operador lo elige manualmente
 - TMC: auto-asignado por onchange
 - CM: auto-asignado por onchange (y backup en create() para API) El movimiento CM→TMC se
-  genera porque jurisdiction_dependence == CM record. El operador no ve el campo.
+  genera porque jurisdiction_dependence_id == CM record. El operador no ve el campo.
   source_dependence_id queda vacío para CM.
 
 Constraint \_check_source_dependence_required (de #017): agregar excepción CM para que
@@ -843,11 +844,12 @@ Modelo (me/models/document_exp.py):
 
 - [x] Nuevo campo allowed_jurisdiction_ids: Many2many computed, sin argumentos en
       @api.depends(), consulta tmc.dependence_order hijos de tmc_dependence_adm
-- [x] \_onchange_dependence (extender el existente): - si TMC: jurisdiction_dependence =
-      registro TMC - si CM: jurisdiction_dependence = registro CM, limpiar
-      source_dependence_id - cualquier otro caso: limpiar jurisdiction_dependence
-- [x] create(): backup — si dependence_id es TMC o CM y jurisdiction_dependence no viene
-      en vals, auto-asignarlo antes de super().create()
+- [x] \_onchange_dependence (extender el existente): - si TMC:
+      jurisdiction_dependence_id = registro TMC - si CM: jurisdiction_dependence_id =
+      registro CM, limpiar source_dependence_id - cualquier otro caso: limpiar
+      jurisdiction_dependence_id
+- [x] create(): backup — si dependence_id es TMC o CM y jurisdiction_dependence_id no
+      viene en vals, auto-asignarlo antes de super().create()
 - [x] \_check_source_dependence_required: condición `not in ('CM', 'TMC')` TMC también
       exento (TMC tiene sub-deps en el nomenclador)
 
@@ -856,28 +858,28 @@ Vista (me/views/document_exp_views.xml):
 - [x] Agregar <field name="allowed_jurisdiction_ids" invisible="1"/>
 - [x] Agregar <field name="dependence_abbreviation" invisible="1"/> (proxy para
       expresiones client-side)
-- [x] jurisdiction_dependence: domain="[('id', 'in', allowed_jurisdiction_ids)]"
+- [x] jurisdiction_dependence_id: domain="[('id', 'in', allowed_jurisdiction_ids)]"
       readonly="dependence_abbreviation == 'TMC'"
-- [x] jurisdiction_dependence e source_dependence_id: invisible="dependence_abbreviation
-      == 'CM'" (ocultos individualmente — intake_date permanece visible en el mismo
-      grupo)
+- [x] jurisdiction_dependence_id e source_dependence_id:
+      invisible="dependence_abbreviation == 'CM'" (ocultos individualmente — intake_date
+      permanece visible en el mismo grupo)
 
 Tests (me/tests/test_document_exp.py):
 
 - [x] allowed_jurisdiction_ids incluye HAC, GOB, DEM, CM, TMC y otras (no solo las 3 de
       dependence_id)
-- [x] Crear expediente con dependence_id=TMC: jurisdiction_dependence == TMC, 1 solo
+- [x] Crear expediente con dependence_id=TMC: jurisdiction_dependence_id == TMC, 1 solo
       movimiento automático (TMC→ME)
-- [x] Crear expediente con dependence_id=CM: jurisdiction_dependence == CM, movimiento
-      automático CM→TMC generado, source_dependence_id vacío sin error
-- [x] Crear expediente con dependence_id=DEM sin jurisdiction_dependence: falla
+- [x] Crear expediente con dependence_id=CM: jurisdiction_dependence_id == CM,
+      movimiento automático CM→TMC generado, source_dependence_id vacío sin error
+- [x] Crear expediente con dependence_id=DEM sin jurisdiction_dependence_id: falla
       (required=True sigue activo para DEM)
-- [x] onchange dependence_id→TMC: jurisdiction_dependence auto-completado
-- [x] onchange dependence_id TMC→DEM: jurisdiction_dependence limpiado
+- [x] onchange dependence_id→TMC: jurisdiction_dependence_id auto-completado
+- [x] onchange dependence_id TMC→DEM: jurisdiction_dependence_id limpiado
 
 ---- Nota operativa ----
 
-Para expedientes CM, jurisdiction_dependence queda con valor CM en la DB aunque el
+Para expedientes CM, jurisdiction_dependence_id queda con valor CM en la DB aunque el
 operador nunca lo ve. Es el origen del movimiento 1 (CM→TMC). El movimiento TMC→ME
 (movimiento 2) siempre se genera para todos los orígenes: DEM: movimiento 1 =
 jurisdiction→TMC, movimiento 2 = TMC→ME TMC: solo movimiento TMC→ME (movimiento 1
@@ -1179,12 +1181,12 @@ nuevos tests deben crear expedientes con fojas=5 para el caso no trivial.
 Contexto: Al crear un expediente en me.document_exp, create() genera dos movimientos
 automáticos que documentan el ingreso físico del expediente:
 
-Movimiento 1: jurisdiction_dependence → TMC Movimiento 2: TMC → Mesa de Entradas
+Movimiento 1: jurisdiction_dependence_id → TMC Movimiento 2: TMC → Mesa de Entradas
 
 Este comportamiento es correcto cuando el expediente proviene de DEM o CM, donde
-jurisdiction_dependence es una dependencia distinta a TMC.
+jurisdiction_dependence_id es una dependencia distinta a TMC.
 
-Sin embargo, cuando dependence_id = TMC, jurisdiction_dependence también es TMC (el
+Sin embargo, cuando dependence_id = TMC, jurisdiction_dependence_id también es TMC (el
 propio Tribunal), por lo que el Movimiento 1 resulta en:
 
 Movimiento 1: TMC → TMC ← sin sentido funcional
@@ -1198,10 +1200,10 @@ Si dependence_id.abbreviation == 'TMC': Generar únicamente: Movimiento 1: TMC �
 Entradas Omitir el movimiento TMC → TMC.
 
 Si dependence_id.abbreviation != 'TMC' (DEM, CM): Comportamiento actual sin cambios:
-Movimiento 1: jurisdiction_dependence → TMC Movimiento 2: TMC → Mesa de Entradas
+Movimiento 1: jurisdiction_dependence_id → TMC Movimiento 2: TMC → Mesa de Entradas
 
 La condición se evalúa sobre dependence_id del expediente (el origen del documento), no
-sobre jurisdiction_dependence.
+sobre jurisdiction_dependence_id.
 
 ---- Implementación esperada ----
 
@@ -1281,7 +1283,7 @@ en el nomenclador, el campo required bloquea la creación sin que el operador pu
 seleccionar nada — comportamiento inaceptable. View:
 required="allowed_sub_dependence_ids" (truthy cuando la lista tiene items;
 allowed_sub_dependence_ids ya está declarado invisible). Backend:
-@api.constrains('source_dependence_id', 'jurisdiction_dependence') — campo propio de
+@api.constrains('source_dependence_id', 'jurisdiction_dependence_id') — campo propio de
 me.document_exp, constraint sí funciona. Condición: if record.allowed_sub_dependence_ids
 and not record.source_dependence_id → raise ValidationError.
 
@@ -1295,8 +1297,8 @@ Modelo (me/models/document_exp.py):
 - [x] date: agregar check en write() en el bloque de extracción de date_val que lanza
       ValidationError si date_val es None/False
 - [x] source_dependence_id: agregar @api.constrains( 'source_dependence_id',
-      'jurisdiction_dependence') con condición: if record.allowed_sub_dependence_ids and
-      not record.source_dependence_id → raise ValidationError
+      'jurisdiction_dependence_id') con condición: if record.allowed_sub_dependence_ids
+      and not record.source_dependence_id → raise ValidationError
 
 Vista (me/views/document_exp_views.xml):
 
@@ -2387,8 +2389,8 @@ Problema observado: Al cargar un expediente del DEM, el campo "Jurisdiction" no 
 todas las secretarías esperadas del nomenclador. Algunas opciones que deberían aparecer
 están ausentes.
 
-Contexto técnico: El campo jurisdiction_dependence del expediente muestra las opciones
-calculadas por allowed_jurisdiction_ids, que es un campo computed no stored.
+Contexto técnico: El campo jurisdiction_dependence_id del expediente muestra las
+opciones calculadas por allowed_jurisdiction_ids, que es un campo computed no stored.
 
 La lógica actual en me/models/document_exp.py (\_compute_allowed_jurisdictions):
 

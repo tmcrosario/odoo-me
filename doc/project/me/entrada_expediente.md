@@ -53,7 +53,7 @@ Fuente: **PRO-11** (`odoo-junco` →
 - **Decisión (usuario, validada 2026-08-07):** en Mesa de Entradas el identificador usa
   el **origen** (DEM/CM/TMC), **no** la secretaría que menciona el PRO-11 — **está bien
   así**. No es un gap: es la granularidad **deliberada** de ME. La secretaría fina vive
-  en `jurisdiction_dependence` (para DEM-compras, cedida a JUNCO).
+  en `jurisdiction_dependence_id` (para DEM-compras, cedida a JUNCO).
 
 ## Contrato de origen DEM/CM ↔ JUNCO — lado ME
 

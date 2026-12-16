@@ -73,7 +73,7 @@ class TestNotaOrigin(TransactionCase):
 
     def test_is_nota_true_for_nota_topic(self):
         exp = self.env["tmc.document_exp"].create(
-            self._vals(99801, self.topic_nota, jurisdiction_dependence=self.jur.id)
+            self._vals(99801, self.topic_nota, jurisdiction_dependence_id=self.jur.id)
         )
         self.assertTrue(exp.is_nota)
         self.assertFalse(exp.is_licitacion)
@@ -92,9 +92,9 @@ class TestNotaOrigin(TransactionCase):
 
     def test_dem_nota_can_load_jurisdiction(self):
         exp = self.env["tmc.document_exp"].create(
-            self._vals(99803, self.topic_nota, jurisdiction_dependence=self.jur.id)
+            self._vals(99803, self.topic_nota, jurisdiction_dependence_id=self.jur.id)
         )
-        self.assertEqual(exp.jurisdiction_dependence, self.jur)
+        self.assertEqual(exp.jurisdiction_dependence_id, self.jur)
 
     def test_dem_nota_without_jurisdiction_raises(self):
         with self.assertRaises(exceptions.ValidationError) as ctx:
@@ -105,18 +105,18 @@ class TestNotaOrigin(TransactionCase):
         exp = self.env["tmc.document_exp"].create(
             self._vals(99805, self.topic_licitacion)
         )
-        self.assertFalse(exp.jurisdiction_dependence)
+        self.assertFalse(exp.jurisdiction_dependence_id)
 
     def test_dem_without_topic_still_allows_empty_origin(self):
         exp = self.env["tmc.document_exp"].create(self._vals(99806))
-        self.assertFalse(exp.jurisdiction_dependence)
+        self.assertFalse(exp.jurisdiction_dependence_id)
 
     def test_junco_can_still_set_origin_on_purchase_topic(self):
         exp = self.env["tmc.document_exp"].create(
             self._vals(99807, self.topic_licitacion)
         )
         exp._set_origin_from_junco(self.jur.id)
-        self.assertEqual(exp.jurisdiction_dependence, self.jur)
+        self.assertEqual(exp.jurisdiction_dependence_id, self.jur)
 
     def test_junco_cannot_set_origin_on_nota(self):
         otra_jur = self.env["tmc.dependence"].create(
@@ -131,12 +131,12 @@ class TestNotaOrigin(TransactionCase):
             }
         )
         exp = self.env["tmc.document_exp"].create(
-            self._vals(99808, self.topic_nota, jurisdiction_dependence=self.jur.id)
+            self._vals(99808, self.topic_nota, jurisdiction_dependence_id=self.jur.id)
         )
         with self.assertRaises(exceptions.UserError) as ctx:
             exp._set_origin_from_junco(otra_jur.id)
         self.assertIn("Nota", str(ctx.exception))
-        self.assertEqual(exp.jurisdiction_dependence, self.jur)
+        self.assertEqual(exp.jurisdiction_dependence_id, self.jur)
 
     def test_setting_nota_topic_after_save_requires_jurisdiction(self):
         exp = self.env["tmc.document_exp"].create(self._vals(99812))
@@ -150,15 +150,15 @@ class TestNotaOrigin(TransactionCase):
         exp.write(
             {
                 "main_topic_id": self.topic_nota.id,
-                "jurisdiction_dependence": self.jur.id,
+                "jurisdiction_dependence_id": self.jur.id,
             }
         )
         self.assertTrue(exp.is_nota)
-        self.assertEqual(exp.jurisdiction_dependence, self.jur)
+        self.assertEqual(exp.jurisdiction_dependence_id, self.jur)
 
     def test_changing_topic_away_from_nota_after_save_is_allowed(self):
         exp = self.env["tmc.document_exp"].create(
-            self._vals(99814, self.topic_nota, jurisdiction_dependence=self.jur.id)
+            self._vals(99814, self.topic_nota, jurisdiction_dependence_id=self.jur.id)
         )
         exp.write(
             {
@@ -170,7 +170,7 @@ class TestNotaOrigin(TransactionCase):
 
     def test_duplicate_warning_does_not_match_itself(self):
         exp = self.env["tmc.document_exp"].create(
-            self._vals(99815, self.topic_nota, jurisdiction_dependence=self.jur.id)
+            self._vals(99815, self.topic_nota, jurisdiction_dependence_id=self.jur.id)
         )
         exp.flush_recordset()
         spec = {
@@ -180,7 +180,7 @@ class TestNotaOrigin(TransactionCase):
                 "document_type_id",
                 "number",
                 "period",
-                "jurisdiction_dependence",
+                "jurisdiction_dependence_id",
             )
         }
         res = exp.onchange(
@@ -190,9 +190,9 @@ class TestNotaOrigin(TransactionCase):
                 "document_type_id": self.doc_type_exp.id,
                 "number": 99815,
                 "period": self.base_vals["period"],
-                "jurisdiction_dependence": self.jur.id,
+                "jurisdiction_dependence_id": self.jur.id,
             },
-            ["jurisdiction_dependence"],
+            ["jurisdiction_dependence_id"],
             spec,
         )
         self.assertFalse(
@@ -202,7 +202,7 @@ class TestNotaOrigin(TransactionCase):
 
     def test_operator_cannot_change_nota_origin_after_save(self):
         exp = self.env["tmc.document_exp"].create(
-            self._vals(99816, self.topic_nota, jurisdiction_dependence=self.jur.id)
+            self._vals(99816, self.topic_nota, jurisdiction_dependence_id=self.jur.id)
         )
         operador = self.env["res.users"].create(
             {
@@ -215,7 +215,7 @@ class TestNotaOrigin(TransactionCase):
             {"name": "Otra Jur Post Test", "abbreviation": "OJPT"}
         )
         with self.assertRaises(exceptions.AccessError):
-            exp.with_user(operador).write({"jurisdiction_dependence": otra.id})
+            exp.with_user(operador).write({"jurisdiction_dependence_id": otra.id})
 
     def _first_auto_movement_to_tmc(self, exp):
         return exp.document_movement_ids.filtered(
@@ -224,7 +224,7 @@ class TestNotaOrigin(TransactionCase):
 
     def test_nota_first_movement_origin_is_jurisdiction(self):
         exp = self.env["tmc.document_exp"].create(
-            self._vals(99820, self.topic_nota, jurisdiction_dependence=self.jur.id)
+            self._vals(99820, self.topic_nota, jurisdiction_dependence_id=self.jur.id)
         )
         first = self._first_auto_movement_to_tmc(exp)
         self.assertTrue(first, "debe existir el 1er movimiento origen→TMC")
@@ -244,16 +244,16 @@ class TestNotaOrigin(TransactionCase):
         exp = self.env["tmc.document_exp"].create(
             self._vals(99810, self.topic_licitacion)
         )
-        self.assertFalse(exp.jurisdiction_dependence)
+        self.assertFalse(exp.jurisdiction_dependence_id)
         exp.document_id.sudo().write({"main_topic_ids": [(6, 0, [self.topic_nota.id])]})
         exp.flush_recordset()
         self.assertTrue(exp.is_nota)
-        self.assertFalse(exp.jurisdiction_dependence)
+        self.assertFalse(exp.jurisdiction_dependence_id)
 
     def test_onchange_topic_away_from_nota_clears_origin(self):
         record = self.env["tmc.document_exp"].new(
-            self._vals(99809, self.topic_nota, jurisdiction_dependence=self.jur.id)
+            self._vals(99809, self.topic_nota, jurisdiction_dependence_id=self.jur.id)
         )
         record.main_topic_id = self.topic_licitacion
         record._onchange_main_topic_id()
-        self.assertFalse(record.jurisdiction_dependence)
+        self.assertFalse(record.jurisdiction_dependence_id)

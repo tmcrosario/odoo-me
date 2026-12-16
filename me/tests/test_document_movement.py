@@ -90,7 +90,7 @@ class TestDocumentMovement(TransactionCase):
                 "document_type_id": self.doc_type_exp.id,
                 "number": 88881,
                 "period": self.current_year,
-                "jurisdiction_dependence": self.dep_jur.id,
+                "jurisdiction_dependence_id": self.dep_jur.id,
                 "intake_date": self.today,
                 "date": self.today,
             }
@@ -262,7 +262,7 @@ class TestFojasMovimiento(TransactionCase):
                 "document_type_id": self.doc_type_exp.id,
                 "number": number,
                 "period": self.current_year,
-                "jurisdiction_dependence": self.dep_jur.id,
+                "jurisdiction_dependence_id": self.dep_jur.id,
                 "intake_date": self.today,
                 "date": self.today,
                 "fojas": fojas,
@@ -390,7 +390,7 @@ class TestResponsibleUser011(TransactionCase):
                 "document_type_id": self.doc_type_exp.id,
                 "number": 99990,
                 "period": self.current_year,
-                "jurisdiction_dependence": self.dep_jur.id,
+                "jurisdiction_dependence_id": self.dep_jur.id,
                 "intake_date": self.today,
                 "date": self.today,
             }
@@ -518,7 +518,7 @@ class TestAutoOriginPreload020(TransactionCase):
                 "document_type_id": self.doc_type_exp.id,
                 "number": 55550,
                 "period": self.current_year,
-                "jurisdiction_dependence": self.dep_jur.id,
+                "jurisdiction_dependence_id": self.dep_jur.id,
                 "intake_date": self.today,
                 "date": self.today,
             }
@@ -591,7 +591,7 @@ class TestAutoOriginPreload020(TransactionCase):
                 "document_type_id": self.doc_type_exp.id,
                 "number": 55551,
                 "period": self.current_year,
-                "jurisdiction_dependence": dep_jur2.id,
+                "jurisdiction_dependence_id": dep_jur2.id,
                 "intake_date": self.today,
                 "date": self.today,
             }

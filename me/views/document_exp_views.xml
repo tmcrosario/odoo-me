@@ -95,11 +95,11 @@
                             />
                             <field name="document_object" string="Reference" />
                             <field
-                                name="jurisdiction_dependence"
+                                name="jurisdiction_dependence_id"
                                 domain="[('id', 'in', allowed_jurisdiction_ids)]"
                                 required="dependence_abbreviation == 'DEM' and is_nota and not id"
                                 readonly="dependence_abbreviation == 'TMC' or (dependence_abbreviation == 'DEM' and not is_nota)"
-                                invisible="dependence_abbreviation == 'CM' or (dependence_abbreviation == 'DEM' and not jurisdiction_dependence and not is_nota)"
+                                invisible="dependence_abbreviation == 'CM' or (dependence_abbreviation == 'DEM' and not jurisdiction_dependence_id and not is_nota)"
                             />
                             <field
                                 name="source_dependence_id"
@@ -227,7 +227,7 @@
                     string="Destination Office"
                     domain="[('is_internal', '=', True)]"
                 />
-                <field name="jurisdiction_dependence" />
+                <field name="jurisdiction_dependence_id" />
                 <filter
                     string="In My Possession"
                     name="in_my_possession"
@@ -276,7 +276,7 @@
                 <filter
                     name="group_by_jurisdiction"
                     string="Jurisdiction"
-                    context="{'group_by': 'jurisdiction_dependence'}"
+                    context="{'group_by': 'jurisdiction_dependence_id'}"
                 />
             </search>
         </field>

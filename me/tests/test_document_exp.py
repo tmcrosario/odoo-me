@@ -77,7 +77,7 @@ class TestDocumentExp(TransactionCase):
             "document_type_id": self.doc_type_exp.id,
             "number": 99991,
             "period": self.current_year,
-            "jurisdiction_dependence": self.dep_jur.id,
+            "jurisdiction_dependence_id": self.dep_jur.id,
             "intake_date": fields.Date.today(),
             "date": fields.Date.today(),
         }
@@ -125,7 +125,7 @@ class TestDocumentExp(TransactionCase):
             self.valid_vals,
             number=99992,
             dependence_id=self.dep_tmc.id,
-            jurisdiction_dependence=self.dep_tmc.id,
+            jurisdiction_dependence_id=self.dep_tmc.id,
             source_dependence_id=self.dep_mesa.id,
         )
         document_exp = self.env["tmc.document_exp"].create(tmc_vals)
@@ -141,7 +141,7 @@ class TestDocumentExp(TransactionCase):
             self.valid_vals,
             number=99993,
             dependence_id=self.dep_tmc.id,
-            jurisdiction_dependence=self.dep_tmc.id,
+            jurisdiction_dependence_id=self.dep_tmc.id,
             source_dependence_id=self.dep_mesa.id,
         )
         document_exp = self.env["tmc.document_exp"].create(tmc_vals)
@@ -184,7 +184,7 @@ class TestDocumentExp(TransactionCase):
     def _create_dem_without_origin(self, number):
         """Create a DEM expediente with no jurisdiction or source."""
         vals = dict(self.valid_vals, number=number)
-        vals.pop("jurisdiction_dependence", None)
+        vals.pop("jurisdiction_dependence_id", None)
         vals.pop("source_dependence_id", None)
         return self.env["tmc.document_exp"].create(vals)
 
@@ -227,7 +227,7 @@ class TestDocumentExp(TransactionCase):
 
     def test_create_dem_without_origin_ok(self):
         exp = self._create_dem_without_origin(99994)
-        self.assertFalse(exp.jurisdiction_dependence)
+        self.assertFalse(exp.jurisdiction_dependence_id)
         self.assertFalse(exp.source_dependence_id)
         movements = exp.document_movement_ids
         self.assertEqual(len(movements), 2)
@@ -238,14 +238,14 @@ class TestDocumentExp(TransactionCase):
         jur, src, _ = self._wire_classifier()
         exp = self._create_dem_without_origin(99995)
         exp._set_origin_from_junco(jur.id, src.id)
-        self.assertEqual(exp.jurisdiction_dependence, jur)
+        self.assertEqual(exp.jurisdiction_dependence_id, jur)
         self.assertEqual(exp.source_dependence_id, src)
 
     def test_set_origin_from_junco_source_optional(self):
         _, _, jur_nosub = self._wire_classifier()
         exp = self._create_dem_without_origin(99996)
         exp._set_origin_from_junco(jur_nosub.id)
-        self.assertEqual(exp.jurisdiction_dependence, jur_nosub)
+        self.assertEqual(exp.jurisdiction_dependence_id, jur_nosub)
         self.assertFalse(exp.source_dependence_id)
 
     def test_set_origin_from_junco_non_dem_raises(self):
@@ -253,7 +253,7 @@ class TestDocumentExp(TransactionCase):
             self.valid_vals,
             number=99997,
             dependence_id=self.dep_tmc.id,
-            jurisdiction_dependence=self.dep_tmc.id,
+            jurisdiction_dependence_id=self.dep_tmc.id,
             source_dependence_id=self.dep_mesa.id,
         )
         exp = self.env["tmc.document_exp"].create(tmc_vals)
@@ -283,7 +283,7 @@ class TestDocumentExp(TransactionCase):
         exp = self._create_dem_without_origin(99980)
         exp._set_origin_from_junco(jur.id, src.id)
         exp._set_origin_from_junco(jur.id, src.id)
-        self.assertEqual(exp.jurisdiction_dependence, jur)
+        self.assertEqual(exp.jurisdiction_dependence_id, jur)
         self.assertEqual(exp.source_dependence_id, src)
 
     def _closed_classifier_order(self, jur):
@@ -312,7 +312,7 @@ class TestDocumentExp(TransactionCase):
         exp._set_origin_from_junco(jur.id, src.id)
         self._closed_classifier_order(jur)
         self.assertTrue(exp._set_origin_from_junco(jur.id, src.id))
-        self.assertEqual(exp.jurisdiction_dependence, jur)
+        self.assertEqual(exp.jurisdiction_dependence_id, jur)
 
     def test_set_origin_from_junco_callable_by_non_manager(self):
         jur, src, _ = self._wire_classifier()
@@ -325,10 +325,10 @@ class TestDocumentExp(TransactionCase):
             }
         )
         with self.assertRaises(AccessError):
-            exp.with_user(user).write({"jurisdiction_dependence": jur.id})
+            exp.with_user(user).write({"jurisdiction_dependence_id": jur.id})
         exp.with_user(user)._set_origin_from_junco(jur.id, src.id)
-        exp.invalidate_recordset(["jurisdiction_dependence", "source_dependence_id"])
-        self.assertEqual(exp.jurisdiction_dependence, jur)
+        exp.invalidate_recordset(["jurisdiction_dependence_id", "source_dependence_id"])
+        self.assertEqual(exp.jurisdiction_dependence_id, jur)
         self.assertEqual(exp.source_dependence_id, src)
 
     def test_is_origin_complete_true(self):
@@ -685,7 +685,7 @@ class TestSourceDependence(TransactionCase):
             "document_type_id": self.doc_type_exp.id,
             "number": 99995,
             "period": self.current_year,
-            "jurisdiction_dependence": self.dep_jur_test.id,
+            "jurisdiction_dependence_id": self.dep_jur_test.id,
             "intake_date": fields.Date.today(),
             "date": fields.Date.today(),
             "source_dependence_id": self.dep_child_a.id,
@@ -717,13 +717,13 @@ class TestSourceDependence(TransactionCase):
     def test_source_dependence_cleared_on_jurisdiction_change(self):
         record = self.env["tmc.document_exp"].new(
             {
-                "jurisdiction_dependence": self.dep_jur_test.id,
+                "jurisdiction_dependence_id": self.dep_jur_test.id,
                 "source_dependence_id": self.dep_child_a.id,
             }
         )
         self.assertEqual(record.source_dependence_id, self.dep_child_a)
 
-        record.jurisdiction_dependence = self.dep_jur_alt
+        record.jurisdiction_dependence_id = self.dep_jur_alt
         record._onchange_jurisdiction_dependence()
 
         self.assertFalse(record.source_dependence_id)
@@ -796,7 +796,7 @@ class TestSecondaryTopics(TransactionCase):
             "document_type_id": self.doc_type_exp.id,
             "number": 99996,
             "period": self.current_year,
-            "jurisdiction_dependence": self.dep_jur.id,
+            "jurisdiction_dependence_id": self.dep_jur.id,
             "intake_date": fields.Date.today(),
             "date": fields.Date.today(),
         }
@@ -903,7 +903,7 @@ class TestTopicProxyFields(TransactionCase):
             "document_type_id": self.doc_type_exp.id,
             "number": 99998,
             "period": self.current_year,
-            "jurisdiction_dependence": self.dep_jur.id,
+            "jurisdiction_dependence_id": self.dep_jur.id,
             "intake_date": fields.Date.today(),
             "date": fields.Date.today(),
         }
@@ -1046,7 +1046,7 @@ class TestRequiredFields017(TransactionCase):
             "document_type_id": self.doc_type_exp.id,
             "number": 88890,
             "period": self.current_year,
-            "jurisdiction_dependence": self.dep_jur_no_children.id,
+            "jurisdiction_dependence_id": self.dep_jur_no_children.id,
             "intake_date": self.today,
             "date": self.today,
         }
@@ -1076,7 +1076,7 @@ class TestRequiredFields017(TransactionCase):
         vals = dict(
             self.base_vals,
             number=88894,
-            jurisdiction_dependence=self.dep_jur_with_children.id,
+            jurisdiction_dependence_id=self.dep_jur_with_children.id,
         )
         with self.assertRaises(ValidationError):
             self.env["tmc.document_exp"].create(vals)
@@ -1091,7 +1091,7 @@ class TestRequiredFields017(TransactionCase):
             dict(
                 self.base_vals,
                 number=88896,
-                jurisdiction_dependence=self.dep_jur_with_children.id,
+                jurisdiction_dependence_id=self.dep_jur_with_children.id,
                 source_dependence_id=self.dep_sub.id,
             )
         )
@@ -1243,7 +1243,7 @@ class TestFojasLock(TransactionCase):
                 "document_type_id": self.doc_type_exp.id,
                 "number": 66661,
                 "period": self.current_year,
-                "jurisdiction_dependence": self.dep_jur.id,
+                "jurisdiction_dependence_id": self.dep_jur.id,
                 "intake_date": self.today,
                 "date": self.today,
                 "fojas": 3,
@@ -1367,7 +1367,7 @@ class TestFojasLock(TransactionCase):
                     "document_type_id": self.doc_type_exp.id,
                     "number": 77771,
                     "period": self.current_year,
-                    "jurisdiction_dependence": self.dep_jur.id,
+                    "jurisdiction_dependence_id": self.dep_jur.id,
                     "intake_date": self.today,
                     "date": self.today,
                     "fojas": 5,
@@ -1386,7 +1386,7 @@ class TestFojasLock(TransactionCase):
                     "document_type_id": self.doc_type_exp.id,
                     "number": 77772,
                     "period": self.current_year,
-                    "jurisdiction_dependence": self.dep_jur.id,
+                    "jurisdiction_dependence_id": self.dep_jur.id,
                     "intake_date": self.today,
                     "date": self.today,
                     "fojas": 5,
@@ -1490,7 +1490,7 @@ class TestFojasLock(TransactionCase):
                     "document_type_id": self.doc_type_exp.id,
                     "number": 77774,
                     "period": self.current_year,
-                    "jurisdiction_dependence": self.dep_jur.id,
+                    "jurisdiction_dependence_id": self.dep_jur.id,
                     "intake_date": self.today,
                     "date": self.today,
                     "fojas": 2,
@@ -1512,7 +1512,7 @@ class TestFojasLock(TransactionCase):
                     "document_type_id": self.doc_type_exp.id,
                     "number": 77775,
                     "period": self.current_year,
-                    "jurisdiction_dependence": self.dep_jur.id,
+                    "jurisdiction_dependence_id": self.dep_jur.id,
                     "intake_date": self.today,
                     "date": self.today,
                     "fojas": 2,
@@ -1595,7 +1595,7 @@ class TestFojasLock(TransactionCase):
                     "document_type_id": self.doc_type_exp.id,
                     "number": 88881,
                     "period": self.current_year,
-                    "jurisdiction_dependence": self.dep_jur.id,
+                    "jurisdiction_dependence_id": self.dep_jur.id,
                     "intake_date": self.today,
                     "date": self.today,
                     "fojas": 2,
@@ -1703,13 +1703,13 @@ class TestJurisdictionConditional012(TransactionCase):
         exp = self.env["tmc.document_exp"].create(
             self._make_vals(55552, self.dep_tmc.id)
         )
-        self.assertEqual(exp.jurisdiction_dependence, self.dep_tmc)
+        self.assertEqual(exp.jurisdiction_dependence_id, self.dep_tmc)
 
     def test_create_cm_auto_assigns_jurisdiction(self):
         exp = self.env["tmc.document_exp"].create(
             self._make_vals(55553, self.dep_cm.id)
         )
-        self.assertEqual(exp.jurisdiction_dependence, self.dep_cm)
+        self.assertEqual(exp.jurisdiction_dependence_id, self.dep_cm)
 
     def test_create_cm_generates_cm_tmc_and_tmc_me_movements(self):
         exp = self.env["tmc.document_exp"].create(
@@ -1729,15 +1729,15 @@ class TestJurisdictionConditional012(TransactionCase):
             self._make_vals(55555, self.dep_dem.id)
         )
         self.assertTrue(exp.id)
-        self.assertFalse(exp.jurisdiction_dependence)
+        self.assertFalse(exp.jurisdiction_dependence_id)
 
     def test_create_dem_with_jurisdiction_succeeds(self):
         exp = self.env["tmc.document_exp"].create(
             self._make_vals(
-                55556, self.dep_dem.id, jurisdiction_dependence=self.dep_jur_test.id
+                55556, self.dep_dem.id, jurisdiction_dependence_id=self.dep_jur_test.id
             )
         )
-        self.assertEqual(exp.jurisdiction_dependence, self.dep_jur_test)
+        self.assertEqual(exp.jurisdiction_dependence_id, self.dep_jur_test)
 
     def test_onchange_dependence_tmc_sets_jurisdiction(self):
         record = self.env["tmc.document_exp"].new(
@@ -1746,18 +1746,18 @@ class TestJurisdictionConditional012(TransactionCase):
             }
         )
         record._onchange_dependence()
-        self.assertEqual(record.jurisdiction_dependence, self.dep_tmc)
+        self.assertEqual(record.jurisdiction_dependence_id, self.dep_tmc)
 
     def test_onchange_dependence_tmc_to_dem_clears_jurisdiction(self):
         record = self.env["tmc.document_exp"].new(
             {
                 "dependence_id": self.dep_tmc.id,
-                "jurisdiction_dependence": self.dep_tmc.id,
+                "jurisdiction_dependence_id": self.dep_tmc.id,
             }
         )
         record.dependence_id = self.dep_dem
         record._onchange_dependence()
-        self.assertFalse(record.jurisdiction_dependence)
+        self.assertFalse(record.jurisdiction_dependence_id)
 
 
 @tagged("post_install", "-at_install")
@@ -1823,7 +1823,7 @@ class TestHasReentry021(TransactionCase):
                 "document_type_id": self.doc_type_exp.id,
                 "number": number,
                 "period": self.current_year,
-                "jurisdiction_dependence": self.dep_jur.id,
+                "jurisdiction_dependence_id": self.dep_jur.id,
                 "intake_date": self.today,
                 "date": self.today,
             }
@@ -1990,7 +1990,7 @@ class TestSearchFilters022023024(TransactionCase):
                 "document_type_id": self.doc_type_exp.id,
                 "number": number,
                 "period": self.current_year,
-                "jurisdiction_dependence": self.dep_jur.id,
+                "jurisdiction_dependence_id": self.dep_jur.id,
                 "intake_date": self.today,
                 "date": self.today,
             }
@@ -2092,7 +2092,7 @@ class TestSearchFilters022023024(TransactionCase):
                 "document_type_id": self.doc_type_exp.id,
                 "number": 34020,
                 "period": self.current_year,
-                "jurisdiction_dependence": self.dep_tmc.id,
+                "jurisdiction_dependence_id": self.dep_tmc.id,
                 "intake_date": self.today,
                 "date": self.today,
             }
@@ -2188,7 +2188,7 @@ class TestArchivoDependence025(TransactionCase):
                 "document_type_id": self.doc_type_exp.id,
                 "number": number,
                 "period": self.current_year,
-                "jurisdiction_dependence": self.dep_jur.id,
+                "jurisdiction_dependence_id": self.dep_jur.id,
                 "intake_date": self.today,
                 "date": self.today,
             }
@@ -2319,7 +2319,7 @@ class TestLegajoDependence026(TransactionCase):
                 "document_type_id": self.doc_type_exp.id,
                 "number": number,
                 "period": self.current_year,
-                "jurisdiction_dependence": self.dep_jur.id,
+                "jurisdiction_dependence_id": self.dep_jur.id,
                 "intake_date": self.today,
                 "date": self.today,
             }
@@ -2512,7 +2512,7 @@ class TestMovementDefaultGet(TransactionCase):
                 "document_type_id": self.doc_type_exp.id,
                 "number": 37001,
                 "period": self.current_year,
-                "jurisdiction_dependence": self.dep_jur.id,
+                "jurisdiction_dependence_id": self.dep_jur.id,
                 "intake_date": self.today,
                 "date": self.today,
                 "fojas": 5,
@@ -2694,7 +2694,7 @@ class TestMovementPoseedor027(TransactionCase):
                     "document_type_id": self.doc_type_exp.id,
                     "number": 88801,
                     "period": self.current_year,
-                    "jurisdiction_dependence": self.dep_jur.id,
+                    "jurisdiction_dependence_id": self.dep_jur.id,
                     "intake_date": self.today,
                     "date": self.today,
                     "fojas": 1,
@@ -3004,7 +3004,7 @@ class TestMovementCorrection028(TransactionCase):
                     "document_type_id": self.doc_type_exp.id,
                     "number": 88901,
                     "period": self.current_year,
-                    "jurisdiction_dependence": self.dep_jur.id,
+                    "jurisdiction_dependence_id": self.dep_jur.id,
                     "intake_date": self.today,
                     "date": self.today,
                     "fojas": 1,
@@ -3250,7 +3250,7 @@ class TestCurrentHolder029(TransactionCase):
                     "document_type_id": self.doc_type_exp.id,
                     "number": 88901,
                     "period": self.current_year,
-                    "jurisdiction_dependence": self.dep_jur.id,
+                    "jurisdiction_dependence_id": self.dep_jur.id,
                     "intake_date": self.today,
                     "date": self.today,
                     "fojas": 1,
@@ -3387,7 +3387,7 @@ class TestCurrentLocation(TransactionCase):
                 "document_type_id": self.doc_type_exp.id,
                 "number": 87701,
                 "period": str(self.today.year),
-                "jurisdiction_dependence": self.dep_jur.id,
+                "jurisdiction_dependence_id": self.dep_jur.id,
                 "intake_date": self.today,
                 "date": self.today,
                 "fojas": 1,
@@ -3476,7 +3476,7 @@ class TestNumberRange032(TransactionCase):
                 "document_type_id": self.doc_type_exp.id,
                 "number": number,
                 "period": self.current_year,
-                "jurisdiction_dependence": self.dep_jur.id,
+                "jurisdiction_dependence_id": self.dep_jur.id,
                 "intake_date": self.today,
                 "date": self.today,
                 "fojas": 1,
@@ -3650,7 +3650,7 @@ class TestDefaultResponsible030(TransactionCase):
                     "document_type_id": doc_type.id,
                     "number": 89001,
                     "period": str(today.year),
-                    "jurisdiction_dependence": dep_jur.id,
+                    "jurisdiction_dependence_id": dep_jur.id,
                     "intake_date": today,
                     "date": today,
                     "fojas": 1,
@@ -3762,7 +3762,7 @@ class TestPurchaseFirstMovement(TransactionCase):
         exp = self._create(
             self.dem,
             self._topic("nota"),
-            jurisdiction_dependence=jurisdiction.id,
+            jurisdiction_dependence_id=jurisdiction.id,
         )
         self.assertEqual(self._pairs(exp)[0], (jurisdiction, self.tmc))
 

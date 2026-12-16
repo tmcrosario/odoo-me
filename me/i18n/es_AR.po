@@ -93,7 +93,7 @@ msgid "Used by the municipality to identify expedientes"
 msgstr "Utilizada por la municipalidad para identificar expedientes"
 
 #. module: me
-#: model:ir.model.fields,field_description:me.field_tmc_document_exp__jurisdiction_dependence
+#: model:ir.model.fields,field_description:me.field_tmc_document_exp__jurisdiction_dependence_id
 #: model_terms:ir.ui.view,arch_db:me.document_exp_view_search
 msgid "Jurisdiction"
 msgstr "Jurisdicción"
@@ -733,7 +733,7 @@ msgid "Is Automatic"
 msgstr "Es Automático"
 
 #. module: me
-#: model:ir.model.fields,help:me.field_tmc_document_exp__jurisdiction_dependence
+#: model:ir.model.fields,help:me.field_tmc_document_exp__jurisdiction_dependence_id
 msgid ""
 "Jurisdiction dependence for this expediente. For DEM origin it is left empty "
 "at intake and written later by JUNCO via _set_origin_from_junco()"

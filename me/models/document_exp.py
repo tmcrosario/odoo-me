@@ -15,7 +15,7 @@ class DocumentExp(models.Model):
     )
 
     external_key = fields.Char(help="Used by the municipality to identify expedientes")
-    jurisdiction_dependence = fields.Many2one(
+    jurisdiction_dependence_id = fields.Many2one(
         "tmc.dependence",
         string="Jurisdiction",
         help=(
@@ -375,7 +375,7 @@ class DocumentExp(models.Model):
         if self.dependence_id.abbreviation == "DEM" and (
             not nota or self.main_topic_id != nota
         ):
-            self.jurisdiction_dependence = False
+            self.jurisdiction_dependence_id = False
             self.source_dependence_id = False
 
     @api.model
@@ -436,12 +436,12 @@ class DocumentExp(models.Model):
         for record in self:
             record.allowed_jurisdiction_ids = jurisdictions
 
-    @api.depends("jurisdiction_dependence")
+    @api.depends("jurisdiction_dependence_id")
     def _compute_allowed_sub_dependences(self):
         """Offices under the selected jurisdiction."""
         for record in self:
             record.allowed_sub_dependence_ids = self._get_valid_sources(
-                record.jurisdiction_dependence
+                record.jurisdiction_dependence_id
             )
 
     _ALLOWED_DEPENDENCE_ABBREVIATIONS = frozenset({"DEM", "TMC", "CM"})
@@ -533,7 +533,7 @@ class DocumentExp(models.Model):
         "document_type_id",
         "number",
         "period",
-        "jurisdiction_dependence",
+        "jurisdiction_dependence_id",
     )
     def _compute_is_valid(self):
         """Whether all basic fields are filled."""
@@ -543,7 +543,7 @@ class DocumentExp(models.Model):
                 and record.document_type_id
                 and record.number
                 and record.period
-                and record.jurisdiction_dependence
+                and record.jurisdiction_dependence_id
             )
 
     @api.depends("dependence_id", "number", "period")
@@ -558,7 +558,7 @@ class DocumentExp(models.Model):
             else:
                 record.computed_name = "Unnamed Document"
 
-    @api.onchange("jurisdiction_dependence")
+    @api.onchange("jurisdiction_dependence_id")
     def _onchange_jurisdiction_dependence(self):
         self.source_dependence_id = False
 
@@ -568,7 +568,7 @@ class DocumentExp(models.Model):
             if (
                 record.dependence_id.abbreviation == "DEM"
                 and record.is_nota
-                and not record.jurisdiction_dependence
+                and not record.jurisdiction_dependence_id
             ):
                 raise exceptions.ValidationError(
                     self.env._(
@@ -589,11 +589,11 @@ class DocumentExp(models.Model):
                 )
 
     # Not constrains('is_nota'): recomputing it on -u would fail old records
-    @api.constrains("jurisdiction_dependence")
+    @api.constrains("jurisdiction_dependence_id")
     def _check_nota_jurisdiction_required(self):
         self._validate_nota_jurisdiction()
 
-    @api.constrains("source_dependence_id", "jurisdiction_dependence")
+    @api.constrains("source_dependence_id", "jurisdiction_dependence_id")
     def _check_source_dependence_required(self):
         for record in self:
             if (
@@ -630,7 +630,7 @@ class DocumentExp(models.Model):
         jurisdiction = self.env["tmc.dependence"].browse(jurisdiction_id)
         # Skip validation so a retired jurisdiction does not block later saves
         if (
-            self.jurisdiction_dependence == jurisdiction
+            self.jurisdiction_dependence_id == jurisdiction
             and self.source_dependence_id.id == (source_id or False)
         ):
             return True
@@ -666,7 +666,7 @@ class DocumentExp(models.Model):
             )
         self.with_context(me_origin_from_junco=ORIGIN_FROM_JUNCO).sudo().write(
             {
-                "jurisdiction_dependence": jurisdiction.id,
+                "jurisdiction_dependence_id": jurisdiction.id,
                 "source_dependence_id": source_id or False,
             }
         )
@@ -682,14 +682,14 @@ class DocumentExp(models.Model):
                 self.document_type_id = exp_type
             abbr = self.dependence_id.abbreviation
             if abbr == "TMC":
-                self.jurisdiction_dependence = self.dependence_id
+                self.jurisdiction_dependence_id = self.dependence_id
             elif abbr == "CM":
-                self.jurisdiction_dependence = self.dependence_id
+                self.jurisdiction_dependence_id = self.dependence_id
                 self.source_dependence_id = False
             else:
-                self.jurisdiction_dependence = False
+                self.jurisdiction_dependence_id = False
         else:
-            self.jurisdiction_dependence = False
+            self.jurisdiction_dependence_id = False
         return {"domain": {"document_type_id": [("abbreviation", "=", "EXP")]}}
 
     @api.onchange("number")
@@ -709,7 +709,7 @@ class DocumentExp(models.Model):
         "document_type_id",
         "period",
         "number",
-        "jurisdiction_dependence",
+        "jurisdiction_dependence_id",
     )
     def _onchange_document_data(self):
         """Warn when a document with the same data already exists."""
@@ -718,7 +718,7 @@ class DocumentExp(models.Model):
             and self.document_type_id
             and self.number
             and self.period
-            and self.jurisdiction_dependence
+            and self.jurisdiction_dependence_id
         ):
             domain = [
                 ("dependence_id", "=", self.dependence_id.id),
@@ -784,12 +784,12 @@ class DocumentExp(models.Model):
             if "dependence_id" in vals:
                 self._validate_dependence(vals["dependence_id"])
             # Covers API calls, the form uses the onchange
-            if not vals.get("jurisdiction_dependence"):
+            if not vals.get("jurisdiction_dependence_id"):
                 dep_id = vals.get("dependence_id")
                 if dep_id:
                     dep = self.env["tmc.dependence"].browse(dep_id)
                     if dep.abbreviation in ("TMC", "CM"):
-                        vals["jurisdiction_dependence"] = dep.id
+                        vals["jurisdiction_dependence_id"] = dep.id
 
         # Elevated to create the parent tmc.document, ACL is checked before
         self.check_access("create")
@@ -828,8 +828,8 @@ class DocumentExp(models.Model):
             if not origin_is_tmc and tmc_dependence:
                 # A Nota starts at its jurisdiction, purchases at the purchasing office
                 origin_dependence = (
-                    record.jurisdiction_dependence
-                    if record.is_nota and record.jurisdiction_dependence
+                    record.jurisdiction_dependence_id
+                    if record.is_nota and record.jurisdiction_dependence_id
                     else record.dependence_id
                 )
                 if record._is_dem_purchase():
@@ -879,7 +879,7 @@ class DocumentExp(models.Model):
             # The JUNCO flag only allows the two origin fields
             if self.env.context.get("me_origin_from_junco") is ORIGIN_FROM_JUNCO:
                 if not set(vals.keys()) <= {
-                    "jurisdiction_dependence",
+                    "jurisdiction_dependence_id",
                     "source_dependence_id",
                 }:
                     raise exceptions.AccessError(

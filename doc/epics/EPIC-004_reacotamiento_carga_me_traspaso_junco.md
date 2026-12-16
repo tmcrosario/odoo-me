@@ -25,15 +25,15 @@ JUNCO la responsabilidad de **dos campos de origen/jurisdicción**, pero **solo 
 flujo DEM compras** (ver D-3): CM no cede nada y TMC queda intacto. ME conserva además
 los campos de clasificación temática y el objeto del expediente. El cambio impacta el
 contrato de campos que JUNCO ya consume de `me.document_exp` (ver EPIC-002): hoy JUNCO
-**lee** `jurisdiction_dependence`; con este cambio pasa a **escribirlo** (inversión de
-la dirección del dato). La contraparte JUNCO está en **EPIC-010 de `odoo-junco`**
+**lee** `jurisdiction_dependence_id`; con este cambio pasa a **escribirlo** (inversión
+de la dirección del dato). La contraparte JUNCO está en **EPIC-010 de `odoo-junco`**
 (`EPIC-010_contraparte_jurisdiccion_origen_dem_cm.md`).
 
 ## Decisiones joint cerradas con JUNCO (contrato)
 
 Cerradas con el usuario, valen para las dos puntas (espejo de EPIC-010):
 
-- **D-1 — Momento de completado:** JUNCO escribe `jurisdiction_dependence` y
+- **D-1 — Momento de completado:** JUNCO escribe `jurisdiction_dependence_id` y
   `source_dependence_id` sobre `me.document_exp` **al vincular el expediente al
   proceso** (en su `_set_current_expediente_id`, único punto de escritura). ⇒ Para ME:
   en el flujo DEM estos campos quedan **vacíos al ingresar** y los completa JUNCO
@@ -46,22 +46,22 @@ Cerradas con el usuario, valen para las dos puntas (espejo de EPIC-010):
   nada** (su jurisdicción ya es auto `= dependence_id` y no usa source) y **TMC queda
   intacto**. Esto cierra la pregunta abierta "¿qué cede CM?": nada.
 
-## Verificación técnica (D-2) — ¿puede `jurisdiction_dependence` quedar vacío en DEM?
+## Verificación técnica (D-2) — ¿puede `jurisdiction_dependence_id` quedar vacío en DEM?
 
 Revisado en `me/models/document_exp.py` (responde el punto que JUNCO marcó como el más
 sensible de este lado):
 
-| Punto                                     | Impacto si `jurisdiction_dependence` está vacío (DEM)                                                                                                                                  | Veredicto                                            |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `computed_name` (`_compute_name`, l.345)  | depende de `dependence_id`/`number`/`period`, **NO de jurisdiction**                                                                                                                   | ✅ no se rompe                                       |
-| `is_origin_complete` (l.321)              | depende de `dependence_id`/`number`/`period`                                                                                                                                           | ✅ no se rompe                                       |
-| `is_valid` (l.333)                        | pasa a `False`, pero el campo es `invisible="1"` en la vista → no gatea nada                                                                                                           | ✅ sin efecto funcional                              |
-| Constraints (l.313, l.360)                | el de source/jurisdiction no se dispara si jurisdiction vacío (sin `allowed_sub_dependence_ids`)                                                                                       | ✅ no bloquea                                        |
-| `create()` — campo `required=True` (l.38) | **bloquea**: ORM rechaza crear sin jurisdiction                                                                                                                                        | ❌ **hay que quitar/condicionar el `required=True`** |
-| Movimiento 1 auto (`create()`, l.487-497) | el 1er movimiento usa `jurisdiction_dependence` como **origen** y está guardado por `and record.jurisdiction_dependence` → **si vacío, el movimiento NO se crea** (no rompe, se omite) | ⚠️ el 1er pase no se genera al ingresar              |
+| Punto                                     | Impacto si `jurisdiction_dependence_id` está vacío (DEM)                                                                                                                                     | Veredicto                                            |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `computed_name` (`_compute_name`, l.345)  | depende de `dependence_id`/`number`/`period`, **NO de jurisdiction**                                                                                                                         | ✅ no se rompe                                       |
+| `is_origin_complete` (l.321)              | depende de `dependence_id`/`number`/`period`                                                                                                                                                 | ✅ no se rompe                                       |
+| `is_valid` (l.333)                        | pasa a `False`, pero el campo es `invisible="1"` en la vista → no gatea nada                                                                                                                 | ✅ sin efecto funcional                              |
+| Constraints (l.313, l.360)                | el de source/jurisdiction no se dispara si jurisdiction vacío (sin `allowed_sub_dependence_ids`)                                                                                             | ✅ no bloquea                                        |
+| `create()` — campo `required=True` (l.38) | **bloquea**: ORM rechaza crear sin jurisdiction                                                                                                                                              | ❌ **hay que quitar/condicionar el `required=True`** |
+| Movimiento 1 auto (`create()`, l.487-497) | el 1er movimiento usa `jurisdiction_dependence_id` como **origen** y está guardado por `and record.jurisdiction_dependence_id` → **si vacío, el movimiento NO se crea** (no rompe, se omite) | ⚠️ el 1er pase no se genera al ingresar              |
 
-**Conclusión:** `jurisdiction_dependence` puede quedar vacío en DEM sin romper nada, con
-**una condición obligatoria** (quitar/condicionar el `required=True`) y **una
+**Conclusión:** `jurisdiction_dependence_id` puede quedar vacío en DEM sin romper nada,
+con **una condición obligatoria** (quitar/condicionar el `required=True`) y **una
 consecuencia de diseño**: el movimiento del 1er pase hoy se deriva de la jurisdicción en
 `create()`, así que sin ella no se genera al ingresar (resuelto con opción A).
 
@@ -92,8 +92,8 @@ Requisitos del método (pedidos por JUNCO, defensa en profundidad):
 4. **Idempotente**: se llama en el inverse en cada save; llamarlo 2 veces con los mismos
    valores no debe fallar.
 
-> Solo escribe `jurisdiction_dependence` y `source_dependence_id`, solo en DEM. No abre
-> el guard general: es un punto de entrada único y validado.
+> Solo escribe `jurisdiction_dependence_id` y `source_dependence_id`, solo en DEM. No
+> abre el guard general: es un punto de entrada único y validado.
 
 ## Orden de merge (acordado)
 
@@ -113,7 +113,7 @@ ve expedientes DEM/CM compras, pero **CM no cede campos** (su jurisdicción ya e
 
 Comportamiento actual por origen (`_onchange_dependence`, ~líneas 371-395):
 
-| Origen         | `jurisdiction_dependence`           | `source_dependence_id`                                           | Visible en JUNCO | ¿Cede carga?    |
+| Origen         | `jurisdiction_dependence_id`        | `source_dependence_id`                                           | Visible en JUNCO | ¿Cede carga?    |
 | -------------- | ----------------------------------- | ---------------------------------------------------------------- | ---------------- | --------------- |
 | **DEM** (else) | manual (queda `False` hasta cargar) | manual; required si hay sub-dependencias (constraint ~línea 360) | Sí (compra)      | **Sí**          |
 | **CM**         | auto `= dependence_id` (línea 385)  | se limpia (`False`), no se usa                                   | Sí (compra)      | No (ya es auto) |
@@ -123,10 +123,10 @@ Comportamiento actual por origen (`_onchange_dependence`, ~líneas 371-395):
 
 ME **deja de cargar — solo para expedientes DEM** (los completa JUNCO al vincular, D-1):
 
-| Campo                     | Estado actual                                                                                                                                                                                                                        | Cambio propuesto                                                                               |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| `jurisdiction_dependence` | Many2one, **required=True** (l.38); en DEM es manual; alimenta `_compute_allowed_*` (domain de sub-deps), `is_valid` (invisible) y el **origen del 1er movimiento auto** en `create()`. **No** alimenta `computed_name` (corrección) | dejar de cargarse en ME para DEM → lo escribe JUNCO; **quitar/condicionar el `required=True`** |
-| `source_dependence_id`    | Many2one; en DEM es manual; en CM no se usa; **en TMC se conserva**                                                                                                                                                                  | dejar de cargarse en ME solo en DEM; **intacto para CM/TMC**                                   |
+| Campo                        | Estado actual                                                                                                                                                                                                                        | Cambio propuesto                                                                               |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `jurisdiction_dependence_id` | Many2one, **required=True** (l.38); en DEM es manual; alimenta `_compute_allowed_*` (domain de sub-deps), `is_valid` (invisible) y el **origen del 1er movimiento auto** en `create()`. **No** alimenta `computed_name` (corrección) | dejar de cargarse en ME para DEM → lo escribe JUNCO; **quitar/condicionar el `required=True`** |
+| `source_dependence_id`       | Many2one; en DEM es manual; en CM no se usa; **en TMC se conserva**                                                                                                                                                                  | dejar de cargarse en ME solo en DEM; **intacto para CM/TMC**                                   |
 
 ME **conserva** (siguen cargándose en ME — corrección sobre la versión inicial):
 
@@ -148,8 +148,8 @@ Flujo objetivo:
 - **2do pase:** TMC → ME
 
 AS-IS (grounded en `create()`, l.479-508): el **2do pase (TMC→ME)** se crea siempre. El
-**1er pase** se crea solo si `record.jurisdiction_dependence` existe, y usa **la
-jurisdicción como origen** (`origin_dependence_id = record.jurisdiction_dependence`,
+**1er pase** se crea solo si `record.jurisdiction_dependence_id` existe, y usa **la
+jurisdicción como origen** (`origin_dependence_id = record.jurisdiction_dependence_id`,
 l.492), no el `dependence_id` DEM literal. Si la jurisdicción queda vacía al ingresar
 (nuevo flujo DEM), el 1er movimiento simplemente **no se genera** (el guard ya lo
 omite).
@@ -157,7 +157,7 @@ omite).
 Opciones para el origen del 1er pase en DEM:
 
 - **A) ✅ DECIDIDA (usuario):** cambiar el origen del 1er movimiento de
-  `jurisdiction_dependence` a `dependence_id` (DEM), que **sí está presente al
+  `jurisdiction_dependence_id` a `dependence_id` (DEM), que **sí está presente al
   ingresar** → el 1er pase **DEM→TMC se crea y se ve en Mesa de Entradas al ingresar**,
   independiente de si JUNCO carga la jurisdicción después. Es lo que se maneja por
   ahora.
@@ -171,7 +171,7 @@ Opciones para el origen del 1er pase en DEM:
 
 Incluye (a precisar en spec):
 
-- tratamiento de los dos campos cedidos (`jurisdiction_dependence`,
+- tratamiento de los dos campos cedidos (`jurisdiction_dependence_id`,
   `source_dependence_id`): ocultar / quitar de la fase de carga / dejar de ser required
   / pasar a readonly desde JUNCO;
 - relabel UX de los campos conservados (subject/specification/reference);
@@ -191,7 +191,7 @@ No incluye:
 - Módulos secundarios afectados: `junco` (repo `odoo-junco`) — debe asumir la carga de
   los campos cedidos.
 - Dependencias entre módulos: `junco` depende de `me`; `me` no puede depender de
-  `junco`. La inversión del flujo de `jurisdiction_dependence` debe resolverse sin
+  `junco`. La inversión del flujo de `jurisdiction_dependence_id` debe resolverse sin
   introducir dependencia circular.
 
 ## Reglas / decisiones durables

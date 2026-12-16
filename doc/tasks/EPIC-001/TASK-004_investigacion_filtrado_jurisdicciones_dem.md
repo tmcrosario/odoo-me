@@ -12,9 +12,10 @@ Estado: Done (diagnóstico) Modo: M Riesgo: bajo (fue read-only; el fix queda fu
 
 ## Objetivo
 
-Determinar por qué, al cargar un expediente del DEM, el campo `jurisdiction_dependence`
-no muestra todas las secretarías esperadas del nomenclador, y clasificar la causa: bug
-de código, dato faltante o comportamiento intencional no documentado.
+Determinar por qué, al cargar un expediente del DEM, el campo
+`jurisdiction_dependence_id` no muestra todas las secretarías esperadas del nomenclador,
+y clasificar la causa: bug de código, dato faltante o comportamiento intencional no
+documentado.
 
 ## Contexto mínimo
 

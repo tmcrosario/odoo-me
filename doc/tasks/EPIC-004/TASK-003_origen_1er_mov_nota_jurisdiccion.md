@@ -21,7 +21,7 @@ se recupera el origen preciso, acotado a Notas.
 ## Alcance
 
 - En `create()` (bloque de movimientos automáticos): si
-  `is_nota and jurisdiction_dependence`, el origen del 1er movimiento (→ TMC) es la
+  `is_nota and jurisdiction_dependence_id`, el origen del 1er movimiento (→ TMC) es la
   jurisdicción; si no, `dependence_id` (defensivo).
 - Compras / no-Notas: **sin cambios** (siguen con `dependence_id`).
 

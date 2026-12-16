@@ -11,7 +11,7 @@ lógica) Módulo: `me` Responsable: Ale Gallo
 
 ## Cambio
 
-En la lista de expedientes se puede **buscar** por `jurisdiction_dependence` (campo
+En la lista de expedientes se puede **buscar** por `jurisdiction_dependence_id` (campo
 buscable en la barra: se tipea y autocompleta) y **agrupar** por Jurisdicción (group-by
 con contadores).
 

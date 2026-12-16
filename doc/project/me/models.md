@@ -47,9 +47,9 @@ Modelos extendidos por `me` vía `_inherit` (no son `_name` propios): `tmc.depen
   **interna** de destino del último movimiento (`is_internal=True`); False sin
   movimientos o si el expediente salió del Tribunal. Espejo de `current_holder_id`.
   Alimenta el filtro "Destination Office" de la vista de lista.
-- **EPIC-004**: `jurisdiction_dependence` ya **no es required** (solo DEM queda vacío al
-  ingresar; TMC/CM se autoasignan en `create()`). Para DEM de compras,
-  `jurisdiction_dependence` y `source_dependence_id` los completa **JUNCO** vía el
+- **EPIC-004**: `jurisdiction_dependence_id` ya **no es required** (solo DEM queda vacío
+  al ingresar; TMC/CM se autoasignan en `create()`). Para DEM de compras,
+  `jurisdiction_dependence_id` y `source_dependence_id` los completa **JUNCO** vía el
   método público `_set_origin_from_junco(jurisdiction_id, source_id=False)` (valida
   DEM-only + clasificador vigente `tmc.dependence_order`, `sudo()` acotado,
   idempotente). **Excepción: DEM con tema Nota** (TASK-002): una Nota no va a JUNCO, así
@@ -105,7 +105,7 @@ Extraído del registro de Odoo (`me_test`, 2026-10-02): solo los campos **defini
 | `intake_date`                    | Date                       | sí                            | sí   | Ingreso físico al Tribunal; clave del `_order`                                                                                                                    |
 | `fojas`                          | Integer                    | sí                            | no   | Páginas; bloqueo post-creación (ver `business_rules.md`)                                                                                                          |
 | `external_key`                   | Char                       | sí                            | no   | Clave externa de la Municipalidad                                                                                                                                 |
-| `jurisdiction_dependence`        | M2o `tmc.dependence`       | sí                            | no   | Jurisdicción. TMC/CM la autoasignan; DEM de compras la completa JUNCO; DEM+Nota la carga ME                                                                       |
+| `jurisdiction_dependence_id`     | M2o `tmc.dependence`       | sí                            | no   | Jurisdicción. TMC/CM la autoasignan; DEM de compras la completa JUNCO; DEM+Nota la carga ME                                                                       |
 | `source_dependence_id`           | M2o `tmc.dependence`       | sí                            | no   | Repartición dentro de la jurisdicción; obligatoria si la jurisdicción tiene reparticiones (salvo CM/TMC)                                                          |
 | `main_topic_id`                  | M2o `tmc.document_topic`   | no                            | no   | Proxy (compute+inverse) sobre `main_topic_ids`; selección única de tema                                                                                           |
 | `secondary_topic_id`             | M2o `tmc.document_topic`   | no                            | no   | Proxy sobre `secondary_topic_ids`; subtema (obligatorio para Licitación)                                                                                          |

@@ -122,12 +122,12 @@ Si el usuario **no** es `me.group_manager` y **no** hay contexto
   `AccessError` ("Existing expedientes can only be modified by an Intake Register
   manager.").
 - **Canal EPIC-004 (`me_origin_from_junco`):** excepción restringida a exactamente
-  `jurisdiction_dependence` / `source_dependence_id`, para que JUNCO complete el origen
-  de un DEM vía `_set_origin_from_junco()` (valida DEM-only + clasificador vigente,
-  eleva con `sudo()`). También **rechaza con `UserError` los expedientes con tema Nota**
-  (defensa en profundidad: lo que impide llegar desde JUNCO es solo un domain de vista).
-  No referencia grupos de `junco` (evita dependencia inversa); seguridad = validación
-  interna + superficie mínima.
+  `jurisdiction_dependence_id` / `source_dependence_id`, para que JUNCO complete el
+  origen de un DEM vía `_set_origin_from_junco()` (valida DEM-only + clasificador
+  vigente, eleva con `sudo()`). También **rechaza con `UserError` los expedientes con
+  tema Nota** (defensa en profundidad: lo que impide llegar desde JUNCO es solo un
+  domain de vista). No referencia grupos de `junco` (evita dependencia inversa);
+  seguridad = validación interna + superficie mínima.
 
 ### `tmc.document_exp.create()` (`me/models/document_exp.py`)
 
@@ -232,7 +232,7 @@ con des-elevación inmediata + chequeo previo de ACL (el `create()`).
   directo) → `TestMovementPoseedor027`, `TestMovementCorrection028`.
 - Operador no puede escribir campos arbitrarios del expediente / movimiento → guards
   (arriba); EPIC-004 verifica que un `me.group_user` no puede escribir
-  `jurisdiction_dependence` por write crudo pero sí vía el método controlado
+  `jurisdiction_dependence_id` por write crudo pero sí vía el método controlado
   (`TestDocumentExp`, bloque EPIC-004).
 - Bloqueo de `fojas` y matriz de permisos → `TestFojasLock` (#018).
 

@@ -15,7 +15,7 @@ cross-módulo) Módulo: `me` Responsable: sin asignar
 
 ## Objetivo
 
-Que un expediente **DEM** se cree en ME con `jurisdiction_dependence` y
+Que un expediente **DEM** se cree en ME con `jurisdiction_dependence_id` y
 `source_dependence_id` vacíos, dejando que JUNCO los complete al vincular el expediente
 al proceso (vía método controlado), sin romper la creación, los movimientos automáticos
 ni los constraints. CM y TMC quedan intactos.
@@ -32,7 +32,7 @@ depende de jurisdicción; el único bloqueo de carga era el `required=True` del 
 
 Incluye:
 
-- quitar el `required=True` de `jurisdiction_dependence` (modelo);
+- quitar el `required=True` de `jurisdiction_dependence_id` (modelo);
 - en DEM, ocultar los 2 campos cuando están vacíos y mostrarlos readonly cuando tienen
   valor;
 - desacoplar el 1er movimiento (origin = `dependence_id`);
@@ -65,13 +65,14 @@ No incluye:
 
 ## Acceptance criteria
 
-- [x] Un expediente DEM se crea con `jurisdiction_dependence` y `source_dependence_id`
-      vacíos, sin error (required quitado; constraints no disparan).
+- [x] Un expediente DEM se crea con `jurisdiction_dependence_id` y
+      `source_dependence_id` vacíos, sin error (required quitado; constraints no
+      disparan).
 - [x] CM y TMC conservan su carga actual (jurisdicción auto; TMC mantiene source
       manual).
 - [x] Al crear un DEM se generan el 1er movimiento DEM→TMC (origin = `dependence_id`) y
       el 2do TMC→ME, visibles en ME al ingresar.
-- [x] En la UI de carga DEM, `jurisdiction_dependence` y `source_dependence_id` están
+- [x] En la UI de carga DEM, `jurisdiction_dependence_id` y `source_dependence_id` están
       **ocultos cuando vacíos** y **readonly cuando tienen valor**; TMC/CM sin cambios.
 - [x] `action_set_origin_from_junco(jurisdiction_id, source_id=False)`: · invocable por
       un usuario no-manager (eleva con `sudo()` internamente); · escribe solo esos 2
@@ -85,14 +86,14 @@ No incluye:
 ## Contrato técnico
 
 - **Modelos** (`me/models/document_exp.py`):
-  - `jurisdiction_dependence`: quitar `required=True` (l.38). Seguro: `create()`
+  - `jurisdiction_dependence_id`: quitar `required=True` (l.38). Seguro: `create()`
     autoasigna jurisdicción a TMC/CM (l.446-451); solo DEM queda vacío. `is_valid`
     (invisible) pasa a False sin efecto funcional.
   - `create()` (l.487-497): cambiar `origin_dependence_id` del 1er movimiento de
-    `record.jurisdiction_dependence.id` a `record.dependence_id.id`; revisar la guarda
-    `if not origin_is_tmc and record.jurisdiction_dependence` → debe basarse en
-    `dependence_id` (DEM/CM) y no en la jurisdicción, para que el 1er pase se cree con
-    jurisdicción vacía. 2do movimiento (TMC→ME) sin cambios.
+    `record.jurisdiction_dependence_id.id` a `record.dependence_id.id`; revisar la
+    guarda `if not origin_is_tmc and record.jurisdiction_dependence_id` → debe basarse
+    en `dependence_id` (DEM/CM) y no en la jurisdicción, para que el 1er pase se cree
+    con jurisdicción vacía. 2do movimiento (TMC→ME) sin cambios.
   - Nuevo método `action_set_origin_from_junco(self, jurisdiction_id, source_id=False)`:
     valida `self.dependence_id.abbreviation == 'DEM'` (si no → `UserError`); valida
     `jurisdiction_id`/`source_id` contra el nomenclador (`tmc.dependence_order`:
@@ -100,8 +101,9 @@ No incluye:
     reusando la lógica de los computes existentes; escribe vía `sudo()` solo esos 2
     campos; idempotente.
 - **Vistas** (`me/views/document_exp_views.xml`):
-  - `jurisdiction_dependence`: `readonly` para TMC y DEM; `invisible` para CM y, en DEM,
-    también cuando el campo está vacío (`... or (DEM and not jurisdiction_dependence)`).
+  - `jurisdiction_dependence_id`: `readonly` para TMC y DEM; `invisible` para CM y, en
+    DEM, también cuando el campo está vacío
+    (`... or (DEM and not jurisdiction_dependence_id)`).
   - `source_dependence_id`: `readonly` en DEM; `invisible` para CM y, en DEM, cuando el
     campo está vacío. El `required="allowed_sub_dependence_ids"` no estorba: con
     jurisdicción vacía no exige, y al completarse desde JUNCO queda satisfecho.
@@ -163,7 +165,7 @@ Casos cubiertos (9 nuevos en `test_document_exp.py`):
 
 **Actualizadas** en el cierre:
 
-- `doc/project/me/models.md` — `jurisdiction_dependence` no required + método
+- `doc/project/me/models.md` — `jurisdiction_dependence_id` no required + método
   `action_set_origin_from_junco`.
 - `doc/project/me/business_rules.md` — 1er movimiento DEM→TMC (origin = dependence_id) +
   cesión de jurisdicción/origen DEM a JUNCO.
@@ -189,7 +191,7 @@ el usuario, `-u me,junco` conjunto cuando corresponda).
 ## Resultado / cierre
 
 Cerrada (Done) el 2026-06-17 sobre `develop`, tomando la entrega a develop como cierre
-(simétrico con JUNCO EPIC-010). Entregado: `jurisdiction_dependence` no required; 1er
+(simétrico con JUNCO EPIC-010). Entregado: `jurisdiction_dependence_id` no required; 1er
 movimiento DEM→TMC desacoplado (`dependence_id`); método controlado
 `action_set_origin_from_junco` (canal único de escritura JUNCO→ME, validado y acotado);
 UI DEM (ocultar vacíos / readonly con valor). Docs canónicas (models/business_rules/

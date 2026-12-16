@@ -6,7 +6,7 @@
 >
 > **Verificado contra código vigente — EPIC-001/TASK-001 (2026-06-19).** Deltas
 > posteriores a #030 incorporados: **EPIC-004** (en DEM,
-> `jurisdiction_dependence`/`source_dependence_id` los completa JUNCO vía
+> `jurisdiction_dependence_id`/`source_dependence_id` los completa JUNCO vía
 > `_set_origin_from_junco()` — **salvo en Notas**, que se cargan en ME al ingreso
 > (TASK-002); el 1er movimiento automático usa `dependence_id` como origen, o la
 > jurisdicción en una Nota (TASK-003), o Compras y Suministros en una compra DEM
@@ -51,9 +51,9 @@ intervención del usuario.
 6. El usuario completa `intake_date` (obligatorio). Según la dependencia de origen
    elegida en Fase 1:
    - **DEM sin tema Nota** (EPIC-004): el operador **NO carga**
-     `jurisdiction_dependence` ni `source_dependence_id`. En la vista están **readonly**
-     y **ocultos si vacíos** (`document_exp_views.xml`): quedan vacíos al ingresar y los
-     completa **JUNCO** al vincular el expediente a un proceso, vía
+     `jurisdiction_dependence_id` ni `source_dependence_id`. En la vista están
+     **readonly** y **ocultos si vacíos** (`document_exp_views.xml`): quedan vacíos al
+     ingresar y los completa **JUNCO** al vincular el expediente a un proceso, vía
      `_set_origin_from_junco()`.
    - **DEM con tema Nota** (EPIC-004/TASK-002): una Nota no va a JUNCO, así que el
      operador **carga** la jurisdicción (visible, editable y **obligatoria** al alta) y
@@ -61,11 +61,11 @@ intervención del usuario.
      Después del alta solo un manager puede cambiarlas (guard de `write()`). JUNCO **no
      puede** escribir el origen de una Nota: `_set_origin_from_junco()` lanza
      `UserError`.
-   - **TMC**: `jurisdiction_dependence` se auto-asigna a TMC y es readonly.
+   - **TMC**: `jurisdiction_dependence_id` se auto-asigna a TMC y es readonly.
      `source_dependence_id` no es requerido.
-   - **CM**: `jurisdiction_dependence` y `source_dependence_id` no se muestran. El
+   - **CM**: `jurisdiction_dependence_id` y `source_dependence_id` no se muestran. El
      sistema los completa internamente (jurisdiction = CM, source = vacío). Al cambiar
-     `jurisdiction_dependence`, `source_dependence_id` se limpia automáticamente.
+     `jurisdiction_dependence_id`, `source_dependence_id` se limpia automáticamente.
 7. Si los 5 campos básicos están completos (incluida la **jurisdicción**) y existe un
    expediente con los mismos datos, el sistema emite un **warning** en el formulario.
    Como la jurisdicción es parte de la condición, **no avisa en DEM de compras al
@@ -94,7 +94,7 @@ intervención del usuario.
   la del backend). Domain dinámico vía `allowed_sub_dependence_ids`.
 - DEM + Nota, jurisdicción obligatoria: `required` de vista (solo al alta) +
   `_validate_nota_jurisdiction()` (en `create()`, en `write()` si se toca el tema, y
-  como `@api.constrains('jurisdiction_dependence')`). Rechazo desde JUNCO:
+  como `@api.constrains('jurisdiction_dependence_id')`). Rechazo desde JUNCO:
   `_set_origin_from_junco()`.
 - Limpieza de `source_dependence_id` al cambiar jurisdicción:
   `_onchange_jurisdiction_dependence()`
@@ -199,8 +199,8 @@ depende de la dependencia de origen (`dependence_id`).
 ### Pasos
 
 > **Actualizado EPIC-004 (2026-06):** el Movimiento 1 ahora usa **`dependence_id`** como
-> origen (no `jurisdiction_dependence`), y el guard ya no exige la jurisdicción. Así el
-> 1er pase DEM→TMC se crea al ingresar aunque la jurisdicción esté vacía (en DEM la
+> origen (no `jurisdiction_dependence_id`), y el guard ya no exige la jurisdicción. Así
+> el 1er pase DEM→TMC se crea al ingresar aunque la jurisdicción esté vacía (en DEM la
 > completa JUNCO después). **Excepción Nota (EPIC-004/TASK-003, 2026-07-30):** en una
 > Nota la jurisdicción se carga al ingreso y es estable, así que el Movimiento 1 sale de
 > la **jurisdicción** (la secretaría real de origen). Ver `business_rules.md`.
@@ -211,8 +211,9 @@ depende de la dependencia de origen (`dependence_id`).
    `abbreviation = 'ME'`.
 2. Crea Movimiento 1 (**origen → TMC**):
    - origen: **`dependence_id`** (DEM) — EPIC-004, opción A (antes era
-     `jurisdiction_dependence`). **En una Nota con jurisdicción cargada**, el origen es
-     `jurisdiction_dependence` (EPIC-004/TASK-003); si faltara, cae a `dependence_id`.
+     `jurisdiction_dependence_id`). **En una Nota con jurisdicción cargada**, el origen
+     es `jurisdiction_dependence_id` (EPIC-004/TASK-003); si faltara, cae a
+     `dependence_id`.
    - **En una compra DEM** (Licitación, Concurso de Precios o Contratación Directa), el
      origen es **Compras y Suministros** (`tmc_data.tmc_dependence_comp`), no DEM
      (EPIC-007/TASK-012); `dependence_id` sigue siendo DEM. Si ese nodo no existe en la
@@ -250,8 +251,8 @@ de datos, se omiten silenciosamente sin error.
 
 - Condicional `origin_is_tmc`: `me/models/document_exp.py`, método `create()`
 - Movimiento 1 omitido para TMC: `if not origin_is_tmc and tmc_dependence` (EPIC-004;
-  antes exigía `and record.jurisdiction_dependence`). Origen del Mov.1 =
-  `jurisdiction_dependence` si `is_nota` y hay jurisdicción; si no, `dependence_id`
+  antes exigía `and record.jurisdiction_dependence_id`). Origen del Mov.1 =
+  `jurisdiction_dependence_id` si `is_nota` y hay jurisdicción; si no, `dependence_id`
   (variable `origin_dependence` en `create()`).
 - Backup auto-asignación CM/TMC: pre-super() loop en `create()`
 - Campos `fojas` e `is_automatic` incluidos en cada movimiento automático
@@ -443,7 +444,7 @@ completitud de la Fase 1 del expediente.
 5. Se habilitan, en dos columnas: a la izquierda `main_topic_id` (el tema va **arriba**
    de la jurisdicción porque la gobierna), `secondary_topic_id` (solo si el tema tiene
    subtemas ofrecibles), `document_object` (rotulado "Reference"),
-   `jurisdiction_dependence` y `source_dependence_id` (obligatorio si la jurisdicción
+   `jurisdiction_dependence_id` y `source_dependence_id` (obligatorio si la jurisdicción
    tiene reparticiones, salvo CM/TMC; filtrado a hijos de la jurisdicción); a la derecha
    `intake_date`, `date` (rotulada "Procedure Start Date", obligatoria), `fojas`
    (obligatoria al crear; con el expediente guardado el form muestra `current_fojas` y
@@ -468,7 +469,7 @@ Aparte de las fases, bajo el nombre del expediente se muestra "En Legajo Nº X" 
   (`dependence_id`, `number`, `period`)
 - `is_valid` sigue existiendo pero NO controla la visibilidad — mide completitud
   funcional (5 campos: `dependence_id`, `document_type_id`, `number`, `period`,
-  `jurisdiction_dependence`)
+  `jurisdiction_dependence_id`)
 - `computed_name` depende de los mismos 3 campos que `is_origin_complete`
 - Visibilidad del grupo Fase 2: `me/views/document_exp_views.xml`
   (`invisible="not is_origin_complete"`)

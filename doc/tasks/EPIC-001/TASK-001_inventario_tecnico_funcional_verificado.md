@@ -107,7 +107,7 @@ Pasadas: 1 §7 ✅ · 2 §8 ✅ · 3 cuerpo architecture.md (§1–6 datado) ✅
   incierto).
 - 8.2 edición por estado → **reclasificado**: `N/A` mientras no haya estados (atado a
   8.1).
-- 8.3 `jurisdiction_dependence` vs `dependence_id` → **resuelto**: origen vs
+- 8.3 `jurisdiction_dependence_id` vs `dependence_id` → **resuelto**: origen vs
   jurisdicción, documentado (`business_rules.md`, EPIC-004, multi-año).
 - 8.4 "Mesa de Entradas" inexistente → **resuelto/documentado**: omite sin aviso;
   limitación conocida + gap de test.

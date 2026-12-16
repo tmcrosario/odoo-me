@@ -26,7 +26,7 @@
 > [`security.md`](security.md)) y **`junco:EPIC-011`** (4 temas raíz del expediente →
 > [`business_rules.md`](business_rules.md)). ⚠️ Ojo: §2 lista campos que **ya no
 > existen** (`allowed_dependence_ids`, removido en EPIC-005/TASK-001) y marca
-> `jurisdiction_dependence` como required (dejó de serlo en EPIC-004).
+> `jurisdiction_dependence_id` como required (dejó de serlo en EPIC-004).
 >
 > **Corregido 2026-10-02 (auditoría de doc):** la fila `number` de §2.1 (no se
 > redeclara), el bloque _Constraints_ de §2.1 (hay 5 `@api.constrains` + validadores),
@@ -108,16 +108,16 @@ agregando campos y comportamiento específico del módulo ME.
 
 #### Campos propios (definidos en `tmc.document_exp`)
 
-| Campo                     | Tipo                             | Requerido           | Notas                                                                                                                                                                                                                                                                                                                            |
-| ------------------------- | -------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `document_id`             | Many2one(`tmc.document`)         | Sí                  | Enlace de delegación, `ondelete="cascade"`                                                                                                                                                                                                                                                                                       |
-| `external_key`            | Char                             | No                  | Clave externa usada por la Municipalidad                                                                                                                                                                                                                                                                                         |
-| `jurisdiction_dependence` | Many2one(`tmc.dependence`)       | No (desde EPIC-004) | Dependencia jurisdiccional del expediente; en DEM la completa JUNCO, salvo en Notas (se carga en ME)                                                                                                                                                                                                                             |
-| `fojas`                   | Integer                          | No                  | Número de fojas del expediente                                                                                                                                                                                                                                                                                                   |
-| `number`                  | Integer                          | —                   | **NO se redeclara** en `tmc.document_exp`: es un campo delegado de `tmc.document` y redeclararlo rompe el `_inherits` (deja `tmc.document.number = 0` y el nombre sale "Unnamed Document"; ver el comentario en `document_exp.py`). El required vive en la vista (`required="1"`, rango 1–999999 validado en `_validate_number`) |
-| `is_valid`                | Boolean                          | No                  | Computed: True si todos los campos clave están completos                                                                                                                                                                                                                                                                         |
-| `computed_name`           | Char                             | No                  | Computed: nombre en formato `EXP-XXXXXX-ABR/AÑO`                                                                                                                                                                                                                                                                                 |
-| `document_movement_ids`   | One2many(`me.document_movement`) | No                  | Historial de movimientos del expediente                                                                                                                                                                                                                                                                                          |
+| Campo                        | Tipo                             | Requerido           | Notas                                                                                                                                                                                                                                                                                                                            |
+| ---------------------------- | -------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `document_id`                | Many2one(`tmc.document`)         | Sí                  | Enlace de delegación, `ondelete="cascade"`                                                                                                                                                                                                                                                                                       |
+| `external_key`               | Char                             | No                  | Clave externa usada por la Municipalidad                                                                                                                                                                                                                                                                                         |
+| `jurisdiction_dependence_id` | Many2one(`tmc.dependence`)       | No (desde EPIC-004) | Dependencia jurisdiccional del expediente; en DEM la completa JUNCO, salvo en Notas (se carga en ME)                                                                                                                                                                                                                             |
+| `fojas`                      | Integer                          | No                  | Número de fojas del expediente                                                                                                                                                                                                                                                                                                   |
+| `number`                     | Integer                          | —                   | **NO se redeclara** en `tmc.document_exp`: es un campo delegado de `tmc.document` y redeclararlo rompe el `_inherits` (deja `tmc.document.number = 0` y el nombre sale "Unnamed Document"; ver el comentario en `document_exp.py`). El required vive en la vista (`required="1"`, rango 1–999999 validado en `_validate_number`) |
+| `is_valid`                   | Boolean                          | No                  | Computed: True si todos los campos clave están completos                                                                                                                                                                                                                                                                         |
+| `computed_name`              | Char                             | No                  | Computed: nombre en formato `EXP-XXXXXX-ABR/AÑO`                                                                                                                                                                                                                                                                                 |
+| `document_movement_ids`      | One2many(`me.document_movement`) | No                  | Historial de movimientos del expediente                                                                                                                                                                                                                                                                                          |
 
 > El inventario **vigente** de campos está en [`models.md`](models.md): esta tabla es un
 > snapshot y no lista, por ejemplo, `intake_date`, `source_dependence_id` ni los campos
@@ -155,13 +155,15 @@ agregando campos y comportamiento específico del módulo ME.
     `tmc.dependence`
 
 - **`_compute_is_valid`** (línea 71–81)
-  - Depends: `dependence_id, document_type_id, number, period, jurisdiction_dependence`
+  - Depends:
+    `dependence_id, document_type_id, number, period, jurisdiction_dependence_id`
   - Retorna `True` solo si los cinco campos están completos
 
 - **`_compute_name`** (línea 83–91)
-  - Depends: `dependence_id, document_type_id, number, period, jurisdiction_dependence`
+  - Depends:
+    `dependence_id, document_type_id, number, period, jurisdiction_dependence_id`
   - Formato: `EXP-{number:06d}-{dependence_id.abbreviation}/{period}`
-  - Usa la abreviatura de `dependence_id` (no de `jurisdiction_dependence`)
+  - Usa la abreviatura de `dependence_id` (no de `jurisdiction_dependence_id`)
   - Default cuando incompleto: `"Documento Sin Nombre"`
 
 #### Métodos
@@ -177,7 +179,7 @@ agregando campos y comportamiento específico del módulo ME.
 - **`_onchange_document_data`** (línea 110–127)
   - Valida duplicados en `tmc.document` por:
     `dependence_id, document_type_id, number, period`
-  - No incluye `jurisdiction_dependence` en la búsqueda de duplicados
+  - No incluye `jurisdiction_dependence_id` en la búsqueda de duplicados
   - Retorna un `warning`, no lanza error — el guardado no se bloquea desde la UI
 
 - **`create(vals)`** — ⚠️ **descripción histórica con 3 afirmaciones FALSAS hoy** (ver
@@ -185,7 +187,7 @@ agregando campos y comportamiento específico del módulo ME.
   - ~~Crea `tmc.document` manualmente~~ → **FALSO**: nunca lo creó a mano; el
     `_inherits` lo crea dentro del `super()`. El código lo dice explícitamente ("No
     crear tmc.document manualmente — rompe el mecanismo de delegación").
-  - ~~Movimiento 1: `jurisdiction_dependence → TMC`~~ → **FALSO desde EPIC-004**: el
+  - ~~Movimiento 1: `jurisdiction_dependence_id → TMC`~~ → **FALSO desde EPIC-004**: el
     origen es `dependence_id` (así el 1er pase existe aunque la jurisdicción esté
     vacía).
   - ~~Búsqueda de ME por `name ilike 'Mesa de Entradas'`~~ → **FALSO**: es por
@@ -319,16 +321,16 @@ tmc.dependence
 
 **Observed in code:**
 
-| Desde                  | Relación              | Hacia                  | Campo                       | Archivo                                      |
-| ---------------------- | --------------------- | ---------------------- | --------------------------- | -------------------------------------------- |
-| `tmc.document_exp`     | Many2one (delegación) | `tmc.document`         | `document_id`               | `document_exp.py:9`                          |
-| `tmc.document_exp`     | One2many              | `me.document_movement` | `document_movement_ids`     | `document_exp.py:57`                         |
-| `tmc.document_exp`     | Many2one              | `tmc.dependence`       | `jurisdiction_dependence`   | `document_exp.py`, `jurisdiction_dependence` |
-| `me.document_movement` | Many2one              | `tmc.document_exp`     | `document_exp_id`           | `document_movement.py`, `document_exp_id`    |
-| `me.document_movement` | Many2one              | `tmc.dependence`       | `origin_dependence_id`      | `document_movement.py:13`                    |
-| `me.document_movement` | Many2one              | `tmc.dependence`       | `destination_dependence_id` | `document_movement.py:16`                    |
-| `me.document_movement` | Many2one              | `res.users`            | `user_id`                   | `document_movement.py:20`                    |
-| `raa.registry_aa`      | Many2one              | `tmc.document`         | `document_id`               | `raa/models/registry_aa.py`                  |
+| Desde                  | Relación              | Hacia                  | Campo                        | Archivo                                         |
+| ---------------------- | --------------------- | ---------------------- | ---------------------------- | ----------------------------------------------- |
+| `tmc.document_exp`     | Many2one (delegación) | `tmc.document`         | `document_id`                | `document_exp.py:9`                             |
+| `tmc.document_exp`     | One2many              | `me.document_movement` | `document_movement_ids`      | `document_exp.py:57`                            |
+| `tmc.document_exp`     | Many2one              | `tmc.dependence`       | `jurisdiction_dependence_id` | `document_exp.py`, `jurisdiction_dependence_id` |
+| `me.document_movement` | Many2one              | `tmc.document_exp`     | `document_exp_id`            | `document_movement.py`, `document_exp_id`       |
+| `me.document_movement` | Many2one              | `tmc.dependence`       | `origin_dependence_id`       | `document_movement.py:13`                       |
+| `me.document_movement` | Many2one              | `tmc.dependence`       | `destination_dependence_id`  | `document_movement.py:16`                       |
+| `me.document_movement` | Many2one              | `res.users`            | `user_id`                    | `document_movement.py:20`                       |
+| `raa.registry_aa`      | Many2one              | `tmc.document`         | `document_id`                | `raa/models/registry_aa.py`                     |
 
 **Observed in code** (por delegación `_inherits`):
 
@@ -352,7 +354,7 @@ incluyendo:
 
 ```
 Usuario crea tmc.document_exp con campos mínimos
-    (dependence_id, jurisdiction_dependence, number, period)
+    (dependence_id, jurisdiction_dependence_id, number, period)
     │
     ├─ [Observed] Se crea tmc.document con: dependence_id, document_type_id,
     │             number, period, date, document_object
@@ -360,7 +362,7 @@ Usuario crea tmc.document_exp con campos mínimos
     ├─ [Observed] Se crea raa.registry_aa vinculado al tmc.document
     │
     ├─ [Observed] Movimiento automático 1: dependence_id → TMC
-    │             (EPIC-004: el origen es dependence_id, NO jurisdiction_dependence)
+    │             (EPIC-004: el origen es dependence_id, NO jurisdiction_dependence_id)
     │             (solo si TMC existe en tmc.dependence por abbreviation='TMC')
     │
     └─ [Observed] Movimiento automático 2: TMC → Mesa de Entradas
@@ -373,7 +375,7 @@ Usuario crea tmc.document_exp con campos mínimos
 
 ```
 Estado inicial (is_valid = False):
-    Visible: dependence_id, jurisdiction_dependence, document_type_id, number, period
+    Visible: dependence_id, jurisdiction_dependence_id, document_type_id, number, period
     Oculto:  main_topic_ids, document_object, date, external_key, fojas, notebook
 
 Estado completo (is_valid = True):
@@ -421,8 +423,8 @@ Si ya existe un `tmc.document` con el mismo
 error — el guardado no se bloquea. No hay backend constraint que prevenga el duplicado
 al guardar.
 
-La búsqueda de duplicados no incluye `jurisdiction_dependence`. Dos expedientes con la
-misma combinación base pero distinta jurisdicción generarían warning pero podrían
+La búsqueda de duplicados no incluye `jurisdiction_dependence_id`. Dos expedientes con
+la misma combinación base pero distinta jurisdicción generarían warning pero podrían
 guardarse.
 
 ### 5.3 Filtro de dependencias permitidas (hardcodeado)
@@ -618,7 +620,7 @@ esto es temporal, una funcionalidad pendiente, o una decisión deliberada.
 >   pendiente.
 > - **8.2 → reclasificado:** `N/A` mientras no haya estados (atado a 8.1).
 > - **8.3 → resuelto:** `dependence_id` = origen del expediente (DEM/TMC/CM);
->   `jurisdiction_dependence` = jurisdicción/secretaría. Documentado en
+>   `jurisdiction_dependence_id` = jurisdicción/secretaría. Documentado en
 >   `business_rules.md` (regla del clasificador vigente, cesión DEM/EPIC-004).
 > - **8.4 → resuelto/documentado:** la búsqueda es por **`abbreviation = 'ME'`** (no por
 >   `name ilike`, como decía el texto histórico). Si la dependencia no existe, el 2º
@@ -652,11 +654,11 @@ apertura/cierre/archivo. `docs/todo.md` registra esto como `[IDEA]` sin decisió
 expediente según su estadio en el proceso. No se puede inferir qué campos deberían ser
 readonly en qué momento, más allá de lo que controla `is_valid`.
 
-### 8.3 Propósito diferencial de `jurisdiction_dependence` vs `dependence_id`
+### 8.3 Propósito diferencial de `jurisdiction_dependence_id` vs `dependence_id`
 
 **Uncertain / pending definition:** Ambos campos apuntan a `tmc.dependence`. La
 distinción conceptual está parcialmente en el `help` de cada campo. El flujo automático
-usa `jurisdiction_dependence` como origen del primer movimiento, pero no está
+usa `jurisdiction_dependence_id` como origen del primer movimiento, pero no está
 documentado en qué otros contextos se diferencia de `dependence_id` ni qué restricciones
 aplican a cada uno.
 

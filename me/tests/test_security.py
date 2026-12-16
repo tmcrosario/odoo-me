@@ -141,7 +141,7 @@ class TestMeSecurity(TransactionCase):
             me_origin_from_junco=True
         )
         with self.assertRaises(AccessError):
-            forged.write({"jurisdiction_dependence": self.dem.id})
+            forged.write({"jurisdiction_dependence_id": self.dem.id})
 
     def test_forged_create_flag_does_not_bypass_movement_guard(self):
         movement = self.exp.document_movement_ids[:1]

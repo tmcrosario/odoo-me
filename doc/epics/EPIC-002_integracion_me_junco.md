@@ -52,7 +52,7 @@ Relevado en `odoo-junco/junco/` (código, vistas y tests) el 2026-10-02:
 **Campos que JUNCO lee** de `me.document_exp`:
 
 - `computed_name`, `date`, `document_object`, `intake_date`
-- `dependence_id`, `jurisdiction_dependence`, `source_dependence_id`
+- `dependence_id`, `jurisdiction_dependence_id`, `source_dependence_id`
 - `main_topic_id`, `main_topic_ids`, `secondary_topic_id` (JUNCO deriva el tipo de
   proceso del tema/subtema y filtra la elegibilidad por tema principal)
 - `document_id` (acceso al `tmc.document` por `_inherits`; lo usa el wizard de la Junta)
@@ -66,7 +66,7 @@ alcance (solo DEM; rechaza Notas con `UserError`) son parte del contrato.
 
 **Alta por ORM:** los tests de JUNCO crean expedientes con `dependence_id`,
 `document_type_id`, `number`, `period`, `date`, `intake_date`, `document_object`,
-`main_topic_ids`, `secondary_topic_ids` y, en algunos, `jurisdiction_dependence` y
+`main_topic_ids`, `secondary_topic_ids` y, en algunos, `jurisdiction_dependence_id` y
 `source_dependence_id`. Volver obligatorio otro campo, o quitar uno de estos, rompe esa
 suite.
 
