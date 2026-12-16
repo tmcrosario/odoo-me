@@ -214,9 +214,8 @@ movimiento:
 | `create()` → `raa.registry_aa.sudo().create()`                                                                                                       | el alta en RAA es un efecto interno del sistema; el operador no necesita permisos en `raa`                                                                                                                                                                                                                                                                                                                                                      |
 | `_set_main_topic_id()` / `_set_secondary_topic_id()` / `write()` → `document_id.sudo().write()`                                                      | campos delegados van a `tmc.document`; el operativo hereda `tmc.group_read_only` (solo `read` sobre `tmc.document`), así que sin `sudo` no podría. El guard de ME es la frontera                                                                                                                                                                                                                                                                |
 | `_set_origin_from_junco()` → `sudo().write()`                                                                                                        | da permiso ORM para escribir los 2 campos de origen; el canal `me_origin_from_junco` los acota en `write()`                                                                                                                                                                                                                                                                                                                                     |
-| `create()` → `record.sudo()._update_document_date()`                                                                                                 | el seteo de fecha del padre es parte de la creación elevada (arriba); sin `sudo` el `check_access('write')` que ahora impone el método cortaría el alta del operativo (read-only sobre GD). El camino gobernado por ACL real es `write()` (manager-only, sin `sudo`)                                                                                                                                                                            |
 
-Todas son `sudo()` **acotadas**: a una operación puntual (las 3 últimas) o a un tramo
+Todas son `sudo()` **acotadas**: a una operación puntual (las 2 últimas) o a un tramo
 con des-elevación inmediata + chequeo previo de ACL (el `create()`).
 
 ## Caminos negativos (cubiertos por tests — ver `tests_plan.md`)
@@ -229,10 +228,6 @@ con des-elevación inmediata + chequeo previo de ACL (el `create()`).
   `TestMeSecurity.test_me_read_only_cannot_create_expediente`: un lector no puede crear
   expedientes, y el test **discrimina** que el `AccessError` venga del ACL de
   `tmc.document_exp` (no del de `me.document_movement`, que lo enmascaraba).
-- **Escritura de fecha de GD por SQL crudo gobernada** →
-  `TestMeSecurity.test_gd_read_only_cannot_update_document_date`: un lector de GD que
-  llega a `_update_document_date` recibe `AccessError` (antes el SQL directo pasaba en
-  silencio); el test **discrimina** que el corte venga de `tmc.document`.
 - No-poseedor no puede registrar/corregir movimiento (por formulario ni por `create()`
   directo) → `TestMovementPoseedor027`, `TestMovementCorrection028`.
 - Operador no puede escribir campos arbitrarios del expediente / movimiento → guards
@@ -253,16 +248,6 @@ con des-elevación inmediata + chequeo previo de ACL (el `create()`).
 - `raa.registry_aa`: el alta la hace `me` con `sudo()`; el operador no requiere ACL en
   `raa`.
 
-> **Bypass gobernado (deuda cerrada, 2026-08-14):** `_update_document_date()`
-> (`document_exp.py`) escribe `tmc.document` **por SQL directo** (a propósito: escapa la
-> regla año==período de `tmc.document` para archivar un documento viejo en un expediente
-> del período actual — **el SQL se mantiene**). El SQL esquiva ORM y ACL, así que la
-> escritura de la fecha quedaba **no gobernada**. Cerrada re-imponiendo el ACL a mano
-> **justo antes del `cr.execute`**: `self.document_id.check_access('write')` (mismo
-> patrón que el `check_access('create')` del alta). El alta legítima corre este método
-> bajo `sudo()` (el seteo de fecha es parte de la creación elevada del padre — ver tabla
-> de `sudo()`), así que el operativo (read-only sobre GD) sigue pudiendo dar de alta; el
-> camino **gobernado por ACL real es `write()`**, que solo alcanzan los managers (con
-> `write` sobre `tmc.document`). Detectada por la auditoría de junco:EPIC-015; **no la
-> causó** esa épica ni se rompía bajo la opción 1. Cubierta por
-> `TestMeSecurity.test_gd_read_only_cannot_update_document_date`.
+> **Fecha del documento:** hasta 2026-12-16 `_update_document_date()` escribía la fecha
+> por SQL directo, con el ACL repuesto a mano. Se eliminó: la fecha va por el
+> `sudo().write()` acotado de `write()`, como el resto de los campos delegados.

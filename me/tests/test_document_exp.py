@@ -381,7 +381,7 @@ class TestDocumentExp(TransactionCase):
             number=99993,
             period="2023",
             intake_date=later_year_date,
-            date=later_year_date,
+            date=date(2023, 12, 20),
         )
         document_exp = self.env["tmc.document_exp"].create(vals)
         self.assertEqual(document_exp.intake_date, later_year_date)
@@ -403,9 +403,14 @@ class TestDocumentExp(TransactionCase):
         with self.assertRaises(ValidationError):
             document_exp.write({"intake_date": date(2024, 3, 10)})
 
+    def _future_date_in_period(self):
+        future_date = fields.Date.today() + timedelta(days=1)
+        if future_date.year != fields.Date.today().year:
+            self.skipTest("No future date left in the current period")
+        return future_date
+
     def test_document_date_future_raises(self):
-        future_date = fields.Date.today() + timedelta(days=30)
-        vals = dict(self.valid_vals, number=99987, date=future_date)
+        vals = dict(self.valid_vals, number=99987, date=self._future_date_in_period())
         with self.assertRaises(ValidationError):
             self.env["tmc.document_exp"].create(vals)
 
@@ -414,14 +419,20 @@ class TestDocumentExp(TransactionCase):
             dict(self.valid_vals, number=99988)
         )
         with self.assertRaises(ValidationError):
-            document_exp.write({"date": fields.Date.today() + timedelta(days=30)})
+            document_exp.write({"date": self._future_date_in_period()})
 
-    def test_document_date_accepts_past_year_different_from_period(self):
-        old_date = date(2023, 5, 4)
+    def test_document_date_must_match_period(self):
+        with self.assertRaises(UserError):
+            self.env["tmc.document_exp"].create(
+                dict(self.valid_vals, number=99989, date=date(2023, 5, 4))
+            )
+
+    def test_document_date_must_match_period_on_write(self):
         document_exp = self.env["tmc.document_exp"].create(
-            dict(self.valid_vals, number=99989, date=old_date)
+            dict(self.valid_vals, number=99981)
         )
-        self.assertEqual(document_exp.date, old_date)
+        with self.assertRaises(UserError):
+            document_exp.write({"date": date(2023, 5, 4)})
 
     def test_intake_date_before_document_date_raises(self):
         today = fields.Date.today()

@@ -477,11 +477,11 @@ class DocumentExp(models.Model):
                     self.env._("Intake date cannot be in the future.")
                 )
 
-    # Also called from _update_document_date, raw SQL skips constrains
-    def _validate_intake_not_before_document_date(self, doc_date=None):
+    # Also called from write(): date is written on the parent document
+    def _validate_intake_not_before_document_date(self):
         """Reject an intake date earlier than the document date."""
         for record in self:
-            doc = doc_date if doc_date is not None else record.date
+            doc = record.date
             if record.intake_date and doc and record.intake_date < doc:
                 raise exceptions.ValidationError(
                     self.env._(
@@ -774,14 +774,11 @@ class DocumentExp(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):  # noqa: C901
-        # date is set by SQL afterwards to skip the period match check of tmc
-        dates = []
         for vals in vals_list:
             if not vals.get("date"):
                 raise exceptions.ValidationError(
                     self.env._("The document date is required.")
                 )
-            dates.append(vals.pop("date"))
             if "number" in vals:
                 self._validate_number(vals["number"])
             if "dependence_id" in vals:
@@ -809,9 +806,6 @@ class DocumentExp(models.Model):
         records._validate_licitacion_subtopic()
 
         env_create = records.env
-        for record, date_val in zip(records, dates, strict=False):
-            # sudo: setting the date is part of the elevated create of the parent
-            record.sudo()._update_document_date(date_val)
         tmc_dependence = env_create.ref(
             "tmc_data.tmc_dependence_tmc", raise_if_not_found=False
         )
@@ -876,37 +870,6 @@ class DocumentExp(models.Model):
             topics |= self.env.ref(xmlid, raise_if_not_found=False) or topics
         return bool(topics & self.main_topic_ids)
 
-    def _update_document_date(self, date_val):
-        """Write the date of the parent document with SQL."""
-        if date_val is None:
-            return
-
-        if hasattr(date_val, "strftime"):
-            date_str = date_val.strftime("%Y-%m-%d")
-        elif hasattr(date_val, "year"):
-            date_str = f"{date_val.year}-{date_val.month:02d}-{date_val.day:02d}"
-        else:
-            date_str = str(date_val)
-
-        # Raw SQL skips the period match on purpose, so re-check future dates here
-        new_date = fields.Date.to_date(date_str)
-        if new_date > fields.Date.context_today(self):
-            raise exceptions.ValidationError(
-                self.env._("The document date cannot be in the future.")
-            )
-        self._validate_intake_not_before_document_date(doc_date=new_date)
-
-        # Raw SQL skips the ACL of tmc.document, so check it here
-        self.document_id.check_access("write")
-
-        self.env.cr.execute(
-            "UPDATE tmc_document SET date = %s WHERE id = %s",
-            (date_str, self.document_id.id),
-        )
-        # date is delegated and cached on both records
-        self.document_id.invalidate_recordset(["date"])
-        self.invalidate_recordset(["date"])
-
     def write(self, vals):  # noqa: C901
         if "number" in vals:
             self._validate_number(vals["number"])
@@ -967,9 +930,7 @@ class DocumentExp(models.Model):
                 )
         if "dependence_id" in vals:
             self._validate_dependence(vals["dependence_id"])
-        date_in_vals = "date" in vals
-        date_val = vals.pop("date", None) if date_in_vals else None
-        if date_in_vals and not date_val:
+        if "date" in vals and not vals["date"]:
             raise exceptions.ValidationError(
                 self.env._("The document date is required.")
             )
@@ -979,6 +940,7 @@ class DocumentExp(models.Model):
             "document_type_id",
             "number",
             "period",
+            "date",
             "document_object",
         ]
         # Written below with sudo, operators cannot write tmc.document
@@ -988,9 +950,8 @@ class DocumentExp(models.Model):
 
         if document_vals:
             self.document_id.sudo().write(document_vals)
-
-        if date_val is not None:
-            self._update_document_date(date_val)
+            if "date" in document_vals:
+                self._validate_intake_not_before_document_date()
 
         fojas_changed = (
             self.filtered(lambda r: r.fojas != vals["fojas"])

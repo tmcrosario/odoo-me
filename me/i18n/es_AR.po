@@ -579,13 +579,6 @@ msgstr ""
 #. odoo-python
 #: code:addons/me/models/document_exp.py:0
 #, python-format
-msgid "The document date cannot be in the future."
-msgstr "La fecha de inicio del trámite no puede ser futura."
-
-#. module: me
-#. odoo-python
-#: code:addons/me/models/document_exp.py:0
-#, python-format
 msgid ""
 "The intake date (%(intake)s) cannot be earlier than the expediente period "
 "(%(period)s)."

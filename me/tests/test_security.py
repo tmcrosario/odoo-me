@@ -128,12 +128,6 @@ class TestMeSecurity(TransactionCase):
                 }
             )
 
-    # Valid date, so that only the ACL can reject the raw SQL write
-    def test_gd_read_only_cannot_update_document_date(self):
-        with self.assertRaises(AccessError) as cm:
-            self.exp.with_user(self.me_user)._update_document_date("2026-02-11")
-        self.assertIn("tmc.document", str(cm.exception))
-
     # A JSON context cannot forge the internal flag
     def test_forged_create_flag_does_not_bypass_write_guard(self):
         forged = self.exp.with_user(self.me_user).with_context(

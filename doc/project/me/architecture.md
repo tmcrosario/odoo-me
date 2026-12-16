@@ -195,20 +195,10 @@ agregando campos y comportamiento específico del módulo ME.
   - **junco:EPIC-015**: el `super()` corre **elevado** y se valida
     `check_access('create')` antes de elevar → ver [`security.md`](security.md).
 
-- **`write(vals)`** (línea 182–200)
-  - Extrae `date` de `vals` antes de procesarlo
-  - Escribe campos base
-    (`dependence_id, document_type_id, number, period, document_object`) directamente en
-    `self.document_id`
-  - Llama a `_update_document_date()` si `date` estaba presente
-  - Llama a `super().write(vals)` con `date` ya removido de vals
-
-- **`_update_document_date(date_val)`** (línea 163–180)
-  - Convierte `date_val` a string `YYYY-MM-DD`
-  - Ejecuta SQL directo: `UPDATE tmc_document SET date = %s WHERE id = %s`
-  - Evita las validaciones del ORM de `tmc.document` sobre la fecha
-  - El comentario en el código confirma que es intencional: "evitando la validación
-    problemática"
+- **`write(vals)`**
+  - Escribe los campos base, `date` incluida, en `self.document_id` con `sudo()`
+  - Valida `intake_date >= date` si cambió `date`
+  - Llama a `super().write(vals)` con el resto
 
 - **`unlink()`** — ⚠️ **descripción histórica desactualizada** (ver código vigente):
   - ~~la llamada explícita a `document_id.unlink()` es redundante por el
@@ -285,11 +275,6 @@ delegación.
   tipo DIC)
 - `_check_period()`: el período debe ser ≥ 1948 y no puede ser futuro
 - `_check_number()`: validación de número según tipo de documento
-
-**Inferred from implementation:** El `write()` personalizado de `tmc.document_exp` usa
-SQL directo para actualizar la fecha (`_update_document_date`) precisamente para eludir
-la constraint `_check_date_not_future` del modelo base `tmc.document`. El comentario en
-el código lo confirma (`me/models/document_exp.py`, línea 164).
 
 ---
 
@@ -449,22 +434,10 @@ Las dependencias habilitadas para `dependence_id` están filtradas por las abrev
 `['DEM', 'TMC', 'CM']`. Este filtro aparece tanto en el computed field como en el domain
 de la vista. Es estático en el código, no configurable.
 
-### 5.4 Bypass de validación de fecha via SQL directo
+### 5.4 Fecha del documento por el ORM
 
-**Observed in code** (`me/models/document_exp.py`, `_update_document_date`):
-
-La actualización de `date` (create y write) se hace con un `UPDATE` SQL directo sobre
-`tmc_document`, evitando el ORM. El motivo **real y único** es escapar del chequeo
-`año(date) == period` de `tmc.document.create()` ("Date does not match with period"): en
-ME, `date` puede ser de un año distinto al período (regla de negocio, ver
-`business_rules.md`).
-
-**Ojo (EPIC-004/TASK-002):** el `UPDATE` directo **no dispara `@api.constrains`**, así
-que de paso eludía también `_check_date_not_future` (fecha futura) — que **nadie quiso
-desactivar** y dejaba pasar fechas de documento futuras. Desde EPIC-004/TASK-002,
-`_update_document_date` **revalida en ese embudo**: (a) `date` no futura, y (b)
-`intake_date >= date`. Es el único punto de escritura de esa fecha, por eso la
-validación va acá y no en una constraint (que el SQL no dispararía).
+La fecha se escribe por el ORM desde 2026-12-16 (ver `workflows.md` §7). Antes se usaba
+SQL directo para esquivar un bug de `tmc` ya corregido.
 
 ### 5.5 Creación en cadena al guardar un expediente
 
@@ -756,23 +729,9 @@ El modelo base `tmc.category` implementa `name_get()`. Este método fue deprecad
 generar warnings o comportamiento inesperado en `tmc.document_topic` y `tmc.hr.office`,
 que son usados en `tmc.document_exp`.
 
-### 9.4 [RIESGO] SQL directo en `write()`
+### 9.4 [RESUELTO] SQL directo en `write()`
 
-**Observed in code** (`me/models/document_exp.py`, `_update_document_date`, línea 177):
-
-```python
-self.env.cr.execute(
-    "UPDATE tmc_document SET date = %s WHERE id = %s",
-    (date_str, self.document_id.id)
-)
-```
-
-El SQL directo puede:
-
-- No invalidar el caché del ORM de Odoo 19
-- Omitir hooks del framework (computed stores, tracking, audit log)
-- Comportarse de forma impredecible si la tabla `tmc_document` cambia de nombre o
-  estructura
+Eliminado el 2026-12-16: la fecha se escribe por el ORM.
 
 ### 9.5 [OBSOLETO] Búsqueda por nombre literal en `create()`
 
@@ -909,8 +868,8 @@ de código ni refactors. Fuente primaria: código del módulo `me`._
   en `document_id`). Se lee/crea desde ME en `create()`; **no se modifica desde ME**.
   Ver [`../raa/architecture.md`](../raa/architecture.md).
 - **Base TMC (`odoo-tmc`, repo externo)** — provee `tmc.document`/`tmc.dependence`/
-  `tmc.document_type`. Define `_check_date_not_future`, que `tmc.document_exp` evita vía
-  SQL directo. Solo lectura. Ver [`tmc_base_reference.md`](tmc_base_reference.md).
+  `tmc.document_type`. Solo lectura. Ver
+  [`tmc_base_reference.md`](tmc_base_reference.md).
 
 > **Acoplamiento implícito (deliberado, decidido):** `tmc.document_exp.create()` llama a
 > `self.env["raa.registry_aa"].sudo().create(...)` (`document_exp.py`, `create()`,

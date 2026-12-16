@@ -491,61 +491,20 @@ Aparte de las fases, bajo el nombre del expediente se muestra "En Legajo Nº X" 
 
 ---
 
-## 7. Edición de fecha (SQL bypass)
+## 7. Fecha del documento
 
-Cuando el usuario edita el campo `date` de un expediente existente, el sistema no usa el
-ORM estándar para actualizar `tmc.document`.
+`date` es la fecha de la carátula. Se guarda en `tmc.document` por el ORM, como el resto
+de los campos delegados: `write()` la escribe con `self.document_id.sudo().write()`
+porque el operativo solo lee GD.
 
-### Pasos
-
-1. El usuario edita el campo `date` en el formulario.
-2. Al guardar, `write()` detecta el campo `date` en `vals` y lo extrae.
-3. El resto de los campos delegados del documento base se actualizan vía
-   `self.document_id.sudo().write(document_vals)` (con `sudo()` porque el operativo solo
-   lee GD — ver `security.md`).
-4. La fecha se actualiza directamente en la tabla `tmc_document` via SQL:
-   `UPDATE tmc_document SET date = %s WHERE id = %s`
-5. Luego `super().write(vals)` se ejecuta sin el campo `date`.
-
-### Evidence
-
-**Observed in code** (`me/models/document_exp.py`):
-
-- Intercepción/extracción del campo `date` en `write()` (`date_in_vals` /
-  `vals.pop('date')`)
-- Actualización vía SQL directo: `_update_document_date()`
-  (`cr.execute("UPDATE tmc_document…")`)
-- Separación de flujos: campos delegados por `document_id.sudo().write()`, fecha por
-  SQL, resto por `super().write()`
-- Mismo embudo en el alta: `create()` saca `date` de `vals` antes del `super()` y la
-  aplica con `_update_document_date()` bajo `sudo()` (es parte de la creación elevada
-  del padre).
-- `_update_document_date()` revalida a mano lo que el SQL se saltea: fecha **no futura**
-  (contra `fields.Date.context_today`) e **ingreso ≥ fecha del documento**; y re-impone
-  el ACL con `self.document_id.check_access('write')` (ver `security.md`).
-
-**Por qué existe el bypass (verificado en código):**
-
-- `tmc.document` controla la fecha por dos lados: `create()`/`write()` exigen que el
-  **año de la fecha coincida con el período** ("Date does not match with period", en
-  `odoo-tmc/tmc/models/document.py`), y `_check_date_not_future` prohíbe fechas futuras.
-  El SQL existe para escapar del **primero**: un documento viejo puede archivarse en un
-  expediente del período actual (no se exige año(`date`) == período, decisión del
-  usuario — ver `business_rules.md`).
-- Escapar del segundo era un **efecto colateral** no buscado. Desde EPIC-004/TASK-002
-  está tapado: `_update_document_date()` rechaza fechas futuras con `ValidationError`.
-
-**Inferred:**
-
-- El SQL directo actualiza la tabla sin pasar por ningún evento ORM (`_write`, computed
-  fields recompute, tracking).
-
-**Uncertain / pending definition:**
-
-- No está evaluado el comportamiento en entornos multi-company o con extensiones que
-  interceptan `cr.execute`.
-- No está definido si otros campos de `tmc.document` con constraints similares
-  necesitarían el mismo tratamiento.
+- `tmc.document` exige que el año de `date` coincida con `period` (salvo `CONV`) y que
+  `date` no sea futura.
+- `me` valida además que `intake_date` no sea anterior a `date`. Como `date` se escribe
+  en el documento padre, `write()` llama a esa validación después de escribirla.
+- Hasta 2026-12-16 la fecha se escribía con SQL directo. Esquivaba un bug de `tmc` ya
+  corregido (`ec79b54`): en 18/19, `write()` comparaba el año como entero contra un
+  período string y rechazaba toda fecha. En `sgi1` no hay EXP con año distinto del
+  período.
 
 ---
 
