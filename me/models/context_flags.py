@@ -18,3 +18,4 @@ class _Flag:
 
 CREATE_IN_PROGRESS = _Flag("me_create_in_progress")
 ORIGIN_FROM_JUNCO = _Flag("me_origin_from_junco")
+DOCUMENT_WRITE = _Flag("me_document_write")

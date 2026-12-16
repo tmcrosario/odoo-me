@@ -86,9 +86,8 @@ Modelos extendidos por `me` vía `_inherit` (no son `_name` propios): `tmc.depen
   `ondelete="cascade"`).
 - Campos propios: ver la tabla de abajo. `_order = "id"` (el "último movimiento" se toma
   por `id`, no por `date`). Constraints e integridad (UNIQUE, fecha no futura con margen
-  de 60 s, fecha no anterior al ingreso, `legajo_number` obligatorio si el destino es
-  Legajo): ver [`business_rules.md`](business_rules.md) y
-  [`workflows.md`](workflows.md).
+  de 60 s, fecha no anterior al ingreso, `legajo_id` de tipo Legajo): ver
+  [`business_rules.md`](business_rules.md) y [`workflows.md`](workflows.md).
 
 ## Inventario vigente de campos propios
 
@@ -116,7 +115,7 @@ Extraído del registro de Odoo (`me_test`, 2026-10-02): solo los campos **defini
 | `current_holder_id`              | M2o `res.users`            | sí                            | no   | `user_id` del último movimiento (poseedor)                                                                                                                        |
 | `current_fojas`                  | Integer                    | no (calculado, no almacenado) | sí   | `fojas` del último movimiento (mayor id); sin movimientos, el `fojas` de ingreso. Es lo que muestra el form con el expediente guardado (TASK-013)                 |
 | `current_location_dependence_id` | M2o `tmc.dependence`       | sí                            | no   | Oficina **interna** de destino del último movimiento (EPIC-003)                                                                                                   |
-| `current_legajo_number`          | Char                       | no                            | no   | `legajo_number` del último movimiento, solo si su destino es Legajo (EPIC-006/TASK-002)                                                                           |
+| `current_legajo_id`              | M2o `tmc.document`         | no                            | no   | `legajo_id` del último movimiento, solo si su destino es Legajo                                                                                                   |
 | `is_currently_internal`          | Boolean                    | sí                            | no   | El último movimiento deja el expediente en una dependencia interna                                                                                                |
 | `has_reentry`                    | Boolean                    | sí                            | no   | Hubo una salida del Tribunal seguida de un reingreso (#021/#030)                                                                                                  |
 | `is_origin_complete`             | Boolean                    | no                            | no   | Origen + número + período completos: gobierna la visibilidad progresiva del form                                                                                  |
@@ -138,7 +137,7 @@ Extraído del registro de Odoo (`me_test`, 2026-10-02): solo los campos **defini
 | `user_id`                   | M2o `res.users`        | sí     | no   | Responsable en el destino (poseedor tras el pase)                                    |
 | `fojas`                     | Integer                | sí     | no   | Snapshot de fojas en ese pase                                                        |
 | `is_automatic`              | Boolean                | sí     | no   | Movimiento generado al crear el expediente                                           |
-| `legajo_number`             | Char                   | sí     | no   | Nº de legajo; obligatorio si el destino es Legajo (`LEG`)                            |
+| `legajo_id`                 | M2o `tmc.document`     | sí     | no   | Documento de tipo Legajo (`LEG`) de GD; opcional                                     |
 | `destination_abbreviation`  | Char                   | no     | no   | Abreviatura del destino, para condiciones de vista                                   |
 | `destination_is_internal`   | Boolean (related)      | no     | no   | `destination_dependence_id.is_internal`, para el `readonly` del poseedor en la vista |
 

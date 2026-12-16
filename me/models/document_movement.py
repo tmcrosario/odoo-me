@@ -47,7 +47,11 @@ class Movement(models.Model):
         related="destination_dependence_id.is_internal",
         string="Destination Is Internal",
     )
-    legajo_number = fields.Char(string="File Number")
+    legajo_id = fields.Many2one(
+        "tmc.document",
+        string="Legajo",
+        domain=[("document_type_id.abbreviation", "=", "LEG")],
+    )
 
     @api.onchange("destination_dependence_id")
     def _onchange_destination_dependence_id(self):
@@ -122,18 +126,13 @@ class Movement(models.Model):
                     )
                 )
 
-    @api.constrains("destination_dependence_id", "legajo_number")
-    def _check_legajo_number_required(self):
+    @api.constrains("legajo_id")
+    def _check_legajo_type(self):
+        leg_type = self.env.ref("tmc_data.tmc_document_type_leg")
         for record in self:
-            if (
-                record.destination_dependence_id
-                and record.destination_dependence_id.abbreviation == "LEG"
-                and not record.legajo_number
-            ):
+            if record.legajo_id and record.legajo_id.document_type_id != leg_type:
                 raise exceptions.ValidationError(
-                    self.env._(
-                        "File number is required when the destination is 'Adjunto a Legajo'."
-                    )
+                    self.env._("The legajo must be a Legajo document.")
                 )
 
     @api.model_create_multi
@@ -176,7 +175,7 @@ class Movement(models.Model):
             normalized.append(vals)
         return super().create(normalized)
 
-    _OPERATOR_EDITABLE_FIELDS = frozenset({"fojas", "user_id", "legajo_number"})
+    _OPERATOR_EDITABLE_FIELDS = frozenset({"fojas", "user_id", "legajo_id"})
 
     def _is_last_manual_movement(self):
         """True if self is the last non-automatic movement of its expediente."""
@@ -218,12 +217,12 @@ class Movement(models.Model):
                         )
                     )
                 if (
-                    "legajo_number" in written_fields
+                    "legajo_id" in written_fields
                     and record.destination_abbreviation != "LEG"
                 ):
                     raise exceptions.AccessError(
                         self.env._(
-                            "File number can only be set on movements with destination 'Adjunto a Legajo'."
+                            "The legajo can only be set on movements with destination 'Adjunto a Legajo'."
                         )
                     )
         res = super().write(vals)

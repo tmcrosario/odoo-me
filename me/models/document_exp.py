@@ -1,6 +1,6 @@
 from odoo import api, exceptions, fields, models
 
-from .context_flags import CREATE_IN_PROGRESS, ORIGIN_FROM_JUNCO
+from .context_flags import CREATE_IN_PROGRESS, DOCUMENT_WRITE, ORIGIN_FROM_JUNCO
 
 
 class DocumentExp(models.Model):
@@ -134,13 +134,13 @@ class DocumentExp(models.Model):
         ),
     )
 
-    current_legajo_number = fields.Char(
-        string="Legajo Number",
-        compute="_compute_current_legajo_number",
+    current_legajo_id = fields.Many2one(
+        "tmc.document",
+        string="Legajo",
+        compute="_compute_current_legajo_id",
         help=(
-            "Legajo file number when the expediente is currently in a Legajo: the "
-            "legajo_number of the LAST movement, only when that destination is 'Adjunto "
-            "a Legajo' (LEG). Empty otherwise. Non-stored (display label)."
+            "Legajo of the last movement, when its destination is 'Adjunto a "
+            "Legajo' (LEG). Empty otherwise."
         ),
     )
 
@@ -229,14 +229,14 @@ class DocumentExp(models.Model):
 
     @api.depends(
         "document_movement_ids.destination_dependence_id",
-        "document_movement_ids.legajo_number",
+        "document_movement_ids.legajo_id",
     )
-    def _compute_current_legajo_number(self):
+    def _compute_current_legajo_id(self):
         for record in self:
             last = record.document_movement_ids.sorted("id")[-1:]
             dest = last.destination_dependence_id if last else False
-            record.current_legajo_number = (
-                last.legajo_number if (dest and dest.abbreviation == "LEG") else False
+            record.current_legajo_id = (
+                last.legajo_id if (dest and dest.abbreviation == "LEG") else False
             )
 
     # Depends on the form proxy too, to react before saving
@@ -329,6 +329,13 @@ class DocumentExp(models.Model):
         for record in self:
             record.main_topic_id = record.main_topic_ids[:1]
 
+    def _write_document(self, vals):
+        """Write the parent document on behalf of ME."""
+        # sudo: operators cannot write tmc.document, the ME write() guard applies
+        self.document_id.sudo().with_context(me_document_write=DOCUMENT_WRITE).write(
+            vals
+        )
+
     def _inverse_main_topic_id(self):
         for record in self:
             topic = record.main_topic_id
@@ -336,8 +343,7 @@ class DocumentExp(models.Model):
                 raise exceptions.ValidationError(
                     self.env._("This subject is not allowed for an expediente.")
                 )
-            # sudo: operators cannot write tmc.document, the ME write() guard applies
-            record.document_id.sudo().write(
+            record._write_document(
                 {
                     "main_topic_ids": [(6, 0, [record.main_topic_id.id])]
                     if record.main_topic_id
@@ -357,7 +363,7 @@ class DocumentExp(models.Model):
                 raise exceptions.ValidationError(
                     self.env._("This specification is not allowed for the subject.")
                 )
-            record.document_id.sudo().write(
+            record._write_document(
                 {
                     "secondary_topic_ids": [(6, 0, [record.secondary_topic_id.id])]
                     if record.secondary_topic_id
@@ -556,7 +562,7 @@ class DocumentExp(models.Model):
                     f"EXP-{str(record.number).zfill(6)}-{dep_abbr}/{record.period}"
                 )
             else:
-                record.computed_name = "Unnamed Document"
+                record.computed_name = self.env._("Unnamed Document")
 
     @api.onchange("jurisdiction_dependence_id")
     def _onchange_jurisdiction_dependence(self):
@@ -943,13 +949,12 @@ class DocumentExp(models.Model):
             "date",
             "document_object",
         ]
-        # Written below with sudo, operators cannot write tmc.document
         document_vals = {
             field: vals.pop(field) for field in doc_fields if field in vals
         }
 
         if document_vals:
-            self.document_id.sudo().write(document_vals)
+            self._write_document(document_vals)
             if "date" in document_vals:
                 self._validate_intake_not_before_document_date()
 
@@ -988,12 +993,14 @@ class DocumentExp(models.Model):
             )
 
     def unlink(self):
+        self.check_access("unlink")
+        self._unlink_except_non_manager()
         for record in self:
             # raa.unlink() may cascade-delete the document and this record
-            document = record.document_id
+            document = record.document_id.sudo()
             # RAA first: its document_id FK is RESTRICT
             if "raa.registry_aa" in self.env:
-                self.env["raa.registry_aa"].search(
+                self.env["raa.registry_aa"].sudo().search(
                     [("document_id", "=", document.id)]
                 ).unlink()
             if document.exists():

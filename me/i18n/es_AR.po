@@ -23,12 +23,12 @@ msgstr ""
 #: model:ir.module.category,name:me.module_category_me
 #: model:res.groups.privilege,name:me.res_groups_privilege_me
 msgid "ME"
-msgstr "Mesa de Entrada"
+msgstr "Mesa de Entradas"
 
 #. module: me
 #: model:ir.module.category,description:me.module_category_me
 msgid "Document Intake Management System"
-msgstr "Sistema de Mesa de Entrada"
+msgstr "Sistema de Mesa de Entradas"
 
 # ---------------------------------------------------------------------------
 # Groups
@@ -54,7 +54,7 @@ msgstr "Sólo Lectura"
 #. module: me
 #: model:ir.ui.menu,name:me.me_menu
 msgid "Intake Register"
-msgstr "Mesa de Entrada"
+msgstr "Mesa de Entradas"
 
 #. module: me
 #: model:ir.actions.act_window,name:me.document_exp_action_view_form
@@ -155,7 +155,7 @@ msgstr "Fecha de Ingreso"
 #: model:ir.model.fields,help:me.field_tmc_document_exp__intake_date
 msgid "Date when the expediente was physically received at the Intake Register"
 msgstr ""
-"Fecha en que el expediente fue físicamente recibido en la Mesa de Entrada"
+"Fecha en que el expediente fue físicamente recibido en la Mesa de Entradas"
 
 #. module: me
 #: model:ir.model.fields,field_description:me.field_tmc_document_exp__is_valid
@@ -231,11 +231,6 @@ msgid ""
 msgstr ""
 "Fecha de creación del expediente (la de la carátula). Puede diferir de la "
 "fecha de ingreso a Mesa."
-
-#. module: me
-#: model_terms:ir.ui.view,arch_db:me.document_exp_view_form
-msgid "Date of the document or procedure"
-msgstr "Fecha del documento o trámite"
 
 #. module: me
 #: model_terms:ir.ui.view,arch_db:me.document_exp_view_form
@@ -413,19 +408,6 @@ msgstr ""
 #. odoo-python
 #: code:addons/me/models/document_exp.py:0
 #, python-format
-msgid ""
-"The page count of the expediente cannot be modified after creation. "
-"Variations must be recorded through movements. Only an Intake Register "
-"manager can correct this value."
-msgstr ""
-"El número de fojas del expediente no puede modificarse después de la "
-"creación. Las variaciones deben registrarse a través de movimientos. Solo un "
-"responsable de Mesa de Entrada puede corregir este valor."
-
-#. module: me
-#. odoo-python
-#: code:addons/me/models/document_exp.py:0
-#, python-format
 msgid "Existing Expediente"
 msgstr "Expediente Existente"
 
@@ -469,9 +451,10 @@ msgstr ""
 "y fecha exacta)."
 
 #. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_movement__legajo_number
-msgid "File Number"
-msgstr "Número de Legajo"
+#: model:ir.model.fields,field_description:me.field_me_document_movement__legajo_id
+#: model:ir.model.fields,field_description:me.field_tmc_document_exp__current_legajo_id
+msgid "Legajo"
+msgstr "Legajo"
 
 #. module: me
 #: model:ir.model.fields,field_description:me.field_me_document_movement__destination_abbreviation
@@ -482,14 +465,6 @@ msgstr "Abreviación del Destino"
 #: model:ir.model.fields,field_description:me.field_me_document_movement__destination_is_internal
 msgid "Destination Is Internal"
 msgstr "El Destino es Interno"
-
-#. module: me
-#. odoo-python
-#: code:addons/me/models/document_movement.py:0
-#, python-format
-msgid "File number is required when the destination is 'Adjunto a Legajo'."
-msgstr ""
-"El número de legajo es obligatorio cuando el destino es 'Adjunto a Legajo'."
 
 #. module: me
 #. odoo-python
@@ -516,12 +491,10 @@ msgstr "Solo el poseedor actual del expediente puede corregir este movimiento."
 #. module: me
 #. odoo-python
 #: code:addons/me/models/document_movement.py:0
-#, python-format
 msgid ""
-"File number can only be set on movements with destination 'Adjunto a Legajo'."
+"The legajo can only be set on movements with destination 'Adjunto a Legajo'."
 msgstr ""
-"El número de legajo solo puede modificarse en movimientos con destino "
-"'Adjunto a Legajo'."
+"El legajo solo puede cargarse en movimientos con destino 'Adjunto a Legajo'."
 
 #. module: me
 #: model:ir.model.fields,field_description:me.field_tmc_dependence__default_responsible_id
@@ -598,19 +571,16 @@ msgstr ""
 "del trámite (%(doc)s): el expediente no puede ingresar antes de existir."
 
 #. module: me
-#: model_terms:ir.ui.view,arch_db:me.document_exp_view_form
-msgid "In Legajo No."
-msgstr "En Legajo Nº"
-
-#. module: me
 #: model_terms:ir.ui.view,arch_db:me.document_exp_view_search
 msgid "Attached to Legajo"
 msgstr "Adjuntos a Legajo"
 
 #. module: me
-#: model:ir.model.fields,field_description:me.field_tmc_document_exp__current_legajo_number
-msgid "Legajo Number"
-msgstr "Número de Legajo"
+#: model_terms:ir.ui.view,arch_db:me.document_exp_view_form
+msgid ""
+"<i class=\"fa fa-paperclip me-1\" role=\"img\" aria-label=\"Legajo\"/>In Legajo"
+msgstr ""
+"<i class=\"fa fa-paperclip me-1\" role=\"img\" aria-label=\"Legajo\"/>En Legajo"
 
 #. module: me
 #: model_terms:ir.ui.view,arch_db:me.document_exp_view_search
@@ -693,7 +663,7 @@ msgid ""
 "Existing expedientes can only be modified by an Intake Register manager."
 msgstr ""
 "Los expedientes existentes solo pueden ser modificados por un responsable de "
-"Mesa de Entrada."
+"Mesa de Entradas."
 
 #. module: me
 #. odoo-python
@@ -754,15 +724,13 @@ msgid "Last Updated on"
 msgstr "Última Actualización el"
 
 #. module: me
-#: model:ir.model.fields,help:me.field_tmc_document_exp__current_legajo_number
+#: model:ir.model.fields,help:me.field_tmc_document_exp__current_legajo_id
 msgid ""
-"Legajo file number when the expediente is currently in a Legajo: the "
-"legajo_number of the LAST movement, only when that destination is 'Adjunto a "
-"Legajo' (LEG). Empty otherwise. Non-stored (display label)."
+"Legajo of the last movement, when its destination is 'Adjunto a Legajo' "
+"(LEG). Empty otherwise."
 msgstr ""
-"Número de legajo cuando el expediente está actualmente en un Legajo: el "
-"legajo_number del ÚLTIMO pase, solo cuando ese destino es «Adjunto a Legajo» "
-"(LEG). Vacío en otro caso. No almacenado (etiqueta de visualización)."
+"Legajo del último pase, cuando su destino es «Adjunto a Legajo» (LEG). Vacío "
+"en otro caso."
 
 #. module: me
 #: model_terms:ir.ui.view,arch_db:me.tmc_dependence_form_view_me_inherit
@@ -891,3 +859,23 @@ msgstr "Esta especificación no está permitida para el asunto."
 #: code:addons/me/models/document_exp.py:0
 msgid "This subject is not allowed for an expediente."
 msgstr "Este asunto no está permitido para un expediente."
+
+#. module: me
+#. odoo-python
+#: code:addons/me/models/document.py:0
+msgid "A document that has an expediente can only be edited from the Intake Register."
+msgstr ""
+"Un documento que tiene un expediente solo puede editarse desde Mesa de "
+"Entradas."
+
+#. module: me
+#. odoo-python
+#: code:addons/me/models/document_movement.py:0
+msgid "The legajo must be a Legajo document."
+msgstr "El legajo debe ser un documento de tipo Legajo."
+
+#. module: me
+#. odoo-python
+#: code:addons/me/models/document_exp.py:0
+msgid "Unnamed Document"
+msgstr "Documento sin nombre"

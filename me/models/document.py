@@ -1,8 +1,36 @@
 from odoo import api, exceptions, models
 
+from .context_flags import DOCUMENT_WRITE
+
 
 class Document(models.Model):
     _inherit = "tmc.document"
+
+    # A constraint, not write(): auditlog may patch write before me is loaded
+    @api.constrains(
+        "dependence_id",
+        "document_type_id",
+        "number",
+        "period",
+        "date",
+        "main_topic_ids",
+        "secondary_topic_ids",
+        "document_object",
+    )
+    def _check_expediente_edited_from_me(self):
+        # Constraints always run with sudo, so env.su cannot tell ME writes apart
+        if self.env.context.get(
+            "me_document_write"
+        ) is DOCUMENT_WRITE or self.env.user.has_group("me.group_manager"):
+            return
+        linked = self.env["tmc.document_exp"].sudo()
+        if linked.search_count([("document_id", "in", self.ids)], limit=1):
+            raise exceptions.AccessError(
+                self.env._(
+                    "A document that has an expediente can only be edited "
+                    "from the Intake Register."
+                )
+            )
 
     @api.constrains("document_type_id")
     def _check_document_exp_type(self):

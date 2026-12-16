@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <record id="document_exp_view_tree" model="ir.ui.view">
-        <field name="name">me.registry.exp.view.tree</field>
+        <field name="name">tmc.document_exp.view.list.me</field>
         <field name="model">tmc.document_exp</field>
         <field name="arch" type="xml">
             <list>
@@ -14,7 +14,7 @@
     </record>
 
     <record id="document_exp_view_form" model="ir.ui.view">
-        <field name="name">me.registry.exp.view.form</field>
+        <field name="name">tmc.document_exp.view.form.me</field>
         <field name="model">tmc.document_exp</field>
         <field name="arch" type="xml">
             <form>
@@ -31,14 +31,14 @@
                         <div
                             class="alert alert-info d-inline-block mt-2 mb-3 py-1 px-2"
                             role="status"
-                            invisible="not current_legajo_number"
+                            invisible="not current_legajo_id"
                         >
                             <i
                             class="fa fa-paperclip me-1"
                             role="img"
                             aria-label="Legajo"
-                        />In Legajo No. <field
-                            name="current_legajo_number"
+                        />In Legajo <field
+                            name="current_legajo_id"
                             nolabel="1"
                             readonly="1"
                             class="oe_inline fw-bold"
@@ -159,7 +159,7 @@
                                         options="{'no_open': True}"
                                     />
                                     <!-- Not readonly: a readonly o2m value is dropped when saving the parent -->
-                                    <field name="legajo_number" optional="hide" />
+                                    <field name="legajo_id" optional="hide" />
                                 </list>
                                 <form>
                                     <group>
@@ -185,9 +185,9 @@
                                             options="{'no_open': True}"
                                         />
                                         <field
-                                            name="legajo_number"
+                                            name="legajo_id"
                                             invisible="destination_abbreviation != 'LEG'"
-                                            required="destination_abbreviation == 'LEG'"
+                                            options="{'no_create': True}"
                                         />
                                         <field name="fojas" readonly="is_automatic" />
                                         <field
@@ -212,7 +212,7 @@
     </record>
 
     <record id="document_exp_view_search" model="ir.ui.view">
-        <field name="name">me.registry.exp.view.search</field>
+        <field name="name">tmc.document_exp.view.search.me</field>
         <field name="model">tmc.document_exp</field>
         <field name="arch" type="xml">
             <search>

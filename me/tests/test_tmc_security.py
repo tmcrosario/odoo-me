@@ -52,3 +52,30 @@ class TestTmcSecurity(TransactionCase):
         dependence = self.env.ref("tmc_data.tmc_dependence_tmc")
         with self.assertRaises(exceptions.AccessError):
             dependence.with_user(self.gd_manager).write({"is_internal": False})
+
+    def test_gd_manager_cannot_edit_expediente_document(self):
+        with self.assertRaises(exceptions.AccessError):
+            self.exp.document_id.with_user(self.gd_manager).write({"number": 88802})
+
+    def test_gd_manager_edits_other_documents(self):
+        document = self.env["tmc.document"].create(
+            {
+                "dependence_id": self.env.ref("tmc_data.tmc_dependence_tmc").id,
+                "document_type_id": self.env.ref("tmc_data.tmc_document_type_res").id,
+                "number": 5003,
+                "period": str(fields.Date.today().year),
+            }
+        )
+        document.with_user(self.gd_manager).write({"number": 5004})
+        self.assertEqual(document.number, 5004)
+
+    def test_me_manager_is_not_gd_manager(self):
+        me_manager = new_test_user(
+            self.env, "me_manager_only", groups="me.group_manager"
+        )
+        self.assertFalse(me_manager.has_group("tmc.group_manager"))
+        self.assertFalse(me_manager.has_group("tmc.group_user"))
+        self.exp.with_user(me_manager).write({"number": 88805})
+        self.assertEqual(self.exp.number, 88805)
+        self.exp.with_user(me_manager).unlink()
+        self.assertFalse(self.exp.exists())

@@ -30,7 +30,7 @@ Categoría `module_category_me` ("ME") + privilege `res_groups_privilege_me` (pa
 | Grupo (xmlid)        | Nombre    | Hereda (`implied_ids`)                                               | Cmd     | Notas                                                                                                                                 |
 | -------------------- | --------- | -------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `me.group_user`      | User      | `base.group_user` + `tmc.group_read_only` + **`me.group_read_only`** | `(6,0)` | Edita ME; **solo lee GD**. Antes heredaba `tmc.group_user` (escribía GD). Implica `me.group_read_only` (cadena estructural, TASK-004) |
-| `me.group_manager`   | Manager   | `me.group_user` + `tmc.group_manager`                                | `(4,)`  | Full-stack, sin cambios. `implied_by_ids = base.group_erp_manager`                                                                    |
+| `me.group_manager`   | Manager   | `me.group_user`                                                      | `(6,0)` | **No es manager de GD** (2026-12-16): escribe GD solo a través de ME. `implied_by_ids = base.group_erp_manager`                       |
 | `me.group_read_only` | Read Only | `base.group_user` + `tmc.group_read_only`                            | `(6,0)` | **No es standalone.** Es la base de lectura de la que cuelga `junco.group_user`                                                       |
 
 **Por qué `(6,0)` y no `(4,)`:** `(6,0)` **reemplaza** el set de herencias — es lo que
@@ -137,14 +137,18 @@ regla durable del encabezado.
 
 ### `tmc.document_exp.unlink()` (`me/models/document_exp.py`)
 
-Solo `me.group_manager` tiene `perm_unlink` sobre el expediente. El método borra primero
-el registro `raa.registry_aa` y recién después el `tmc.document` padre, y lo hace **sin
-`sudo()`**: el usuario necesita además permiso sobre `raa.registry_aa`. **Verificado
-2026-10-02 en `me_test`:** un usuario que solo tiene `me.group_manager` recibe
-`AccessError` ("You are not allowed to access 'Administrative Act Registry'") al borrar
-un expediente; con `raa.group_manager` además, el borrado funciona. `me.group_manager`
-implica `tmc.group_manager` pero **no** ningún grupo de RAA. Es la contracara de la
-tabla de `sudo()`: el alta en RAA va elevada, el borrado no.
+Solo `me.group_manager` tiene `perm_unlink` sobre el expediente. `unlink()` verifica el
+ACL y el grupo, y recién entonces borra con `sudo()` el registro `raa.registry_aa` y el
+`tmc.document` padre: el manager de ME no tiene permisos de GD ni de RAA.
+
+### Ediciones desde GD de un documento con expediente
+
+`tmc.document._check_expediente_edited_from_me` (`me/models/document.py`) rechaza con
+`AccessError` los cambios de tipo, dependencia, número, período, fecha, temas u objeto
+de un documento que tiene expediente, salvo para `me.group_manager`. ME escribe el padre
+con `_write_document()`, que marca el contexto con `DOCUMENT_WRITE`. Es una constraint y
+no un `write()` porque auditlog puede parchear `write` antes de que cargue `me`, y las
+constraints de Odoo 19 corren con `sudo()`: por eso el flag de contexto.
 
 ### `me.document_movement.write()` (`me/models/document_movement.py`)
 
@@ -154,9 +158,9 @@ movimiento:
 - debe ser el **último movimiento manual** (`_is_last_manual_movement()`) — si no,
   `AccessError`;
 - debe ser el **poseedor** (`record.user_id == env.user`) — si no, `AccessError`;
-- solo campos en `_OPERATOR_EDITABLE_FIELDS = {fojas, user_id, legajo_number}` — si no,
+- solo campos en `_OPERATOR_EDITABLE_FIELDS = {fojas, user_id, legajo_id}` — si no,
   `AccessError`;
-- `legajo_number` solo si el destino es `LEG` — si no, `AccessError`.
+- `legajo_id` solo si el destino es `LEG` — si no, `AccessError`.
 
 ### Reglas de poseedor (resumen #027/#028/#029)
 
@@ -242,7 +246,7 @@ con des-elevación inmediata + chequeo previo de ACL (el `create()`).
   `1,0,0,0` (entrada `access_tmc_document_read_only` de
   `odoo-tmc/tmc/security/ir.model.access.csv`): **solo lectura**. Toda escritura de ME
   sobre `tmc.document` (campos delegados y alta del padre) va por **`sudo()` acotado**.
-  Solo `me.group_manager` alcanza `tmc.group_manager` (`1,1,1,1`) por herencia directa.
+  Ningún grupo de ME implica permisos de escritura en GD.
 - Resto de `tmc.*` (`tmc.dependence` extendido, `tmc.document_type`,
   `tmc.dependence_order`): lectura cubierta por `tmc.group_read_only`.
 - `raa.registry_aa`: el alta la hace `me` con `sudo()`; el operador no requiere ACL en

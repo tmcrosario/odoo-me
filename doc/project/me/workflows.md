@@ -287,7 +287,8 @@ desde la pestaña "Movimientos" en el formulario.
      `destination_dependence_id` del último movimiento del expediente por `id`; si no
      hay movimientos previos, queda vacío; editable)
    - `destination_dependence_id` (requerido)
-   - `legajo_number` (visible y **obligatorio solo si el destino es Legajo, `LEG`**)
+   - `legajo_id` (visible solo si el destino es Legajo, `LEG`; opcional, elige un
+     documento Legajo que ya existe en GD)
    - `fojas` (pre-cargada con la `fojas` del último movimiento; es un snapshot, no la
      del expediente)
    - `user_id` (default: usuario activo — representa al responsable en destino, no
@@ -307,12 +308,12 @@ desde la pestaña "Movimientos" en el formulario.
 - Constraint UNIQUE(document_exp_id, origin_dependence_id, destination_dependence_id,
   date): impide duplicados exactos — `_unique_movement` (`models.Constraint`) en
   `me/models/document_movement.py`
-- `_check_legajo_number_required`: si el destino es `LEG`, `legajo_number` es
-  obligatorio — `me/models/document_movement.py`; en el popup, `required`/`invisible`
-  según `destination_abbreviation`
-- Indicador "En Legajo Nº X" bajo el nombre del expediente (`current_legajo_number`,
-  computed no stored del **último** movimiento si su destino es `LEG`) y filtro
-  "Adjuntos a Legajo" en la lista (EPIC-006/TASK-002): `me/views/document_exp_views.xml`
+- `_check_legajo_type`: `legajo_id` debe ser un documento de tipo Legajo —
+  `me/models/document_movement.py`; en el popup, `invisible` según
+  `destination_abbreviation`
+- Indicador "En Legajo X" bajo el nombre del expediente (`current_legajo_id`, computed
+  no stored del **último** movimiento si su destino es `LEG`) y filtro "Adjuntos a
+  Legajo" en la lista (EPIC-006/TASK-002): `me/views/document_exp_views.xml`
 - El "último movimiento" (poseedor, ubicación, legajo, `origin` pre-cargado) se toma
   siempre por `id`, no por `date`: `me.document_movement._order = "id"`
 - `_check_date_not_future`: rechaza date > now() + 60 s (`_FUTURE_DATE_TOLERANCE`,
@@ -343,7 +344,7 @@ desde la pestaña "Movimientos" en el formulario.
 
 - Corrección del último movimiento manual: el poseedor actual puede corregir el
   movimiento con mayor id (solo si es manual, no automático). Campos corregibles por
-  operador: fojas, user_id, legajo_number (este último solo si destino=LEG). Campos
+  operador: fojas, user_id, legajo_id (este último solo si destino=LEG). Campos
   bloqueados para operador: origin_dependence_id, destination_dependence_id, date. →
   `me/models/document_movement.py` `write()`
 
@@ -458,7 +459,7 @@ completitud de la Fase 1 del expediente.
    "Movimientos".
 7. La pestaña "Documentos Relacionados" permanece siempre invisible.
 
-Aparte de las fases, bajo el nombre del expediente se muestra "En Legajo Nº X" cuando el
+Aparte de las fases, bajo el nombre del expediente se muestra "En Legajo X" cuando el
 último movimiento es un pase a Legajo (Workflow 5).
 
 ### Evidence
