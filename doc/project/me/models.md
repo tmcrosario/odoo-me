@@ -137,7 +137,7 @@ Extraído del registro de Odoo (`me_test`, 2026-10-02): solo los campos **defini
 | `user_id`                   | M2o `res.users`        | sí     | no   | Responsable en el destino (poseedor tras el pase)                                    |
 | `fojas`                     | Integer                | sí     | no   | Snapshot de fojas en ese pase                                                        |
 | `is_automatic`              | Boolean                | sí     | no   | Movimiento generado al crear el expediente                                           |
-| `legajo_id`                 | M2o `tmc.document`     | sí     | no   | Documento de tipo Legajo (`LEG`) de GD; opcional                                     |
+| `legajo_id`                 | M2o `tmc.document`     | sí     | no   | Documento de tipo Legajo (`LEG`) de GD; obligatorio si el destino es `LEG`           |
 | `destination_abbreviation`  | Char                   | no     | no   | Abreviatura del destino, para condiciones de vista                                   |
 | `destination_is_internal`   | Boolean (related)      | no     | no   | `destination_dependence_id.is_internal`, para el `readonly` del poseedor en la vista |
 

@@ -135,6 +135,17 @@ class Movement(models.Model):
                     self.env._("The legajo must be a Legajo document.")
                 )
 
+    @api.constrains("legajo_id", "destination_dependence_id")
+    def _check_legajo_required(self):
+        for record in self:
+            if record.destination_abbreviation == "LEG" and not record.legajo_id:
+                raise exceptions.ValidationError(
+                    self.env._(
+                        "The legajo is required when the destination is "
+                        "'Adjunto a Legajo'."
+                    )
+                )
+
     @api.model_create_multi
     def create(self, vals_list):
         ctx = self.env.context

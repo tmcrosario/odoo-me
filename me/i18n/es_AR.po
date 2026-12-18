@@ -871,6 +871,12 @@ msgstr ""
 #. module: me
 #. odoo-python
 #: code:addons/me/models/document_movement.py:0
+msgid "The legajo is required when the destination is 'Adjunto a Legajo'."
+msgstr "El legajo es obligatorio cuando el destino es 'Adjunto a Legajo'."
+
+#. module: me
+#. odoo-python
+#: code:addons/me/models/document_movement.py:0
 msgid "The legajo must be a Legajo document."
 msgstr "El legajo debe ser un documento de tipo Legajo."
 

@@ -287,7 +287,7 @@ desde la pestaña "Movimientos" en el formulario.
      `destination_dependence_id` del último movimiento del expediente por `id`; si no
      hay movimientos previos, queda vacío; editable)
    - `destination_dependence_id` (requerido)
-   - `legajo_id` (visible solo si el destino es Legajo, `LEG`; opcional, elige un
+   - `legajo_id` (visible y obligatorio solo si el destino es Legajo, `LEG`; elige un
      documento Legajo que ya existe en GD)
    - `fojas` (pre-cargada con la `fojas` del último movimiento; es un snapshot, no la
      del expediente)
@@ -311,6 +311,8 @@ desde la pestaña "Movimientos" en el formulario.
 - `_check_legajo_type`: `legajo_id` debe ser un documento de tipo Legajo —
   `me/models/document_movement.py`; en el popup, `invisible` según
   `destination_abbreviation`
+- `_check_legajo_required`: `legajo_id` es obligatorio si el destino es `LEG`; en el
+  popup, `required` según `destination_abbreviation`
 - Indicador "En Legajo X" bajo el nombre del expediente (`current_legajo_id`, computed
   no stored del **último** movimiento si su destino es `LEG`) y filtro "Adjuntos a
   Legajo" en la lista (EPIC-006/TASK-002): `me/views/document_exp_views.xml`

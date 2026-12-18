@@ -2372,11 +2372,11 @@ class TestLegajoDependence026(TransactionCase):
         self.assertEqual(order.code, "1.13.14")
         self.assertEqual(order.parent_id, dep_tmc)
 
-    def test_movement_to_leg_without_legajo_succeeds(self):
+    def test_movement_to_leg_requires_legajo(self):
         exp = self._make_document_exp(36001)
         exp.document_movement_ids.unlink()
-        mov = self._add_movement(exp, self.dep_dem, self.dep_leg)
-        self.assertFalse(mov.legajo_id)
+        with self.assertRaises(ValidationError):
+            self._add_movement(exp, self.dep_dem, self.dep_leg)
 
     def test_legajo_must_be_leg_document(self):
         exp = self._make_document_exp(36007)
