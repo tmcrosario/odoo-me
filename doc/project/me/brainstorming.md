@@ -715,6 +715,44 @@ hoy no se usa.
   el Registro de Actos Administrativos, no la de recepción: `raa` no recibe `intake_date` (decisión aceptada en
   `_legacy_backlog.md`).
 
+### Análisis (2026-12-22)
+
+**Por qué no se usa: fue una decisión de diseño explícita**, documentada en `_legacy_backlog.md` (sección
+"Arquitectura de fechas", task que creó `intake_date`):
+
+- "La fecha de ingreso físico es un atributo del circuito, no del documento. `tmc.document` no debe tener campo de
+  ingreso físico." Cada circuito tiene la suya: ME → `intake_date` (recepción física en Mesa de Entradas); RAA →
+  `entry_date` (alta en el Registro de Actos Administrativos); Gestión Documental → no aplica.
+- Semánticas distintas: `date` = la del papel; `create_date` = alta técnica; `intake_date` = recepción física
+  (editable, obligatoria, sin default, "el operador la carga conscientemente"). Ejemplo del backlog: llega el martes
+  2/4, se carga el miércoles 3/4 → `intake_date` = 2/4, `create_date` = 3/4.
+- En ese momento el `entry_date` de `tmc.document` estaba **comentado** y la decisión decía "no debe descomentarse:
+  mezclaría circuitos distintos en el modelo base" (el `_compute_entry_date` era deuda técnica).
+
+**Qué cambió desde entonces:** en `tmc` 19.0 `tmc.document.entry_date` está **activo** (calculado, no almacenado; toma
+la fecha del registro RAA o, si no hay, la de creación) y se muestra en la lista de documentos de `tmc`
+(`document_views.xml`). Lo reactivó el dev de `tmc` (commits `761c516`, `17d94d1`, `6a25c6f`). Ningún código de `me`
+ni de `junco` lo lee.
+
+**Por qué no sirve como reemplazo de `intake_date`:**
+
+- No es la recepción física: en un expediente de ME vale "hoy" al crear (el registro RAA se crea en el `create()` de
+  ME sin recibir `intake_date`, decisión aceptada en el backlog), es decir, es prácticamente `create_date`.
+- No se puede cargar ni corregir desde ME (es calculado en `tmc` y depende de `raa`, que `me` no declara).
+- `junco` usa `exp.intake_date` como fuente canónica ("hand-entered intake, the canonical source",
+  `purchase_process.py`), y las validaciones de fecha y el orden de la lista de ME dependen de ella.
+
+**Resolución (usuario, 2026-12-22):** el dev de `tmc` preguntó por qué no usar `entry_date` como fecha de ingreso, ya que
+RAA hace lo mismo con los actos. Confirmó que en RAA `entry_date` es "cuándo ingresó al Tribunal". Se eligió el camino
+**A (sincronizar)**: `intake_date` sigue siendo la fuente y el registro RAA del expediente copia esa fecha →
+**EPIC-007/TASK-016** (Draft). Unificar los campos en `tmc` (camino B) queda descartado por ahora. Hoy hay 26 de 39
+registros desalineados en `practica` y 149 de 150 en `migracion`.
+
+**Análisis previo (antes de esa respuesta):** no conviene reemplazar `intake_date` por `entry_date`; son
+fechas distintas. Lo que sí podría revisarse es el **sentido inverso**: que el registro RAA de un expediente use
+`intake_date` como `entry_date` (hoy usa "hoy"), pero eso es una decisión de `raa`/`tmc` y cambia una decisión
+aceptada.
+
 ### Preguntas abiertas
 
 - [ ] ¿Por qué no se usó `entry_date` al diseñar `intake_date`? (revisar `_legacy_backlog.md`, EPIC-004 y el
@@ -744,6 +782,27 @@ movimiento?
   reingreso queda en la `date` de ese pase.
 - Al cargar un expediente con los mismos datos, el alta solo muestra un aviso ("An expediente with this data already
   exists"); no lo bloquea ni lo vincula al existente.
+
+### Análisis (2026-12-22)
+
+- **No se puede dar de alta otra vez el mismo expediente:** `tmc.document` tiene `UNIQUE(name)` y el nombre es
+  `EXP-<número>-<dependencia>/<período>`. El aviso del alta ("An expediente with this data already exists") es solo
+  el adelanto; al guardar, la base lo rechaza ("Document already exists"). El reingreso, entonces, **solo puede
+  registrarse como pase** en el expediente existente.
+- **La fecha del reingreso es la `date` del pase de reingreso.** `intake_date` queda con el primer ingreso. Es
+  coherente con su definición ("recepción física en Mesa de Entradas" del expediente).
+- **Fue una decisión diferida, no un olvido:** el diseño de `has_reentry` (`_legacy_backlog.md`, decisión C) dice "No
+  se modelan `reentry_count` ni `last_reentry_date` por ahora. El caso de uso actual es identificar y filtrar.
+  Pueden agregarse en task futura."
+- Hoy, para saber cuándo reingresó, hay que mirar los pases: el primero con destino interno después de uno externo.
+  No hay campo ni columna con esa fecha.
+- `junco` lee `intake_date` (fecha del primer ingreso), no la del reingreso.
+
+**Conclusión del análisis (a confirmar por el usuario):** la respuesta a "¿se carga la fecha nueva con el
+movimiento?" es **sí, en la `date` del pase**, y no hay forma de cargarlo como alta nueva. Si hace falta ver esa
+fecha sin abrir los pases, la opción natural es la que el diseño dejó prevista: un campo calculado
+`last_reentry_date` (fecha del último pase de reingreso), sin tocar `intake_date`. Sería una task chica (campo
+calculado, columna o filtro opcional), modo L por campo nuevo.
 
 ### Preguntas abiertas
 
