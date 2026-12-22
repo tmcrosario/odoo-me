@@ -61,6 +61,8 @@ vive en ME o en JUNCO (que ahora gestiona esos datos para DEM)?
 
 ## IDEA 2 - Subtema de Licitación: 25 hijos que mezclan subtipo con etapas del proceso
 
+> *Barrido 2026-12-22: se quitaron los números de línea de `odoo-junco` (el código se movió con el paso a 19.0); quedan solo los nombres.*
+
 > **IMPLEMENTADO** (opción B1) → ver **EPIC-004/TASK-004** (Done, 2026-07-30).
 > Licitación acotada a Privada/Pública del lado de ME (domain de vista, sin tocar
 > `tmc_data`), coordinado y confirmado con junco. Se deja acá como referencia (el
@@ -107,7 +109,7 @@ El encuadre original de arriba ("las 23 son eventos del proceso, territorio de J
   (los vaciaría). Ese camino tampoco sirve.
 
 **JUNCO consume el subtema (riesgo de correctitud, no solo UX):**
-`junco.purchase_process` (`purchase_process.py` ~l.686-697) lee `exp.secondary_topic_id`
+`junco.purchase_process` (`purchase_process.py`) lee `exp.secondary_topic_id`
 y compara por XML ID contra `tmc_document_topic_licitacion_publica` / `_privada` para
 derivar el subtipo del proceso. Si al cargar la Licitación el usuario elige una de las
 **23 etapas** en vez de Privada/Pública, **la derivación de JUNCO no matchea** →
@@ -170,13 +172,13 @@ Investigación adversarial de 2 lentes sobre `odoo-junco` (consumo real + impact
 recorte):
 
 - **JUNCO lee el subtema en UN solo lugar de producción:**
-  `_derive_process_type_from_exp` (`purchase_process.py:692-699`) —
+  `_derive_process_type_from_exp` (`purchase_process.py`) —
   `publica→public_tender`, `privada→private_tender`, cualquier otra cosa
   (etapa/vacío)→`False`. **No escribe** el subtema en ningún lado (solo
   `_persist_dem_origin` escribe jurisdicción/origen). Ninguna vista de junco pone domain
   sobre el campo.
 - **JUNCO ya exige Privada/Pública hoy:** el gate `_set_current_expediente_id`
-  (`:751-758`) lanza `UserError` ("Correct the classification in ME first") si la
+  lanza `UserError` ("Correct the classification in ME first") si la
   derivación da `False`. → El recorte de ME (B1) **alinea con un requisito que ya
   existe** y vuelve ese error **inalcanzable** para expedientes nuevos. **Sin regresión,
   sin migrar dato** (los preexistentes con subtema "etapa" junco ya los tolera/rechaza
@@ -185,7 +187,7 @@ recorte):
 - **⚠️ Guardrail (único riesgo, condicional):** junco depende de que las "etapas" sigan
   siendo **hijos de `tmc_document_topic_licitacion`**, pero vía **otro campo** —
   `junco.process_event.document_topic_id`, cuyo dropdown de "Actos" sale de
-  `licitacion.child_ids` (`process_event.py:206-217`). Por eso el recorte **DEBE ser B1
+  `licitacion.child_ids` (`process_event.py`). Por eso el recorte **DEBE ser B1
   (domain de vista en ME)** y **NO tocar `tmc_data`**. Reestructurar el árbol rompería
   el dropdown de Actos y la derivación de estado/`call_document` de junco. (Refuerza
   descartar B2-reestructuración; un flag aditivo sería inocuo, pero B1 es más simple y
@@ -370,6 +372,8 @@ siguen con "Departamento Ejecutivo".
 
 ## IDEA 5 - Indicar "En Legajo Nº XXXX" cuando el expediente está adjunto a un legajo
 
+> *Barrido 2026-12-22: el análisis de abajo habla de `legajo_number` / `current_legajo_number`; en 19.0 son `legajo_id` (un `tmc.document` de tipo LEG) y `current_legajo_id`.*
+
 > **IMPLEMENTADO** → ver **EPIC-006/TASK-002** (Done, 2026-08-05). Label en el form
 > (estado actual, del último movimiento) + filtro "Adjuntos a Legajo" en la lista. Se
 > deja acá como referencia.
@@ -446,16 +450,16 @@ que no la cumplen.
 
 ### Pendiente
 
-- [ ] **`intake_date` no futura se chequea contra la fecha UTC** (`document_exp.py:437`,
-      `fields.Date.today()`), mientras que la fecha del documento usa la del usuario
-      (`:851`, `fields.Date.context_today`). Entre las 21:00 y las 24:00 (Argentina,
+- [ ] **`intake_date` no futura se chequea contra la fecha UTC** (`document_exp.py:481`,
+      `fields.Date.today()`; ya no hay en `me` un chequeo de la fecha del documento con
+      `context_today`: el de `tmc`, `document.py:130`, también usa `today()`). Entre las 21:00 y las 24:00 (Argentina,
       UTC-3) la fecha UTC ya es "mañana" → se puede cargar un ingreso con la fecha de
       **mañana** y pasa. Candidato: usar `context_today`. Toca una validación → AC antes
       de código.
-- [ ] **`raa.entry.period` se calcula al levantar el servidor**
-      (`raa/wizards/entry.py:25`, `default=str(date.today().year)` sin lambda): después
-      de Año Nuevo el wizard sigue proponiendo el año anterior hasta reiniciar Odoo.
-      Candidato: default con lambda / `context_today`.
+- [x] **`raa.entry.period` se calcula al levantar el servidor** (de `raa`).
+  → **Corregido en el código (verificado 2026-12-22):** `raa/wizards/entry.py` ya usa
+  `default=lambda self: str(fields.Date.context_today(self).year)`. Queda por cerrar la card
+  EPIC-007/TASK-004 (la cierra el dev de `raa`).
 - [ ] **`_check_date_not_before_intake` compara la fecha UTC del pase con
       `intake_date`** (que es una fecha local). UTC va 3 horas adelante de Argentina: un
       pase cargado entre las 21:00 y las 24:00 del día anterior al ingreso ya tiene
@@ -520,14 +524,15 @@ en una instancia en inglés se verían en español.
 
 ### Pendiente
 
-- [ ] **`me`:** `string="Nota"` del campo `is_nota` (`document_exp.py`),
-      `string="Origen"` del panel de búsqueda (`document_exp_views.xml`) y la
-      descripción `Mesa de Entrada` de la categoría (`me_groups.xml`). Pasar el original
-      a inglés (`Note`, `Origin`, `Intake Register`) y ajustar el `.po`; revisar tests
-      que busquen esas cadenas.
+- [ ] **`me`:** `string="Nota"` del campo `is_nota` (`document_exp.py:155`) y
+      `string="Origen"` del panel de búsqueda (`document_exp_views.xml:221`). Pasar el
+      original a inglés (`Note`, `Origin`) y ajustar el `.po`; revisar tests que busquen
+      esas cadenas. *(Barrido 2026-12-22: el tercer texto, `Mesa de Entrada` en
+      `me_groups.xml`, ya no está; la categoría se llama `ME`.)*
 - [ ] **`raa`** (derivar al dev de `raa`): `string="Dependencia"` y `string="Período"`
-      en `registry_aa_views.xml`, y `"Buscar por Numeración Máxima"` en
-      `search_missing_views.xml`, que además no tiene traducción (`msgstr` vacío).
+      en `registry_aa_views.xml`. *(Barrido 2026-12-22: `"Buscar por Numeración Máxima"`
+      sigue con original en español en `search_missing_views.xml`, pero ya tiene entrada
+      en el `.po` de `raa`.)*
 
 ## IDEA 11 - Aviso al elegir un poseedor sin permiso ME / User (mejora posible, 2026-10-26)
 

@@ -27,17 +27,17 @@ chico), pero **sin implementar** hasta que el dev de `tmc` la analice.
 
 ## Problemas verificados en el código (2026-11-27)
 
-1. `_check_intake_date_not_future` (`document_exp.py:461-464`) compara `intake_date` con
+1. `_check_intake_date_not_future` (`document_exp.py:479-483`) compara `intake_date` con
    `fields.Date.today()` (UTC). Entre las 21:00 y las 24:00 locales se acepta un ingreso
-   con fecha de **mañana**. La fecha del documento ya usa `fields.Date.context_today`
-   (`document_exp.py:890`): quedan inconsistentes.
-2. `_check_date_not_before_intake` (`document_movement.py:108-120`) compara
+   con fecha de **mañana**. (Barrido 2026-12-22: `me` ya no tiene un chequeo de la fecha del
+   documento con `context_today`; el de `tmc` también usa `today()`, ver más abajo.)
+2. `_check_date_not_before_intake` (`document_movement.py:113-125`) compara
    `record.date.date()` (fecha UTC del pase) con `intake_date` (fecha local). Un pase
    cargado entre las 21:00 y las 24:00 locales del día anterior al ingreso tiene fecha
    UTC igual al ingreso y se acepta. Como UTC va adelantado, no hay rechazos indebidos:
    solo se acepta algo que debería rechazarse.
 
-`_check_date_not_future` del pase (`document_movement.py:99-106`) compara `Datetime` con
+`_check_date_not_future` del pase (`document_movement.py:104-111`) compara `Datetime` con
 `Datetime.now()` en UTC: es correcto y no se toca.
 
 ## Alcance
@@ -87,11 +87,12 @@ quedar alineada):
 
 - `tmc/models/document.py:130` — `_check_date_not_future` compara la fecha del documento
   con `fields.Date.today()` (UTC): mismo problema que el punto 1. (`me` ya evita el
-  síntoma en `_update_document_date` con `context_today`.)
+  síntoma en `_update_document_date` con `context_today`: *barrido 2026-12-22: esa función ya
+  no existe en `me`, el chequeo de la fecha del documento vive solo en `tmc`*.)
 - `tmc/models/document.py:175` — `_check_period` acota el año del período con
   `fields.Date.today().year` (UTC): el 31/12 entre las 21:00 y las 24:00 locales acepta
   el período del año que viene.
-- `tmc/models/institutional_classifier.py:19` — el `selection` de `period` es una lista
+- `tmc/models/classifier.py:60` (antes `institutional_classifier.py:19`, renombrado) — el `selection` de `period` es una lista
   armada al importar el módulo (`datetime.now().year`), no una función: tras Año Nuevo
   no ofrece el año nuevo hasta reiniciar Odoo (mismo patrón que `raa.entry.period`). En
   `document.py:35` el `selection` sí es una función.
@@ -107,7 +108,7 @@ y `raa`?
 > a 14 locales, así que solo pega fuera de horario). Antes de tocar `me` queremos tu
 > análisis, porque el patrón también está en `tmc`: `document.py:130` (fecha del
 > documento no futura contra `Date.today()`), `document.py:175` (año del período contra
-> el año UTC) y `institutional_classifier.py:19` (selección de años armada al importar,
+> el año UTC) y `classifier.py:60` (antes `institutional_classifier.py`; selección de años armada al importar,
 > no se actualiza tras Año Nuevo). Preguntas: ¿se corrige en `tmc` y `me` lo reutiliza?,
 > ¿conviene un helper común de "hoy local"?, ¿se unifica el criterio de zona horaria
 > entre `tmc`, `me` y `raa`? El detalle está en esta card.
