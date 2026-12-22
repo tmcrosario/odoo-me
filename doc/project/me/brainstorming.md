@@ -697,7 +697,8 @@ dependencias del clasificador (nomenclador): hoy se registran como pases cuyo de
 
 ## IDEA 17 - ¿Usar `entry_date` en vez de `intake_date`? (pedido del usuario, 2026-12-21)
 
-> Registrada 2026-12-21. **Solo idea: sin decidir ni implementar.** Hay que analizar por qué hoy no se usa.
+> Registrada 2026-12-21. **RESUELTA 2026-12-22** → **EPIC-007/TASK-016** (Done, commit `1ae6227`): se mantiene
+> `intake_date` y el registro RAA del expediente copia esa fecha (camino A). Se deja acá como referencia.
 
 ### Resumen
 
@@ -753,20 +754,21 @@ fechas distintas. Lo que sí podría revisarse es el **sentido inverso**: que el
 `intake_date` como `entry_date` (hoy usa "hoy"), pero eso es una decisión de `raa`/`tmc` y cambia una decisión
 aceptada.
 
-### Preguntas abiertas
+### Preguntas (resueltas)
 
-- [ ] ¿Por qué no se usó `entry_date` al diseñar `intake_date`? (revisar `_legacy_backlog.md`, EPIC-004 y el
-      origen de `intake_date`).
-- [ ] ¿Son la misma fecha en la práctica? (`entry_date` se llena con "hoy" al crear; `intake_date` puede ser
-      anterior si se carga con atraso.)
-- [ ] Si se unifican, ¿cuál manda y dónde vive? `entry_date` es de `tmc` / `raa` (repos ajenos) y depende de `raa`,
-      que `me` no declara como dependencia.
-- [ ] Impacto: validaciones de fecha, orden de la lista, `junco` (usa `exp.intake_date`), migración y datos
-      existentes.
+- [x] ¿Por qué no se usó `entry_date` al diseñar `intake_date`? → Decisión de diseño documentada: fecha de
+      ingreso por circuito (ver el análisis de arriba).
+- [x] ¿Son la misma fecha en la práctica? → **No**: en `migracion` 149 de 150 registros estaban desalineados
+      (el registro RAA tomaba el día de carga); ahora se sincronizan (TASK-016).
+- [x] Si se unifican, ¿cuál manda y dónde vive? → **No se unifican**: manda `intake_date` (camino A). Unificar en
+      `tmc` queda descartado por ahora.
+- [x] Impacto en validaciones, orden de la lista, `junco` y datos → sin cambios en `junco` ni en las validaciones;
+      la migración 19.0.1.0.3 alinea los datos existentes.
 
 ## IDEA 18 - Qué pasa con un expediente que vuelve a entrar (pedido del usuario, 2026-12-21)
 
-> Registrada 2026-12-21. **Solo idea / pregunta: sin decidir ni implementar.**
+> Registrada 2026-12-21. **CERRADA 2026-12-22 (decisión del usuario): el pase alcanza y es lo correcto.** No se
+> agrega campo ni task. Se deja acá como referencia.
 
 ### Resumen
 
@@ -804,13 +806,17 @@ fecha sin abrir los pases, la opción natural es la que el diseño dejó previst
 `last_reentry_date` (fecha del último pase de reingreso), sin tocar `intake_date`. Sería una task chica (campo
 calculado, columna o filtro opcional), modo L por campo nuevo.
 
-### Preguntas abiertas
+### Resolución (usuario, 2026-12-22)
 
-- [ ] ¿La fecha del reingreso es la `date` del pase o debería haber una fecha de reingreso propia (y entonces un
-      campo o una lista de ingresos)?
-- [ ] ¿Se carga como pase al expediente existente o como alta nueva con el mismo número? (hoy el aviso de duplicado
-      no distingue.)
-- [ ] ¿Qué rige para `intake_date` en un reingreso: se mantiene la original? ¿Importa para las validaciones de
-      fecha y para junco (que lee `intake_date`)?
-- [ ] Relacionada con la IDEA 17 y con los reingresos por oficina externa (IDEA 12 y TASK-010/011).
-- [ ] Consultar el Decreto 438 y la práctica antes de decidir.
+El modelo actual cubre el caso: el reingreso se registra como un pase en el expediente existente, con su propia `date`,
+y `intake_date` conserva el primer ingreso. No se modela `last_reentry_date` (queda como estaba previsto en el diseño de
+`has_reentry`: "pueden agregarse en task futura", si algún día hace falta).
+
+### Preguntas (resueltas)
+
+- [x] ¿La fecha del reingreso es la `date` del pase o debería haber una fecha propia? → Es la `date` del pase.
+- [x] ¿Se carga como pase al expediente existente o como alta nueva con el mismo número? → Como pase: el alta nueva
+      la rechaza la base (`UNIQUE(name)`).
+- [x] ¿Qué rige para `intake_date` en un reingreso? → Se mantiene la original; `junco` sigue leyéndola.
+- [x] Relación con la IDEA 17 y con los reingresos por oficina externa → sin cambios; la 17 se resolvió aparte.
+- [x] Consulta al Decreto 438 y la práctica → el usuario confirmó que el pase es lo correcto.
