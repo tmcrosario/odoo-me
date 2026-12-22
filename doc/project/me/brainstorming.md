@@ -458,8 +458,8 @@ que no la cumplen.
       de código.
 - [x] **`raa.entry.period` se calcula al levantar el servidor** (de `raa`).
   → **Corregido en el código (verificado 2026-12-22):** `raa/wizards/entry.py` ya usa
-  `default=lambda self: str(fields.Date.context_today(self).year)`. Queda por cerrar la card
-  EPIC-007/TASK-004 (la cierra el dev de `raa`).
+  `default=lambda self: str(fields.Date.context_today(self).year)`. Falta un test que lo proteja:
+  derivado al dev de `raa` (2026-12-22); la card EPIC-007/TASK-004 sigue abierta solo por eso.
 - [ ] **`_check_date_not_before_intake` compara la fecha UTC del pase con
       `intake_date`** (que es una fecha local). UTC va 3 horas adelante de Argentina: un
       pase cargado entre las 21:00 y las 24:00 del día anterior al ingreso ya tiene

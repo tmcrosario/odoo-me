@@ -31,11 +31,11 @@ No incluye: cambiar la lógica de carga ni de búsqueda de faltantes.
 
 ## Acceptance criteria (propuestos — a confirmar antes de implementar)
 
-- [ ] El default de `period` se calcula cada vez que se abre el wizard (no al importar
-      el módulo).
-- [ ] Criterio de "año actual": a confirmar con el usuario (fecha del servidor, que es
+- [x] El default de `period` se calcula cada vez que se abre el wizard (no al importar
+      el módulo). *(Hecho en el código: commit `9857b32`, verificado leyendo 2026-12-22.)*
+- [x] Criterio de "año actual": *(resuelto en el código: fecha local del usuario, `context_today`)*. Texto original: a confirmar con el usuario (fecha del servidor, que es
       UTC, o fecha local del usuario, como ya hace `entry_date` con `context_today`).
-- [ ] Test que fije el default con una fecha simulada (`raa` no tiene carpeta `tests/`:
+- [ ] *(Pendiente, derivado al dev de `raa` el 2026-12-22: `raa/tests/test_entry.py` no cubre el default; sugerido con `freezegun` en Año Nuevo y tz Buenos Aires.)* Test que fije el default con una fecha simulada (`raa` no tiene carpeta `tests/`:
       habría que crearla).
 
 ## Validación
