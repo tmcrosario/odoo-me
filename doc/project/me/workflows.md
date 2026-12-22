@@ -161,7 +161,9 @@ ME. No es un workflow independiente.
 ### Pasos
 
 1. Después de `super().create(vals)`, el sistema crea un registro `raa.registry_aa` con
-   el `document_id` del `tmc.document` recién creado.
+   el `document_id` del `tmc.document` recién creado y su `entry_date` = `intake_date` del
+   expediente (EPIC-007/TASK-016). Si después se corrige `intake_date`, `write()` actualiza
+   también el `entry_date` del registro.
 2. El registro RAA vincula el acto administrativo al documento base.
 
 ### Evidence

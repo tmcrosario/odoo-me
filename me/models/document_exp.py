@@ -827,6 +827,7 @@ class DocumentExp(models.Model):
                 env_create["raa.registry_aa"].sudo().create(
                     {
                         "document_id": record.document_id.id,
+                        "entry_date": record.intake_date,
                     }
                 )
             # The first movement uses the origin dependence, TMC origin skips it
@@ -971,6 +972,13 @@ class DocumentExp(models.Model):
             fojas_changed.document_movement_ids.filtered("is_automatic").write(
                 {"fojas": vals["fojas"]}
             )
+
+        # The RAA registry of an expediente mirrors its intake date
+        if "intake_date" in vals and "raa.registry_aa" in self.env:
+            for record in self:
+                self.env["raa.registry_aa"].sudo().search(
+                    [("document_id", "=", record.document_id.id)]
+                ).write({"entry_date": record.intake_date})
 
         # Validate only when the topic changes, old records may lack jurisdiction
         touched = set(vals)

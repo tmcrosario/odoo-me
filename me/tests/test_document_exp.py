@@ -3873,3 +3873,72 @@ class TestCurrentFojas(TransactionCase):
         arch = self.env["tmc.document_exp"].get_view(view_type="form")["arch"]
         self.assertIn('name="current_fojas"', arch)
         self.assertIn('invisible="not id"', arch)
+
+
+@tagged('post_install', '-at_install')
+class TestIntakeDateMirroredInRaa(TransactionCase):
+    """EPIC-007/TASK-016: el registro RAA del expediente refleja su fecha de ingreso."""
+
+    def setUp(self):
+        super().setUp()
+        self.dem = self.env['tmc.dependence'].search([('abbreviation', '=', 'DEM')], limit=1)
+        if not self.dem or 'raa.registry_aa' not in self.env:
+            self.skipTest("Faltan DEM o el módulo raa en esta DB")
+        self.doc_type = self.env['tmc.document_type'].search([('abbreviation', '=', 'EXP')], limit=1)
+        self.today = fields.Date.today()
+        self.number = 79000
+
+    def _create(self, intake_date):
+        self.number += 1
+        return self.env['tmc.document_exp'].create({
+            'dependence_id': self.dem.id,
+            'document_type_id': self.doc_type.id,
+            'number': self.number,
+            'period': str(self.today.year),
+            'intake_date': intake_date,
+            'date': self.today - timedelta(days=10),
+            'fojas': 1,
+        })
+
+    def _registry(self, exp):
+        return self.env['raa.registry_aa'].search([('document_id', '=', exp.document_id.id)])
+
+    def test_registry_is_created_with_the_intake_date(self):
+        intake = self.today - timedelta(days=3)
+        exp = self._create(intake)
+        self.assertEqual(self._registry(exp).entry_date, intake)
+        self.assertEqual(exp.document_id.entry_date, intake)
+
+    def test_correcting_intake_date_updates_the_registry(self):
+        exp = self._create(self.today - timedelta(days=3))
+        new_intake = self.today - timedelta(days=5)
+        exp.write({'intake_date': new_intake})
+        self.assertEqual(self._registry(exp).entry_date, new_intake)
+        self.assertEqual(exp.document_id.entry_date, new_intake)
+
+    def test_writing_other_fields_keeps_the_registry_date(self):
+        exp = self._create(self.today - timedelta(days=3))
+        self._registry(exp).write({'entry_date': self.today})
+        exp.write({'document_object': 'Sin cambio de ingreso'})
+        self.assertEqual(self._registry(exp).entry_date, self.today)
+
+    def test_migration_aligns_existing_registries_and_is_idempotent(self):
+        import importlib.util
+        import os
+        intake = self.today - timedelta(days=3)
+        exp = self._create(intake)
+        registry = self._registry(exp)
+        registry.write({'entry_date': self.today})
+        path = os.path.join(
+            os.path.dirname(__file__), '..', 'migrations', '19.0.1.0.3', 'post-migration.py'
+        )
+        spec = importlib.util.spec_from_file_location('me_post_migration_19_0_1_0_3', path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.env.flush_all()
+        module.migrate(self.env.cr, None)
+        registry.invalidate_recordset()
+        self.assertEqual(registry.entry_date, intake)
+        module.migrate(self.env.cr, None)
+        registry.invalidate_recordset()
+        self.assertEqual(registry.entry_date, intake)

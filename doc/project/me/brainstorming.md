@@ -745,7 +745,7 @@ ni de `junco` lo lee.
 **Resolución (usuario, 2026-12-22):** el dev de `tmc` preguntó por qué no usar `entry_date` como fecha de ingreso, ya que
 RAA hace lo mismo con los actos. Confirmó que en RAA `entry_date` es "cuándo ingresó al Tribunal". Se eligió el camino
 **A (sincronizar)**: `intake_date` sigue siendo la fuente y el registro RAA del expediente copia esa fecha →
-**EPIC-007/TASK-016** (Draft). Unificar los campos en `tmc` (camino B) queda descartado por ahora. Hoy hay 26 de 39
+**EPIC-007/TASK-016** (Done, 2026-12-22). Unificar los campos en `tmc` (camino B) queda descartado por ahora. Hoy hay 26 de 39
 registros desalineados en `practica` y 149 de 150 en `migracion`.
 
 **Análisis previo (antes de esa respuesta):** no conviene reemplazar `intake_date` por `entry_date`; son

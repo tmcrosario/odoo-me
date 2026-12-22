@@ -2,7 +2,7 @@
 
 Baseline de tests relevado en EPIC-001/TASK-003; revalidado tras `junco:EPIC-011`,
 `junco:EPIC-015`, `EPIC-006/TASK-001/002`, `EPIC-004/TASK-002..006` +
-`EPIC-003/TASK-003/004`. **Estado al 2026-11-03: 29 clases, 293 métodos de test**, suite
+`EPIC-003/TASK-003/004`. **Estado al 2026-12-22: 30 clases, 317 tests en la suite**, suite
 verde.
 
 > ⚠️ **Flaky conocido:** `TestHasReentry021.test_is_internal_change_triggers_recompute`
@@ -14,7 +14,7 @@ verde.
 
 | Métrica                                |   Valor | De dónde sale                                                                                        |
 | -------------------------------------- | ------: | ---------------------------------------------------------------------------------------------------- |
-| **Línea de resultado** (la que usamos) | **293** | `odoo.tests.result: 0 failed, 0 error(s) of 293 tests`. Coincide con contar `def test_` en el fuente |
+| **Línea de resultado** (la que usamos) | **317** | `odoo.tests.result: 0 failed, 0 error(s) of 317 tests`. Coincide con contar `def test_` en el fuente |
 | `stats`                                |     312 | `odoo.tests.stats: me: 312 tests` — cuenta distinto                                                  |
 
 Citar siempre **la línea de resultado** y decir qué métrica es. Las cifras históricas de
@@ -117,6 +117,7 @@ path completo**. Copiar el path del `command:` de `develop.yml`. Para una clase 
 | `TestLicitacionSubtopic`    |  13 | **TASK-004:** el subtema de Licitación se acota a Privada/Pública vía `allowed_secondary_topic_ids` (solo esos 2, no los 25 de GD; una "etapa" no se ofrece pero sigue colgando de Licitación — guardrail junco; reacciona al proxy; no-regresión; Concurso vacío/oculto). **TASK-005:** subtema **requerido** para Licitación (sin subtema→raise, con→ok, concurso/directa→ok, reclasificar/quitar subtema→raise, y **licitación vieja sin subtema sobrevive al `-u` y es editable** — validación en create/write, no `@api.constrains`) | EPIC-004/TASK-004 + TASK-005 |
 | `TestPurchaseFirstMovement` |   9 | **EPIC-007/TASK-012:** el 1er pase de Licitación / Concurso de Precios / Contratación Directa con origen DEM sale de Compras y Suministros (`dependence_id` sigue DEM, ambos pases automáticos); CM y TMC no cambian; DEM sin tema y Nota conservan su origen; cambiar el tema después no toca el pase; sin reentry                                                                                                                                                                                                                       | EPIC-007/TASK-012            |
 | `TestCurrentFojas`          |   6 | **EPIC-007/TASK-013:** `current_fojas` = ingreso tras el alta; sigue al último pase sin tocar el valor de ingreso; corregir el último pase lo actualiza; sin pases cae al ingreso; no se almacena; el form lo muestra solo con el expediente guardado                                                                                                                                                                                                                                                                                     | EPIC-007/TASK-013            |
+| `TestIntakeDateMirroredInRaa` | 4 | **EPIC-007/TASK-016:** el registro RAA se crea con `entry_date` = `intake_date`; corregir el ingreso lo actualiza (y `tmc.document.entry_date`); escribir otros campos no lo toca; la migración 19.0.1.0.3 alinea los registros existentes y es idempotente | EPIC-007/TASK-016 |
 
 > ⚠️ **`test_me_privilege_ladder_order` asserta el orden `[Read Only, User, Manager]` Y
 > que los ranks sean estrictamente crecientes — las dos cosas, a propósito.** El assert
