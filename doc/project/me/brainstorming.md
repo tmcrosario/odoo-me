@@ -669,7 +669,7 @@ decidió dejarlo como idea.
 
 ## IDEA 16 - Archivo y Adjunto a Legajo como estados y no como dependencias (pedido del usuario, 2026-12-15)
 
-> Registrada 2026-12-15. **Solo idea: sin decidir ni implementar.**
+> Registrada 2026-12-15. **En diseño (2026-12-22)** → **EPIC-007/TASK-017** (Draft).
 
 ### Resumen
 
@@ -684,16 +684,41 @@ dependencias del clasificador (nomenclador): hoy se registran como pases cuyo de
   último pase (IDEA 5). *(Referencias actualizadas el 2026-12-21, rama `develop-19`: antes era `legajo_number`.)*
 - Ni `ARCH` ni `LEG` generan reingreso (tests `test_movement_to_archivo...` / `..._to_leg_does_not_generate_reentry`).
 
-### Preguntas abiertas
+### Análisis (2026-12-22)
 
-- [ ] ¿Qué significaría "estado" exactamente (campo del expediente, etapa del pase, otro)? ¿Se sigue registrando el
-      pase o el cambio de estado reemplaza al pase?
-- [ ] ¿Qué pasa con los pases históricos a `ARCH` / `LEG` ya cargados (datos) y con el nomenclador (`tmc`, repo
-      dueño de las dependencias)?
-- [ ] Impacto en `current_location_dependence_id`, `has_reentry`, el poseedor y los filtros de la lista.
-- [ ] Impacto en `odoo-junco` (lee `is_currently_internal` y el estado del expediente) y en `raa`.
-- [ ] Consultar el Decreto 438 y la práctica antes de decidir (¿"archivado" y "adjunto a legajo" son estados o
-      lugares?).
+- Hoy `ARCH` (1.13.13) y `LEG` (1.13.14) son dependencias internas de `tmc_data`: un pase a ellas lleva poseedor, el
+  expediente figura "en" Archivo/Legajo como oficina actual, cuenta como "En el Tribunal" (filtro que también usa
+  `junco`) y no genera reingreso. El pase a `LEG` exige `legajo_id` (documento tipo LEG).
+- Datos: en `migracion` 2 expedientes con último pase a `ARCH` y 2 a `LEG`, sin pases posteriores; `practica`, ninguno.
+- Sistema viejo: el Archivo **era un destino** ("Archivo TMC", 1.13.01.99); el legajo **no**: era una relación aparte
+  (tabla `expalegajos`, 686 vínculos expediente → legajo, 2012-2017).
+
+### Decisiones del usuario (2026-12-22)
+
+- Ir por la opción **A**: se sigue usando el **pase**, y el pase **setea un estado** del expediente.
+- **No usar el clasificador** (las dependencias `ARCH` / `LEG` del nomenclador) para Archivo ni Adjunto a Legajo.
+- Se **desarchiva con un pase**.
+- El expediente **vive físicamente en un legajo**, pero puede estar **relacionado con uno o varios legajos**.
+- Archivado o adjunto: **sin poseedor**; queda en el Tribunal.
+- **"En el Tribunal" incluye** los archivados y adjuntos.
+
+### Diseño acordado (2026-12-22) → EPIC-007/TASK-017 (Draft)
+
+- Cuatro estados: *En el Tribunal*, *Fuera del Tribunal*, *Archivado*, *Adjunto a Legajo* (el usuario descartó
+  "En trámite").
+- Pase con tipo (*Pase*, *Archivo*, *Adjunto a Legajo*); los dos últimos sin destino ni poseedor.
+- Desarchivar/sacar del legajo: un pase cuyo origen es la última oficina; solo lo registra el Responsable.
+- Archivar/adjuntar: el poseedor actual.
+- Legajos relacionados: se reusa `related_document_ids` de `tmc` (solo los de tipo LEG).
+- Detalle, criterios y propuestas pendientes de validar: en la card.
+
+### Preguntas originales (2026-12-15), ya respondidas arriba
+
+- [x] Qué significa "estado" y si se sigue registrando el pase → el pase sigue y setea el estado.
+- [x] Pases históricos y nomenclador → se migran los pases; el nomenclador no se toca, solo se deja de ofrecer.
+- [x] Impacto en ubicación, reingreso, poseedor y filtros → ver propuesta.
+- [x] Impacto en `junco` → sigue con `is_currently_internal`, que conserva el significado.
+- [x] Consultar la práctica → respondido por el usuario.
 
 ## IDEA 17 - ¿Usar `entry_date` en vez de `intake_date`? (pedido del usuario, 2026-12-21)
 
