@@ -661,3 +661,92 @@ decidió dejarlo como idea.
 
 - [ ] ¿Se hace? (decisión pendiente del usuario)
 - [ ] Si se hace: ¿estricta o solo lo enviado?
+
+## IDEA 16 - Archivo y Adjunto a Legajo como estados y no como dependencias (pedido del usuario, 2026-12-15)
+
+> Registrada 2026-12-15. **Solo idea: sin decidir ni implementar.**
+
+### Resumen
+
+Pensar que los movimientos **Archivo** (`ARCH`) y **Adjunto a Legajo** (`LEG`) sean **estados** del expediente y no
+dependencias del clasificador (nomenclador): hoy se registran como pases cuyo destino es una `tmc.dependence`.
+
+### Qué hay hoy (referencia, sin decidir nada)
+
+- `LEG` y `ARCH` son dependencias internas del nomenclador (1.13.xx) elegibles como destino de un pase.
+- Un pase a `LEG` exige `legajo_id` (un `tmc.document` de tipo LEG; `document_movement.py:141`), y solo ahí se
+  puede cargar (`:232`); `current_legajo_id` (`document_exp.py:136`) y el filtro "Adjuntos a Legajo" salen del
+  último pase (IDEA 5). *(Referencias actualizadas el 2026-12-21, rama `develop-19`: antes era `legajo_number`.)*
+- Ni `ARCH` ni `LEG` generan reingreso (tests `test_movement_to_archivo...` / `..._to_leg_does_not_generate_reentry`).
+
+### Preguntas abiertas
+
+- [ ] ¿Qué significaría "estado" exactamente (campo del expediente, etapa del pase, otro)? ¿Se sigue registrando el
+      pase o el cambio de estado reemplaza al pase?
+- [ ] ¿Qué pasa con los pases históricos a `ARCH` / `LEG` ya cargados (datos) y con el nomenclador (`tmc`, repo
+      dueño de las dependencias)?
+- [ ] Impacto en `current_location_dependence_id`, `has_reentry`, el poseedor y los filtros de la lista.
+- [ ] Impacto en `odoo-junco` (lee `is_currently_internal` y el estado del expediente) y en `raa`.
+- [ ] Consultar el Decreto 438 y la práctica antes de decidir (¿"archivado" y "adjunto a legajo" son estados o
+      lugares?).
+
+## IDEA 17 - ¿Usar `entry_date` en vez de `intake_date`? (pedido del usuario, 2026-12-21)
+
+> Registrada 2026-12-21. **Solo idea: sin decidir ni implementar.** Hay que analizar por qué hoy no se usa.
+
+### Resumen
+
+Ver si conviene usar `entry_date` en lugar de `intake_date` como fecha de ingreso del expediente, y entender por qué
+hoy no se usa.
+
+### Qué hay hoy (punto de partida del análisis, sin conclusiones)
+
+- `intake_date` (`me.document_exp`): fecha que carga el operador, obligatoria; "cuándo se recibió físicamente el
+  expediente". Ordena la lista y alimenta las validaciones de fecha (no futura, no anterior al período ni al
+  documento, y el pase no puede ser anterior).
+- `entry_date` existe en otros dos lugares: `tmc.document.entry_date` (calculado, no almacenado, solo lectura:
+  toma la de `raa.registry_aa` y, si no hay registro, la fecha de creación; `odoo-tmc` `document.py:436`) y
+  `raa.registry_aa.entry_date` (default = hoy al crear, se puede cambiar en el wizard de RAA). Es la fecha de alta en
+  el Registro de Actos Administrativos, no la de recepción: `raa` no recibe `intake_date` (decisión aceptada en
+  `_legacy_backlog.md`).
+
+### Preguntas abiertas
+
+- [ ] ¿Por qué no se usó `entry_date` al diseñar `intake_date`? (revisar `_legacy_backlog.md`, EPIC-004 y el
+      origen de `intake_date`).
+- [ ] ¿Son la misma fecha en la práctica? (`entry_date` se llena con "hoy" al crear; `intake_date` puede ser
+      anterior si se carga con atraso.)
+- [ ] Si se unifican, ¿cuál manda y dónde vive? `entry_date` es de `tmc` / `raa` (repos ajenos) y depende de `raa`,
+      que `me` no declara como dependencia.
+- [ ] Impacto: validaciones de fecha, orden de la lista, `junco` (usa `exp.intake_date`), migración y datos
+      existentes.
+
+## IDEA 18 - Qué pasa con un expediente que vuelve a entrar (pedido del usuario, 2026-12-21)
+
+> Registrada 2026-12-21. **Solo idea / pregunta: sin decidir ni implementar.**
+
+### Resumen
+
+Qué pasa con un expediente que **ya existe y vuelve a ingresar** al Tribunal: ¿se carga la fecha nueva con el
+movimiento?
+
+### Qué hay hoy (punto de partida, sin conclusiones)
+
+- El expediente tiene **una sola** `intake_date` (la del primer ingreso); no se crea otro expediente ni se pisa la
+  fecha.
+- Cada movimiento tiene su propia `date`. Un reingreso hoy es un pase a una dependencia interna después de uno a una
+  externa (`has_reentry`, calculado desde `is_internal` del destino; lo carga un Responsable). La fecha del
+  reingreso queda en la `date` de ese pase.
+- Al cargar un expediente con los mismos datos, el alta solo muestra un aviso ("An expediente with this data already
+  exists"); no lo bloquea ni lo vincula al existente.
+
+### Preguntas abiertas
+
+- [ ] ¿La fecha del reingreso es la `date` del pase o debería haber una fecha de reingreso propia (y entonces un
+      campo o una lista de ingresos)?
+- [ ] ¿Se carga como pase al expediente existente o como alta nueva con el mismo número? (hoy el aviso de duplicado
+      no distingue.)
+- [ ] ¿Qué rige para `intake_date` en un reingreso: se mantiene la original? ¿Importa para las validaciones de
+      fecha y para junco (que lee `intake_date`)?
+- [ ] Relacionada con la IDEA 17 y con los reingresos por oficina externa (IDEA 12 y TASK-010/011).
+- [ ] Consultar el Decreto 438 y la práctica antes de decidir.
