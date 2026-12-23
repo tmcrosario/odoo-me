@@ -451,7 +451,8 @@ que no la cumplen.
 
 ### Pendiente
 
-- [ ] **`intake_date` no futura se chequea contra la fecha UTC** (`document_exp.py:481`,
+- [x] **`intake_date` no futura se chequea contra la fecha UTC** → **Resuelto (TASK-015, `7e7f8e0`):** usa `context_today`.
+      Texto original: (`document_exp.py:481`,
       `fields.Date.today()`; ya no hay en `me` un chequeo de la fecha del documento con
       `context_today`: el de `tmc`, `document.py:130`, también usa `today()`). Entre las 21:00 y las 24:00 (Argentina,
       UTC-3) la fecha UTC ya es "mañana" → se puede cargar un ingreso con la fecha de
@@ -459,13 +460,14 @@ que no la cumplen.
       de código.
 - [x] **`raa.entry.period` se calcula al levantar el servidor** (de `raa`).
   → **Corregido en el código (verificado 2026-12-22):** `raa/wizards/entry.py` ya usa
-  `default=lambda self: str(fields.Date.context_today(self).year)`. Falta un test que lo proteja:
-  derivado al dev de `raa` (2026-12-22); la card EPIC-007/TASK-004 sigue abierta solo por eso.
-- [ ] **`_check_date_not_before_intake` compara la fecha UTC del pase con
+  `default=lambda self: str(fields.Date.context_today(self).year)`. El test lo agregó el dev
+  de `raa` (`test_default_period_is_the_local_year`, `7ee0917`); EPIC-007/TASK-004 Done (2026-12-23).
+- [x] **`_check_date_not_before_intake` compara la fecha UTC del pase con
       `intake_date`** (que es una fecha local). UTC va 3 horas adelante de Argentina: un
       pase cargado entre las 21:00 y las 24:00 del día anterior al ingreso ya tiene
       fecha UTC igual al ingreso y se acepta. Sale de leer el código; no se reprodujo en
       vivo. Candidato: convertir la fecha del pase a la del usuario antes de comparar.
+      **Resuelto (TASK-015, `7e7f8e0`).**
 
 ## IDEA 8 - Regla de poseedor: ¿también al crear un movimiento directo?
 
