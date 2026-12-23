@@ -1,5 +1,7 @@
+from freezegun import freeze_time
+
 from odoo.exceptions import UserError, ValidationError
-from odoo.tests import tagged
+from odoo.tests import new_test_user, tagged
 from odoo.tests.common import TransactionCase
 
 
@@ -94,3 +96,39 @@ class TestRaaEntry(TransactionCase):
         names = [name for _id, name in Dependence.name_search("RAA")]
         self.assertIn(self.dependence.display_name, names)
         self.assertNotIn(other.display_name, names)
+
+    # 01:00 UTC is still the previous year in Argentina
+    @freeze_time("2027-01-01 01:00:00")
+    def test_default_period_is_the_local_year(self):
+        entry = self.env["raa.entry"].with_context(tz="America/Argentina/Buenos_Aires")
+        self.assertEqual(entry.default_get(["period"])["period"], "2026")
+
+    def _delete_registry_as_raa_manager(self, document):
+        user = new_test_user(
+            self.env, login="raa_only_manager", groups="raa.group_manager"
+        )
+        self.assertFalse(user.has_group("tmc.group_manager"))
+        registry = self.env["raa.registry_aa"].search(
+            [("document_id", "=", document.id)]
+        )
+        registry.with_user(user).unlink()
+        self.assertFalse(registry.exists())
+
+    def _registered_document(self):
+        self._add_range(1, 1)
+        self.entry.create_registry_aa()
+        return self.env["tmc.document"].search(
+            [("document_type_id", "=", self.document_type.id)]
+        )
+
+    def test_deleting_registry_removes_empty_document(self):
+        document = self._registered_document()
+        self._delete_registry_as_raa_manager(document)
+        self.assertFalse(document.exists())
+
+    def test_deleting_registry_keeps_referenced_document(self):
+        self.document_type.model = "document_res"
+        document = self._registered_document()
+        self.env["tmc.document_res"].create({"document_id": document.id})
+        self._delete_registry_as_raa_manager(document)
+        self.assertTrue(document.exists())

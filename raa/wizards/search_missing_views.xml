@@ -23,7 +23,7 @@
                             domain="[('id', 'in', document_type_ids)]"
                         />
                     </group>
-                    <separator string="Buscar por Numeración Máxima" />
+                    <separator string="Search by Maximum Number" />
                     <group colspan="2" col="2">
                         <field name="specify_maximum" />
                         <field
@@ -37,14 +37,14 @@
                     <button
                         name="show_window_message"
                         type="object"
-                        string=" Buscar"
+                        string=" Search"
                         icon="fa-search"
                         class="oe_highlight"
                     />
                     <button
                         name="generate_report"
                         type="object"
-                        string=" Reporte"
+                        string=" Report"
                         context="{'report_name': 'raa.missing_raa_report'}"
                         icon="fa-file-text-o"
                         class="oe_highlight"

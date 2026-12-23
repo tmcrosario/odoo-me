@@ -62,12 +62,12 @@ msgstr "Listado de Recibidos"
 
 #. module: raa
 #: model_terms:ir.ui.view,arch_db:raa.search_missing_view_form
-msgid "Buscar"
+msgid "Search"
 msgstr "Buscar"
 
 #. module: raa
 #: model_terms:ir.ui.view,arch_db:raa.search_missing_view_form
-msgid "Buscar por Numeración Máxima"
+msgid "Search by Maximum Number"
 msgstr "Buscar por Numeración Máxima"
 
 #. module: raa
@@ -98,12 +98,12 @@ msgstr "Creado en"
 #. module: raa
 #: model:ir.model.fields,field_description:raa.field_raa_entry__dependence_id
 #: model:ir.model.fields,field_description:raa.field_raa_registry_aa__dependence_id
+#: model_terms:ir.ui.view,arch_db:raa.registry_aa_view_search
 msgid "Dependence"
 msgstr "Dependencia"
 
 #. module: raa
 #: model_terms:ir.ui.view,arch_db:raa.missing_raa_report
-#: model_terms:ir.ui.view,arch_db:raa.registry_aa_view_search
 msgid "Dependencia"
 msgstr "Dependencia"
 
@@ -289,12 +289,12 @@ msgstr "Hasta"
 #. module: raa
 #: model:ir.model.fields,field_description:raa.field_raa_entry__period
 #: model:ir.model.fields,field_description:raa.field_raa_registry_aa__period
+#: model_terms:ir.ui.view,arch_db:raa.registry_aa_view_search
 msgid "Period"
 msgstr "Período"
 
 #. module: raa
 #: model_terms:ir.ui.view,arch_db:raa.missing_raa_report
-#: model_terms:ir.ui.view,arch_db:raa.registry_aa_view_search
 msgid "Período"
 msgstr "Período"
 
@@ -338,7 +338,7 @@ msgstr "Registro"
 
 #. module: raa
 #: model_terms:ir.ui.view,arch_db:raa.search_missing_view_form
-msgid "Reporte"
+msgid "Report"
 msgstr "Reporte"
 
 #. module: raa
@@ -367,13 +367,13 @@ msgstr "Búsqueda de Faltantes"
 #. module: raa
 #. odoo-python
 #: code:addons/raa/wizards/entry.py:0
-msgid "Sin faltantes"
+msgid "No missing acts"
 msgstr "Sin faltantes"
 
 #. module: raa
 #. odoo-python
 #: code:addons/raa/wizards/entry.py:0
-msgid "Sin registros"
+msgid "No records"
 msgstr "Sin registros"
 
 #. module: raa

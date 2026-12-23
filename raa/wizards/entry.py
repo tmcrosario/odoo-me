@@ -69,12 +69,12 @@ class Entry(models.TransientModel):
                 notif_type = "warning"
                 sticky = True
             else:
-                title = self.env._("Sin faltantes")
+                title = self.env._("No missing acts")
                 message = self.env._("No missing administrative acts")
                 notif_type = "success"
                 sticky = False
         else:
-            title = self.env._("Sin registros")
+            title = self.env._("No records")
             message = self.env._("No existing registries matching criteria")
             notif_type = "info"
             sticky = False

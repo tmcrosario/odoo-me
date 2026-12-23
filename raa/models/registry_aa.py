@@ -38,9 +38,11 @@ class RegistryAA(models.Model):
                 and not document_obj.main_topic_ids
                 and not document_obj.related_document_ids
                 and not document_obj.highlight_ids
+                and not document_obj.reference_document
             ):
                 super(RegistryAA, raa_obj).unlink()
-                document_obj.unlink()
+                # sudo: an empty act goes with its registry, no GD rights needed
+                document_obj.sudo().unlink()
             else:
                 super(RegistryAA, raa_obj).unlink()
         return True
