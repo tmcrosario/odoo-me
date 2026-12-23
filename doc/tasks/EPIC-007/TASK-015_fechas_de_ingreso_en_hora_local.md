@@ -1,12 +1,12 @@
 # EPIC-007 / TASK-015 — Validaciones de fecha de ingreso en hora local
 
-Estado: Draft Modo: L Riesgo: medio (cambia dos validaciones de fechas; sin modelos, ACL
+Estado: Done Modo: L Riesgo: medio (cambia dos validaciones de fechas; sin modelos, ACL
 ni datos nuevos) Módulo: `me` Responsable: sin asignar
 
 ## Asignación
 
-- Estado de toma: sin tomar (**en pausa a pedido del usuario, 2026-11-27: no implementar
-  hasta que el dev de `tmc` la analice**)
+- Estado de toma: tomada por la sesión de ME (2026-12-23). Estuvo en pausa desde 2026-11-27 hasta que el dev de
+  `tmc` la analizó; el usuario dio el OK el 2026-12-23 tras el pedido del dev (vía la sesión de `junco`).
 - Notas de coordinación: origen en IDEA 7 del brainstorming (hallazgos de la revisión
   del margen de 60 s, 2026-09-15). El tercer hallazgo de esa idea (`raa.entry.period`)
   es de `raa`: se deriva a su dev, no entra acá.
@@ -27,17 +27,17 @@ chico), pero **sin implementar** hasta que el dev de `tmc` la analice.
 
 ## Problemas verificados en el código (2026-11-27)
 
-1. `_check_intake_date_not_future` (`document_exp.py:461-464`) compara `intake_date` con
+1. `_check_intake_date_not_future` (`document_exp.py:479-483`) compara `intake_date` con
    `fields.Date.today()` (UTC). Entre las 21:00 y las 24:00 locales se acepta un ingreso
-   con fecha de **mañana**. La fecha del documento ya usa `fields.Date.context_today`
-   (`document_exp.py:890`): quedan inconsistentes.
-2. `_check_date_not_before_intake` (`document_movement.py:108-120`) compara
+   con fecha de **mañana**. (Barrido 2026-12-22: `me` ya no tiene un chequeo de la fecha del
+   documento con `context_today`; el de `tmc` también usa `today()`, ver más abajo.)
+2. `_check_date_not_before_intake` (`document_movement.py:113-125`) compara
    `record.date.date()` (fecha UTC del pase) con `intake_date` (fecha local). Un pase
    cargado entre las 21:00 y las 24:00 locales del día anterior al ingreso tiene fecha
    UTC igual al ingreso y se acepta. Como UTC va adelantado, no hay rechazos indebidos:
    solo se acepta algo que debería rechazarse.
 
-`_check_date_not_future` del pase (`document_movement.py:99-106`) compara `Datetime` con
+`_check_date_not_future` del pase (`document_movement.py:104-111`) compara `Datetime` con
 `Datetime.now()` en UTC: es correcto y no se toca.
 
 ## Alcance
@@ -66,19 +66,19 @@ No incluye:
 
 ## Acceptance criteria
 
-- [ ] Con el reloj a las 01:00 UTC y un usuario en `America/Argentina/Buenos_Aires`
+- [x] Con el reloj a las 01:00 UTC y un usuario en `America/Argentina/Buenos_Aires`
       (22:00 del día anterior), un `intake_date` igual a la fecha UTC (mañana,
       localmente) se **rechaza**.
-- [ ] Con el mismo reloj, un `intake_date` igual a la fecha local (hoy) se acepta.
-- [ ] Con ese reloj, un pase con fecha local anterior al ingreso (misma fecha UTC que el
+- [x] Con el mismo reloj, un `intake_date` igual a la fecha local (hoy) se acepta.
+- [x] Con ese reloj, un pase con fecha local anterior al ingreso (misma fecha UTC que el
       ingreso) se **rechaza**.
-- [ ] Un pase con fecha local igual o posterior al ingreso se acepta.
-- [ ] Sin zona horaria (UTC) el comportamiento es igual al de hoy.
-- [ ] Los pases automáticos del alta (con `Datetime.now()`) siguen creándose sin error
+- [x] Un pase con fecha local igual o posterior al ingreso se acepta.
+- [x] Sin zona horaria (UTC) el comportamiento es igual al de hoy.
+- [x] Los pases automáticos del alta (con `Datetime.now()`) siguen creándose sin error
       cerca de la medianoche.
-- [ ] Suite `/me` verde, con evidencia (`... of N tests`, N > 0).
-- [ ] Prueba manual de UI en `practica` (fecha de ingreso de mañana y pase anterior al
-      ingreso): rechazados con el mensaje de siempre.
+- [x] Suite `/me` verde, con evidencia (`... of N tests`, N > 0).
+- [x] Prueba manual de UI en `practica` (fecha de ingreso de mañana y pase anterior al
+      ingreso): rechazados con el mensaje de siempre (OK del usuario, 2026-12-23).
 
 ## Contexto para el análisis del dev de `tmc` (solo lectura, sin cambios en `tmc`)
 
@@ -87,11 +87,12 @@ quedar alineada):
 
 - `tmc/models/document.py:130` — `_check_date_not_future` compara la fecha del documento
   con `fields.Date.today()` (UTC): mismo problema que el punto 1. (`me` ya evita el
-  síntoma en `_update_document_date` con `context_today`.)
+  síntoma en `_update_document_date` con `context_today`: *barrido 2026-12-22: esa función ya
+  no existe en `me`, el chequeo de la fecha del documento vive solo en `tmc`*.)
 - `tmc/models/document.py:175` — `_check_period` acota el año del período con
   `fields.Date.today().year` (UTC): el 31/12 entre las 21:00 y las 24:00 locales acepta
   el período del año que viene.
-- `tmc/models/institutional_classifier.py:19` — el `selection` de `period` es una lista
+- `tmc/models/classifier.py:60` (antes `institutional_classifier.py:19`, renombrado) — el `selection` de `period` es una lista
   armada al importar el módulo (`datetime.now().year`), no una función: tras Año Nuevo
   no ofrece el año nuevo hasta reiniciar Odoo (mismo patrón que `raa.entry.period`). En
   `document.py:35` el `selection` sí es una función.
@@ -107,12 +108,16 @@ y `raa`?
 > a 14 locales, así que solo pega fuera de horario). Antes de tocar `me` queremos tu
 > análisis, porque el patrón también está en `tmc`: `document.py:130` (fecha del
 > documento no futura contra `Date.today()`), `document.py:175` (año del período contra
-> el año UTC) y `institutional_classifier.py:19` (selección de años armada al importar,
+> el año UTC) y `classifier.py:60` (antes `institutional_classifier.py`; selección de años armada al importar,
 > no se actualiza tras Año Nuevo). Preguntas: ¿se corrige en `tmc` y `me` lo reutiliza?,
 > ¿conviene un helper común de "hoy local"?, ¿se unifica el criterio de zona horaria
 > entre `tmc`, `me` y `raa`? El detalle está en esta card.
 
-**Respuesta del dev de `tmc`:** (pendiente)
+**Respuesta del dev de `tmc` (2026-12-23, vía la sesión de `junco`):** lo corrigió en `tmc` con
+`fields.Date.context_today` y pidió que `me` haga lo mismo en `_check_intake_date_not_future`. Es decir: se corrige en
+cada módulo con la fecha local del usuario, sin helper común. Los cambios del dev (en `origin/19.0`) todavía no se
+trajeron a las carpetas locales: `-u tmc_data` 19.0.1.4.0 falla en bases ya instaladas (UniqueViolation por los
+nodos CER y GAB sin xmlid) hasta que el dev agregue un pre-migrate.
 
 ## Riesgos y preguntas abiertas
 
@@ -126,12 +131,14 @@ y `raa`?
 
 ## Tests evidenciados
 
-PENDIENTE USER-RUN.
+Suite `/me` en `me_test` (con el `--addons-path` completo de `develop.yml`): `odoo.tests.result: 0 failed, 0 error(s)
+of 342 tests` (336 previos + 6 nuevos, clase `TestIntakeDatesInLocalTime`, con `freezegun`). Comprobación: con el código
+anterior, `--test-tags /me:TestIntakeDatesInLocalTime` da `2 failed ... of 6 tests` (los dos de rechazo); con el
+arreglo, los 6 pasan. Aplicado a `practica` (`-u me`, odoo reiniciado). Prueba manual de UI: OK del usuario (2026-12-23).
 
 ## Estado / próximo paso
 
-Draft, **en pausa**: el usuario eligió hacerla (opción A, prioridad baja) pero primero
-la analiza el dev de `tmc`. Sin código tocado. Retomar cuando ese análisis esté.
+Cerrada (2026-12-23).
 
 ## Resultado
 

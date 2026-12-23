@@ -160,7 +160,12 @@ movimiento:
 - debe ser el **poseedor** (`record.user_id == env.user`) — si no, `AccessError`;
 - solo campos en `_OPERATOR_EDITABLE_FIELDS = {fojas, user_id, legajo_id}` — si no,
   `AccessError`;
-- `legajo_id` solo si el destino es `LEG` — si no, `AccessError`.
+- `legajo_id` solo en un movimiento *Adjunto a Legajo* — si no, `AccessError`.
+
+Archivo y Adjunto a Legajo (EPIC-007/TASK-017) no tienen poseedor: archivarlos o adjuntarlos lo registra el
+poseedor actual como cualquier pase, pero **desarchivar, sacar del legajo o corregir el legajo** lo hace solo
+el Responsable (mismo mecanismo que el reingreso desde una oficina externa: el último movimiento no tiene
+poseedor). Los documentos relacionados del expediente los edita solo el Responsable.
 
 ### Reglas de poseedor (resumen #027/#028/#029)
 

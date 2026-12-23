@@ -2,7 +2,7 @@
 
 Baseline de tests relevado en EPIC-001/TASK-003; revalidado tras `junco:EPIC-011`,
 `junco:EPIC-015`, `EPIC-006/TASK-001/002`, `EPIC-004/TASK-002..006` +
-`EPIC-003/TASK-003/004`. **Estado al 2026-11-03: 29 clases, 293 métodos de test**, suite
+`EPIC-003/TASK-003/004`. **Estado al 2026-12-22: 33 clases, 342 tests en la suite**, suite
 verde.
 
 > ⚠️ **Flaky conocido:** `TestHasReentry021.test_is_internal_change_triggers_recompute`
@@ -14,7 +14,7 @@ verde.
 
 | Métrica                                |   Valor | De dónde sale                                                                                        |
 | -------------------------------------- | ------: | ---------------------------------------------------------------------------------------------------- |
-| **Línea de resultado** (la que usamos) | **293** | `odoo.tests.result: 0 failed, 0 error(s) of 293 tests`. Coincide con contar `def test_` en el fuente |
+| **Línea de resultado** (la que usamos) | **342** | `odoo.tests.result: 0 failed, 0 error(s) of 342 tests`. Coincide con contar `def test_` en el fuente |
 | `stats`                                |     312 | `odoo.tests.stats: me: 312 tests` — cuenta distinto                                                  |
 
 Citar siempre **la línea de resultado** y decir qué métrica es. Las cifras históricas de
@@ -27,15 +27,16 @@ sobre una DB que la instancia ya sirve (me1/me2) el runner recolecta **0 tests**
 falso). Desde la raíz del stack `odoo-docker-stack/`:
 
 ```bash
-# Crear me_test una vez (me arrastra tmc_data por dependencia)
-docker compose -f develop.yaml exec -T odoo odoo -d me_test -i me,raa \
-  --addons-path=/mnt/extra-addons/odoo-tmc,/mnt/extra-addons/odoo-tmc-data,/mnt/extra-addons/odoo-me,/mnt/extra-addons/odoo-junco,/mnt/addons/oca/server-tools,/mnt/addons/oca/web,/mnt/addons/oca/server-brand,/mnt/addons/oca/partner-contact \
+# Crear me_test una vez (me arrastra tmc_data por dependencia); si ya existe y quedó de antes del paso a 19.0,
+# borrarla antes (`docker compose -f develop.yml exec -T db dropdb -U odoo me_test`): `-u` no instala dependencias nuevas
+docker compose -f develop.yml exec -T odoo odoo -d me_test -i me,junco,raa \
+  --addons-path=/mnt/extra-addons/odoo-tmc,/mnt/extra-addons/odoo-tmc-data,/mnt/extra-addons/odoo-me,/mnt/extra-addons/odoo-junco,/mnt/extra-addons/odoo-tmc-customizations,/mnt/addons/oca/server-tools,/mnt/addons/oca/web,/mnt/addons/oca/server-brand,/mnt/addons/oca/partner-contact \
   --db_host=db --db_user=odoo --db_password=odoo --stop-after-init \
   --http-port=8169 --gevent-port=8173 --max-cron-threads=0 --log-level=warn
 
 # Correr la suite
-docker compose -f develop.yaml exec -T odoo odoo -d me_test -u me \
-  --addons-path=/mnt/extra-addons/odoo-tmc,/mnt/extra-addons/odoo-tmc-data,/mnt/extra-addons/odoo-me,/mnt/extra-addons/odoo-junco,/mnt/addons/oca/server-tools,/mnt/addons/oca/web,/mnt/addons/oca/server-brand,/mnt/addons/oca/partner-contact \
+docker compose -f develop.yml exec -T odoo odoo -d me_test -u me \
+  --addons-path=/mnt/extra-addons/odoo-tmc,/mnt/extra-addons/odoo-tmc-data,/mnt/extra-addons/odoo-me,/mnt/extra-addons/odoo-junco,/mnt/extra-addons/odoo-tmc-customizations,/mnt/addons/oca/server-tools,/mnt/addons/oca/web,/mnt/addons/oca/server-brand,/mnt/addons/oca/partner-contact \
   --db_host=db --db_user=odoo --db_password=odoo --test-tags /me --stop-after-init \
   --http-port=8169 --gevent-port=8173 --max-cron-threads=0 --log-level=test
 ```
@@ -44,12 +45,13 @@ Verificar la **línea de resultado**: `... of N tests` con **N > 0** y
 `0 failed, 0 error(s)`. `--addons-path` siempre explícito (sin él corre 0 tests =
 **verde falso**) **y completo**: desde la **tmc 19.0 (2026-07-23)** `tmc` depende de
 módulos OCA (`web_tree_many2one_clickable` de OCA/web, `remove_odoo_enterprise` de
-OCA/server-brand) → **sin las rutas `/mnt/addons/oca/*` tmc no carga y todo el grafo
+OCA/server-brand) y de `web_classic_form_buttons` (`odoo-tmc-customizations`) → **sin las rutas
+`/mnt/addons/oca/*` ni `odoo-tmc-customizations` tmc no carga y todo el grafo
 (`me`/`junco`/`raa`) se saltea**. Síntomas: `KeyError: 'tmc.dependence_order'` en
 `odoo shell`; "Some modules are not loaded ['junco','me','raa','tmc','tmc_data']" en el
 server. Si el módulo OCA falta en la **imagen**:
-`docker compose -f develop.yaml build --no-cache --pull` (re-clona los repos OCA). Si la
-**DB de test es anterior al salto** (p.ej. `me_test`), correr **una vez** `-u tmc,me`:
+`docker compose -f develop.yml build --no-cache --pull` (re-clona los repos OCA). Si la
+**DB de test es anterior al salto** (p.ej. `me_test`), lo más seguro es reconstruirla (`dropdb` + `-i me,junco,raa`; verificado el 2026-12-22 con el paso a 19.0, suite 342 tests). Alternativa: correr **una vez** `-u tmc,me`:
 actualizar `tmc` instala sus deps OCA nuevas — `-u me` solo **no** lo hace (carga el
 grafo sin instalar deps ajenas) y el síntoma es el mismo `0 tests of 0` **aun con el
 path completo**. Copiar el path del `command:` de `develop.yml`. Para una clase puntual:
@@ -73,8 +75,8 @@ path completo**. Copiar el path del `command:` de `develop.yml`. Para una clase 
 | `TestJurisdictionConditional012` |   8 | jurisdicción condicional por origen (TMC/CM auto, DEM)                                                                                                                                                                                                                                                                                                                                                                                                                                                         | #012                     |
 | `TestHasReentry021`              |  10 | reingreso institucional (`is_internal` / `has_reentry`)                                                                                                                                                                                                                                                                                                                                                                                                                                                        | #021                     |
 | `TestSearchFilters022023024`     |  12 | filtros de búsqueda de expedientes; **EPIC-004/TASK-006**: el filtro "Sin clasificar" (`main_topic_ids = False`) encuentra los expedientes sin tema                                                                                                                                                                                                                                                                                                                                                            | #022/#023/#024           |
-| `TestArchivoDependence025`       |   6 | "Archivo" como destino de movimiento                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | #025                     |
-| `TestLegajoDependence026`        |  14 | movimiento a Legajo + `legajo_id` (de tipo Legajo, obligatorio con destino LEG); **EPIC-006/TASK-002**: `current_legajo_id` (indicador "En Legajo X" del último movimiento — en legajo/se movió/varios/sin legajo) + domain del filtro "Adjuntos a Legajo"                                                                                                                                                                                                                                                     | #026                     |
+| `TestArchivoDependence025`       |  13 | `ARCH` en el nomenclador (existe, interno, hijo de TMC); **EPIC-007/TASK-017:** `ARCH` y el nodo `tmc_dependence_tmc_sub` no se aceptan como destino de un pase (**TASK-018**); movimiento *Archivo* sin destino ni poseedor, estado *Archivado*, reingreso desde afuera, desarchivar con origen = última oficina | #025, TASK-017 |
+| `TestLegajoDependence026`        |  18 | `LEG` en el nomenclador; **EPIC-007/TASK-017:** `LEG` no se acepta como destino; movimiento *Adjunto a Legajo* con `legajo_id` obligatorio y de tipo Legajo, sin destino ni poseedor, estado *Adjunto a Legajo*, legajos relacionados acumulados sin duplicar; `current_legajo_id`, filtro por estado y reingreso | #026, EPIC-006/TASK-002, TASK-017 |
 | `TestMovementDefaultGet`         |   4 | `default_get` de `me.document_movement`                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | —                        |
 | `TestMovementPoseedor027`        |  17 | solo el poseedor registra nuevos pases, por formulario y por `create()` directo (EPIC-007/TASK-006); un pase externo no lleva poseedor (TASK-011)                                                                                                                                                                                                                                                                                                                                                              | #027                     |
 | `TestMovementCorrection028`      |  19 | corrección del último movimiento manual (campos editables)                                                                                                                                                                                                                                                                                                                                                                                                                                                     | #028                     |
@@ -117,6 +119,10 @@ path completo**. Copiar el path del `command:` de `develop.yml`. Para una clase 
 | `TestLicitacionSubtopic`    |  13 | **TASK-004:** el subtema de Licitación se acota a Privada/Pública vía `allowed_secondary_topic_ids` (solo esos 2, no los 25 de GD; una "etapa" no se ofrece pero sigue colgando de Licitación — guardrail junco; reacciona al proxy; no-regresión; Concurso vacío/oculto). **TASK-005:** subtema **requerido** para Licitación (sin subtema→raise, con→ok, concurso/directa→ok, reclasificar/quitar subtema→raise, y **licitación vieja sin subtema sobrevive al `-u` y es editable** — validación en create/write, no `@api.constrains`) | EPIC-004/TASK-004 + TASK-005 |
 | `TestPurchaseFirstMovement` |   9 | **EPIC-007/TASK-012:** el 1er pase de Licitación / Concurso de Precios / Contratación Directa con origen DEM sale de Compras y Suministros (`dependence_id` sigue DEM, ambos pases automáticos); CM y TMC no cambian; DEM sin tema y Nota conservan su origen; cambiar el tema después no toca el pase; sin reentry                                                                                                                                                                                                                       | EPIC-007/TASK-012            |
 | `TestCurrentFojas`          |   6 | **EPIC-007/TASK-013:** `current_fojas` = ingreso tras el alta; sigue al último pase sin tocar el valor de ingreso; corregir el último pase lo actualiza; sin pases cae al ingreso; no se almacena; el form lo muestra solo con el expediente guardado                                                                                                                                                                                                                                                                                     | EPIC-007/TASK-013            |
+| `TestIntakeDateMirroredInRaa` | 4 | **EPIC-007/TASK-016:** el registro RAA se crea con `entry_date` = `intake_date`; corregir el ingreso lo actualiza (y `tmc.document.entry_date`); escribir otros campos no lo toca; la migración 19.0.1.0.3 alinea los registros existentes y es idempotente | EPIC-007/TASK-016 |
+| `TestArchiveLegajoPermissions` | 6 | **EPIC-007/TASK-017:** el poseedor archiva y adjunta a legajo (sin poseedor resultante); un no poseedor no puede; el operador no desarchiva, el Responsable sí (origen = última oficina) |
+| `TestArchiveLegajoMigration` | 2 | **EPIC-007/TASK-017:** la migración 19.0.1.0.4 convierte los pases a `ARCH`/`LEG` en tipos *Archivo*/*Adjunto a Legajo*, recalcula el estado, suma el legajo a los relacionados y es idempotente |
+| `TestIntakeDatesInLocalTime` | 6 | **EPIC-007/TASK-015:** con reloj fijo (`freezegun`, 01:00 UTC = 22:00 locales en Buenos Aires): un ingreso con la fecha UTC de mañana se rechaza, con la fecha local de hoy se acepta; un pase cuya fecha local es anterior al ingreso se rechaza (misma fecha UTC), con fecha local igual se acepta; los pases automáticos se crean cerca de la medianoche local; un usuario en UTC conserva el comportamiento de hoy |
 
 > ⚠️ **`test_me_privilege_ladder_order` asserta el orden `[Read Only, User, Manager]` Y
 > que los ranks sean estrictamente crecientes — las dos cosas, a propósito.** El assert

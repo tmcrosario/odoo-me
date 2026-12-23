@@ -42,7 +42,7 @@ Configuración persistente del proyecto odoo-me.
 - Comando de tests: **no se duplica acá**. El canónico y sus trampas viven en
   [`doc/project/me/tests_plan.md`](../project/me/tests_plan.md) → sección "Comando
   canónico". Lo que no se negocia: DB de test **dedicada y no servida** (`me_test`),
-  `--addons-path` explícito **y completo** (las 8 rutas, incluidas las 4 de OCA) y
+  `--addons-path` explícito **y completo** (las 10 rutas de `develop.yml`: incluidas `odoo-tmc-customizations` y las 5 de OCA) y
   verificar la línea de resultado `... of N tests` con **N > 0**. Sin eso el runner
   recolecta **0 tests** (verde falso).
 - Docker disponible: sí

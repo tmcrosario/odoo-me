@@ -16,10 +16,10 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#. module: me
 # ---------------------------------------------------------------------------
 # Module category and privilege
 # ---------------------------------------------------------------------------
-#. module: me
 #: model:ir.module.category,name:me.module_category_me
 #: model:res.groups.privilege,name:me.res_groups_privilege_me
 msgid "ME"
@@ -30,10 +30,10 @@ msgstr "Mesa de Entradas"
 msgid "Document Intake Management System"
 msgstr "Sistema de Mesa de Entradas"
 
+#. module: me
 # ---------------------------------------------------------------------------
 # Groups
 # ---------------------------------------------------------------------------
-#. module: me
 #: model:res.groups,name:me.group_user
 msgid "User"
 msgstr "Usuario"
@@ -48,10 +48,10 @@ msgstr "Responsable"
 msgid "Read Only"
 msgstr "Sólo Lectura"
 
+#. module: me
 # ---------------------------------------------------------------------------
 # Menus
 # ---------------------------------------------------------------------------
-#. module: me
 #: model:ir.ui.menu,name:me.me_menu
 msgid "Intake Register"
 msgstr "Mesa de Entradas"
@@ -68,10 +68,10 @@ msgstr "Registro de Expedientes"
 msgid "Create a new expediente"
 msgstr "Crear un nuevo expediente"
 
+#. module: me
 # ---------------------------------------------------------------------------
 # me.document_exp — field labels
 # ---------------------------------------------------------------------------
-#. module: me
 #: model:ir.model.fields,field_description:me.field_tmc_document_exp__computed_name
 #: model_terms:ir.ui.view,arch_db:me.document_exp_view_form
 msgid "Expediente Name"
@@ -198,10 +198,10 @@ msgstr "Reparticiones Permitidas"
 msgid "Allowed EXP Topics"
 msgstr "Temas Permitidos EXP"
 
+#. module: me
 # ---------------------------------------------------------------------------
 # me.document_exp — view labels (XML overrides)
 # ---------------------------------------------------------------------------
-#. module: me
 #: model:ir.model,name:me.model_tmc_document
 #: model_terms:ir.ui.view,arch_db:me.document_exp_view_tree
 msgid "Document"
@@ -260,6 +260,7 @@ msgstr "Interna"
 
 #. module: me
 #: model:ir.model.fields,help:me.field_tmc_dependence__is_internal
+#: model:ir.model.fields,help:me.field_me_document_movement__destination_is_internal
 msgid ""
 "True when this dependence belongs to the Tribunal (internal routing unit). "
 "Used to detect institutional reentry in expediente movement sequences."
@@ -308,16 +309,17 @@ msgstr "Licitación"
 msgid "True when the expediente's main topic is Licitación."
 msgstr "Verdadero cuando el tema principal del expediente es Licitación."
 
+#. module: me
 # ---------------------------------------------------------------------------
 # me.document_movement — field labels
 # ---------------------------------------------------------------------------
-#. module: me
 #: model:ir.model,name:me.model_me_document_movement
 msgid "Expediente Movement"
 msgstr "Movimiento de Expediente"
 
 #. module: me
 #: model:ir.model.fields,field_description:me.field_me_document_movement__expediente_id
+#: model:ir.model.fields,field_description:me.field_me_document_movement__document_exp_id
 msgid "Expediente"
 msgstr "Expediente"
 
@@ -365,11 +367,11 @@ msgstr ""
 "Usuario Odoo que queda a cargo del expediente en la dependencia destino de "
 "este movimiento"
 
+#. module: me
+#. odoo-python
 # ---------------------------------------------------------------------------
 # Validation errors — me.document_exp
 # ---------------------------------------------------------------------------
-#. module: me
-#. odoo-python
 #: code:addons/me/models/document_exp.py:0
 #, python-format
 msgid "The document date is required."
@@ -420,11 +422,11 @@ msgid ""
 msgstr ""
 "Ya existe un expediente con estos datos. Por favor, verifique la información."
 
+#. module: me
+#. odoo-python
 # ---------------------------------------------------------------------------
 # Validation errors — me.document_movement
 # ---------------------------------------------------------------------------
-#. module: me
-#. odoo-python
 #: code:addons/me/models/document_movement.py:0
 #, python-format
 msgid "Movement date cannot be in the future."
@@ -457,11 +459,6 @@ msgid "Legajo"
 msgstr "Legajo"
 
 #. module: me
-#: model:ir.model.fields,field_description:me.field_me_document_movement__destination_abbreviation
-msgid "Destination Abbreviation"
-msgstr "Abreviación del Destino"
-
-#. module: me
 #: model:ir.model.fields,field_description:me.field_me_document_movement__destination_is_internal
 msgid "Destination Is Internal"
 msgstr "El Destino es Interno"
@@ -487,14 +484,6 @@ msgstr "Solo se puede registrar un pase nuevo por expediente a la vez."
 #, python-format
 msgid "Only the current holder of the expediente can correct a movement."
 msgstr "Solo el poseedor actual del expediente puede corregir este movimiento."
-
-#. module: me
-#. odoo-python
-#: code:addons/me/models/document_movement.py:0
-msgid ""
-"The legajo can only be set on movements with destination 'Adjunto a Legajo'."
-msgstr ""
-"El legajo solo puede cargarse en movimientos con destino 'Adjunto a Legajo'."
 
 #. module: me
 #: model:ir.model.fields,field_description:me.field_tmc_dependence__default_responsible_id
@@ -572,15 +561,14 @@ msgstr ""
 
 #. module: me
 #: model_terms:ir.ui.view,arch_db:me.document_exp_view_search
+#: model:ir.model.fields.selection,name:me.selection__tmc_document_exp__state__in_legajo
 msgid "Attached to Legajo"
-msgstr "Adjuntos a Legajo"
+msgstr "Adjunto a Legajo"
 
 #. module: me
 #: model_terms:ir.ui.view,arch_db:me.document_exp_view_form
-msgid ""
-"<i class=\"fa fa-paperclip me-1\" role=\"img\" aria-label=\"Legajo\"/>In Legajo"
-msgstr ""
-"<i class=\"fa fa-paperclip me-1\" role=\"img\" aria-label=\"Legajo\"/>En Legajo"
+msgid "<i class=\"fa fa-paperclip me-1\" role=\"img\" aria-label=\"Legajo\"/>In Legajo"
+msgstr "<i class=\"fa fa-paperclip me-1\" role=\"img\" aria-label=\"Legajo\"/>En Legajo"
 
 #. module: me
 #: model_terms:ir.ui.view,arch_db:me.document_exp_view_search
@@ -706,12 +694,12 @@ msgstr "Es Automático"
 #: model:ir.model.fields,help:me.field_tmc_document_exp__jurisdiction_dependence_id
 msgid ""
 "Jurisdiction dependence for this expediente. For DEM origin it is left empty "
-"at intake and written later by JUNCO via _set_origin_from_junco()"
-". TMC/CM auto-assign it in create()."
+"at intake and written later by JUNCO via _set_origin_from_junco(). TMC/CM "
+"auto-assign it in create()."
 msgstr ""
 "Dependencia de jurisdicción de este expediente. En origen DEM queda vacía al "
-"ingreso y la completa JUNCO después mediante _set_origin_from_junco()"
-". TMC/CM la asignan solos en create()."
+"ingreso y la completa JUNCO después mediante _set_origin_from_junco(). TMC/CM"
+" la asignan solos en create()."
 
 #. module: me
 #: model:ir.model.fields,field_description:me.field_me_document_movement__write_uid
@@ -779,13 +767,11 @@ msgstr ""
 msgid ""
 "True when the expediente's main topic is Nota. Notas never reach JUNCO (it "
 "only offers purchase topics), so for DEM origin ME loads the "
-"jurisdiction/source itself at intake instead of ceding them"
-"."
+"jurisdiction/source itself at intake instead of ceding them."
 msgstr ""
 "Verdadero cuando el tema principal del expediente es Nota. Las Notas nunca "
 "llegan a JUNCO (solo ofrece temas de compra), por lo que en origen DEM ME "
-"carga la jurisdicción y la repartición en el ingreso en lugar de cederlas"
-"."
+"carga la jurisdicción y la repartición en el ingreso en lugar de cederlas."
 
 #. module: me
 #: model:ir.model.fields,help:me.field_tmc_dependence__default_responsible_id
@@ -826,15 +812,18 @@ msgstr "Los pases automáticos no se pueden crear manualmente."
 #. odoo-python
 #: code:addons/me/models/dependence.py:0
 msgid "Only an Intake Register manager can change the routing settings."
-msgstr "Solo un responsable de Mesa de Entradas puede cambiar la configuración de pases."
+msgstr ""
+"Solo un responsable de Mesa de Entradas puede cambiar la configuración de "
+"pases."
 
 #. module: me
 #. odoo-python
 #: code:addons/me/models/document.py:0
 msgid ""
-"Only an Intake Register manager can delete a document that has an "
-"expediente."
-msgstr "Solo un responsable de Mesa de Entradas puede eliminar un documento que tiene un expediente."
+"Only an Intake Register manager can delete a document that has an expediente."
+msgstr ""
+"Solo un responsable de Mesa de Entradas puede eliminar un documento que tiene"
+" un expediente."
 
 #. module: me
 #. odoo-python
@@ -863,16 +852,12 @@ msgstr "Este asunto no está permitido para un expediente."
 #. module: me
 #. odoo-python
 #: code:addons/me/models/document.py:0
-msgid "A document that has an expediente can only be edited from the Intake Register."
+msgid ""
+"A document that has an expediente can only be edited from the Intake "
+"Register."
 msgstr ""
 "Un documento que tiene un expediente solo puede editarse desde Mesa de "
 "Entradas."
-
-#. module: me
-#. odoo-python
-#: code:addons/me/models/document_movement.py:0
-msgid "The legajo is required when the destination is 'Adjunto a Legajo'."
-msgstr "El legajo es obligatorio cuando el destino es 'Adjunto a Legajo'."
 
 #. module: me
 #. odoo-python
@@ -885,3 +870,126 @@ msgstr "El legajo debe ser un documento de tipo Legajo."
 #: code:addons/me/models/document_exp.py:0
 msgid "Unnamed Document"
 msgstr "Documento sin nombre"
+
+#. module: me
+#: model:ir.model.fields.selection,name:me.selection__me_document_movement__movement_type__archive
+msgid "Archive"
+msgstr "Archivo"
+
+#. module: me
+#. odoo-python
+#: code:addons/me/models/document_movement.py:0
+msgid "Archive and Attach to Legajo movements have no destination dependence."
+msgstr ""
+"Los movimientos de Archivo y Adjunto a Legajo no tienen dependencia de "
+"destino."
+
+#. module: me
+#. odoo-python
+#: code:addons/me/models/document_movement.py:0
+msgid ""
+"Archive and Legajo are not destinations: use the corresponding movement type."
+msgstr ""
+"Archivo y Legajo no son destinos: usar el tipo de movimiento correspondiente."
+
+#. module: me
+#: model:ir.model.fields.selection,name:me.selection__tmc_document_exp__state__archived
+#: model_terms:ir.ui.view,arch_db:me.document_exp_view_search
+msgid "Archived"
+msgstr "Archivado"
+
+#. module: me
+#: model:ir.model.fields.selection,name:me.selection__tmc_document_exp__state__at_tribunal
+#: model_terms:ir.ui.view,arch_db:me.document_exp_view_search
+msgid "At the Tribunal"
+msgstr "En el Tribunal"
+
+#. module: me
+#: model:ir.model.fields.selection,name:me.selection__me_document_movement__movement_type__legajo
+msgid "Attach to Legajo"
+msgstr "Adjunto a Legajo"
+
+#. module: me
+#: model:ir.model.fields,help:me.field_tmc_document_exp__current_legajo_id
+msgid ""
+"Legajo of the last movement, when it is an 'Attach to Legajo' movement. Empty"
+" otherwise."
+msgstr ""
+"Legajo del último movimiento, cuando es un movimiento 'Adjunto a Legajo'. "
+"Vacío en otro caso."
+
+#. module: me
+#: model:ir.model.fields,field_description:me.field_me_document_movement__movement_type
+msgid "Movement Type"
+msgstr "Tipo de Movimiento"
+
+#. module: me
+#: model:ir.model.fields.selection,name:me.selection__tmc_document_exp__state__outside
+#: model_terms:ir.ui.view,arch_db:me.document_exp_view_search
+msgid "Outside the Tribunal"
+msgstr "Fuera del Tribunal"
+
+#. module: me
+#: model:ir.model.fields,field_description:me.field_tmc_document_exp__state
+#: model_terms:ir.ui.view,arch_db:me.document_exp_view_search
+msgid "Status"
+msgstr "Estado"
+
+#. module: me
+#: model:ir.model.fields,help:me.field_tmc_document_exp__state
+msgid "Status given by the last registered movement of the expediente."
+msgstr "Estado dado por el último movimiento registrado del expediente."
+
+#. module: me
+#. odoo-python
+#: code:addons/me/models/document_movement.py:0
+msgid "The destination dependence is required."
+msgstr "La dependencia de destino es obligatoria."
+
+#. module: me
+#. odoo-python
+#: code:addons/me/models/document_movement.py:0
+msgid "The legajo can only be set on 'Attach to Legajo' movements."
+msgstr "El legajo solo puede indicarse en movimientos 'Adjunto a Legajo'."
+
+#. module: me
+#. odoo-python
+#: code:addons/me/models/document_movement.py:0
+msgid "The legajo is required when the movement is 'Attach to Legajo'."
+msgstr "El legajo es obligatorio cuando el movimiento es 'Adjunto a Legajo'."
+
+#. module: me
+#: model:ir.model.fields.selection,name:me.selection__me_document_movement__movement_type__transfer
+msgid "Transfer"
+msgstr "Pase"
+
+#. module: me
+#: model:ir.model.fields,help:me.field_me_document_movement__movement_type
+msgid ""
+"Transfer: moves the expediente to a destination dependence. Archive and "
+"Attach to Legajo keep it in the Tribunal with no destination dependence and "
+"no holder."
+msgstr ""
+"Pase: mueve el expediente a una dependencia de destino. Archivo y Adjunto a "
+"Legajo lo mantienen en el Tribunal sin dependencia de destino ni poseedor."
+
+#. module: me
+#: model:ir.model.fields,help:me.field_tmc_document_exp__is_currently_internal
+msgid ""
+"True when the last registered movement of the expediente has a destination "
+"that belongs to the Tribunal (is_internal=True), or is an archive / attach to"
+" legajo movement."
+msgstr ""
+"Verdadero cuando el último movimiento registrado del expediente tiene un "
+"destino que pertenece al Tribunal (is_internal=True), o es un movimiento de "
+"archivo / adjunto a legajo."
+
+#. module: me
+#. odoo-python
+#: code:addons/me/models/document_movement.py:0
+msgid ""
+"This dependence is a classifier node, not an office, and cannot be a "
+"destination."
+msgstr ""
+"Esta dependencia es un nodo del clasificador, no una oficina, y no puede ser "
+"un destino."

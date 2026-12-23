@@ -61,6 +61,8 @@ vive en ME o en JUNCO (que ahora gestiona esos datos para DEM)?
 
 ## IDEA 2 - Subtema de Licitación: 25 hijos que mezclan subtipo con etapas del proceso
 
+> *Barrido 2026-12-22: se quitaron los números de línea de `odoo-junco` (el código se movió con el paso a 19.0); quedan solo los nombres.*
+
 > **IMPLEMENTADO** (opción B1) → ver **EPIC-004/TASK-004** (Done, 2026-07-30).
 > Licitación acotada a Privada/Pública del lado de ME (domain de vista, sin tocar
 > `tmc_data`), coordinado y confirmado con junco. Se deja acá como referencia (el
@@ -107,7 +109,7 @@ El encuadre original de arriba ("las 23 son eventos del proceso, territorio de J
   (los vaciaría). Ese camino tampoco sirve.
 
 **JUNCO consume el subtema (riesgo de correctitud, no solo UX):**
-`junco.purchase_process` (`purchase_process.py` ~l.686-697) lee `exp.secondary_topic_id`
+`junco.purchase_process` (`purchase_process.py`) lee `exp.secondary_topic_id`
 y compara por XML ID contra `tmc_document_topic_licitacion_publica` / `_privada` para
 derivar el subtipo del proceso. Si al cargar la Licitación el usuario elige una de las
 **23 etapas** en vez de Privada/Pública, **la derivación de JUNCO no matchea** →
@@ -170,13 +172,13 @@ Investigación adversarial de 2 lentes sobre `odoo-junco` (consumo real + impact
 recorte):
 
 - **JUNCO lee el subtema en UN solo lugar de producción:**
-  `_derive_process_type_from_exp` (`purchase_process.py:692-699`) —
+  `_derive_process_type_from_exp` (`purchase_process.py`) —
   `publica→public_tender`, `privada→private_tender`, cualquier otra cosa
   (etapa/vacío)→`False`. **No escribe** el subtema en ningún lado (solo
   `_persist_dem_origin` escribe jurisdicción/origen). Ninguna vista de junco pone domain
   sobre el campo.
 - **JUNCO ya exige Privada/Pública hoy:** el gate `_set_current_expediente_id`
-  (`:751-758`) lanza `UserError` ("Correct the classification in ME first") si la
+  lanza `UserError` ("Correct the classification in ME first") si la
   derivación da `False`. → El recorte de ME (B1) **alinea con un requisito que ya
   existe** y vuelve ese error **inalcanzable** para expedientes nuevos. **Sin regresión,
   sin migrar dato** (los preexistentes con subtema "etapa" junco ya los tolera/rechaza
@@ -185,7 +187,7 @@ recorte):
 - **⚠️ Guardrail (único riesgo, condicional):** junco depende de que las "etapas" sigan
   siendo **hijos de `tmc_document_topic_licitacion`**, pero vía **otro campo** —
   `junco.process_event.document_topic_id`, cuyo dropdown de "Actos" sale de
-  `licitacion.child_ids` (`process_event.py:206-217`). Por eso el recorte **DEBE ser B1
+  `licitacion.child_ids` (`process_event.py`). Por eso el recorte **DEBE ser B1
   (domain de vista en ME)** y **NO tocar `tmc_data`**. Reestructurar el árbol rompería
   el dropdown de Actos y la derivación de estado/`call_document` de junco. (Refuerza
   descartar B2-reestructuración; un flag aditivo sería inocuo, pero B1 es más simple y
@@ -370,6 +372,8 @@ siguen con "Departamento Ejecutivo".
 
 ## IDEA 5 - Indicar "En Legajo Nº XXXX" cuando el expediente está adjunto a un legajo
 
+> *Barrido 2026-12-22: el análisis de abajo habla de `legajo_number` / `current_legajo_number`; en 19.0 son `legajo_id` (un `tmc.document` de tipo LEG) y `current_legajo_id`.*
+
 > **IMPLEMENTADO** → ver **EPIC-006/TASK-002** (Done, 2026-08-05). Label en el form
 > (estado actual, del último movimiento) + filtro "Adjuntos a Legajo" en la lista. Se
 > deja acá como referencia.
@@ -440,27 +444,30 @@ que no la cumplen.
 > **No se tocaron** (fuera de alcance); verificados leyendo el código. El proceso Odoo
 > corre en UTC.
 
-> **2026-11-27:** los dos primeros ítems de `me` pasaron a **EPIC-007/TASK-015** (Draft,
-> en pausa: el usuario eligió hacerla con prioridad baja, pero antes la analiza el dev
-> de `tmc`). En horario laboral (7:00-14:00 locales) no se disparan.
+> **2026-11-27:** los dos primeros ítems de `me` pasaron a **EPIC-007/TASK-015**. En horario
+> laboral (7:00-14:00 locales) no se disparan.
+> **2026-12-23:** el dev de `tmc` ya lo corrigió en `tmc` con `context_today` y pidió lo mismo en `me`; el
+> usuario dio el OK y la TASK-015 está Done.
 
 ### Pendiente
 
-- [ ] **`intake_date` no futura se chequea contra la fecha UTC** (`document_exp.py:437`,
-      `fields.Date.today()`), mientras que la fecha del documento usa la del usuario
-      (`:851`, `fields.Date.context_today`). Entre las 21:00 y las 24:00 (Argentina,
+- [x] **`intake_date` no futura se chequea contra la fecha UTC** → **Resuelto (TASK-015, `7e7f8e0`):** usa `context_today`.
+      Texto original: (`document_exp.py:481`,
+      `fields.Date.today()`; ya no hay en `me` un chequeo de la fecha del documento con
+      `context_today`: el de `tmc`, `document.py:130`, también usa `today()`). Entre las 21:00 y las 24:00 (Argentina,
       UTC-3) la fecha UTC ya es "mañana" → se puede cargar un ingreso con la fecha de
       **mañana** y pasa. Candidato: usar `context_today`. Toca una validación → AC antes
       de código.
-- [ ] **`raa.entry.period` se calcula al levantar el servidor**
-      (`raa/wizards/entry.py:25`, `default=str(date.today().year)` sin lambda): después
-      de Año Nuevo el wizard sigue proponiendo el año anterior hasta reiniciar Odoo.
-      Candidato: default con lambda / `context_today`.
-- [ ] **`_check_date_not_before_intake` compara la fecha UTC del pase con
+- [x] **`raa.entry.period` se calcula al levantar el servidor** (de `raa`).
+  → **Corregido en el código (verificado 2026-12-22):** `raa/wizards/entry.py` ya usa
+  `default=lambda self: str(fields.Date.context_today(self).year)`. El test lo agregó el dev
+  de `raa` (`test_default_period_is_the_local_year`, `7ee0917`); EPIC-007/TASK-004 Done (2026-12-23).
+- [x] **`_check_date_not_before_intake` compara la fecha UTC del pase con
       `intake_date`** (que es una fecha local). UTC va 3 horas adelante de Argentina: un
       pase cargado entre las 21:00 y las 24:00 del día anterior al ingreso ya tiene
       fecha UTC igual al ingreso y se acepta. Sale de leer el código; no se reprodujo en
       vivo. Candidato: convertir la fecha del pase a la del usuario antes de comparar.
+      **Resuelto (TASK-015, `7e7f8e0`).**
 
 ## IDEA 8 - Regla de poseedor: ¿también al crear un movimiento directo?
 
@@ -520,14 +527,15 @@ en una instancia en inglés se verían en español.
 
 ### Pendiente
 
-- [ ] **`me`:** `string="Nota"` del campo `is_nota` (`document_exp.py`),
-      `string="Origen"` del panel de búsqueda (`document_exp_views.xml`) y la
-      descripción `Mesa de Entrada` de la categoría (`me_groups.xml`). Pasar el original
-      a inglés (`Note`, `Origin`, `Intake Register`) y ajustar el `.po`; revisar tests
-      que busquen esas cadenas.
+- [ ] **`me`:** `string="Nota"` del campo `is_nota` (`document_exp.py:155`) y
+      `string="Origen"` del panel de búsqueda (`document_exp_views.xml:221`). Pasar el
+      original a inglés (`Note`, `Origin`) y ajustar el `.po`; revisar tests que busquen
+      esas cadenas. *(Barrido 2026-12-22: el tercer texto, `Mesa de Entrada` en
+      `me_groups.xml`, ya no está; la categoría se llama `ME`.)*
 - [ ] **`raa`** (derivar al dev de `raa`): `string="Dependencia"` y `string="Período"`
-      en `registry_aa_views.xml`, y `"Buscar por Numeración Máxima"` en
-      `search_missing_views.xml`, que además no tiene traducción (`msgstr` vacío).
+      en `registry_aa_views.xml`. *(Barrido 2026-12-22: `"Buscar por Numeración Máxima"`
+      sigue con original en español en `search_missing_views.xml`, pero ya tiene entrada
+      en el `.po` de `raa`.)*
 
 ## IDEA 11 - Aviso al elegir un poseedor sin permiso ME / User (mejora posible, 2026-10-26)
 
@@ -548,15 +556,19 @@ Hoy nada avisa en el momento de elegir.
 
 ## IDEA 12 - Nodo `tmc_dependence_tmc_sub` sin marcar como interno (2026-10-30)
 
-> Registrada 2026-10-30 al revisar el nomenclador (EPIC-007/TASK-010). **Sin decidir.**
+> Registrada 2026-10-30 al revisar el nomenclador (EPIC-007/TASK-010). **RESUELTA 2026-12-23** → **EPIC-007/TASK-018**
+> (Done): el nodo no se marca interno, simplemente no se ofrece ni se acepta como destino.
 
-### Pendiente
+### Análisis y resolución (2026-12-23)
 
-- [ ] Las dependencias del Tribunal son las del código 1.13.xx; SEC y Contadores
-      Fiscales ya se marcaron como internas. Queda `tmc_dependence_tmc_sub` (1.13.01,
-      sin abreviatura), con `is_internal` vacío. Confirmar si es una dependencia a la
-      que se hacen pases o solo un nodo del árbol; si lo primero, marcarlo igual que las
-      otras (dato + migración).
+- `tmc_dependence_tmc_sub` es el nodo 1.13.01 del clasificador institucional municipal: el subnivel `.01` que repite
+  la jurisdicción (mismo patrón que 1.05.01, 1.08.01, etc.), no una oficina del Tribunal. Las oficinas reales
+  (1.13.02 a 1.13.14) son agregados propios del Tribunal, fuera del clasificador oficial.
+- Uso real: 0 pases y 0 documentos en `migracion` y `practica`; la conciliación 2026 le cuenta 0 documentos.
+- Riesgo: elegido por error como destino dejaba el expediente "Fuera del Tribunal", sin poseedor, y el pase siguiente
+  contaba como reingreso.
+- Decisión del usuario: no se hacen pases "al Tribunal" como unidad; **opción B** (no ofrecerlo ni aceptarlo como
+  destino), sin marcarlo interno y sin migración.
 
 ## IDEA 13 - Licitación: el 1er pase sale de Compras y Suministros (pedido del usuario, 2026-11-03)
 
@@ -661,3 +673,182 @@ decidió dejarlo como idea.
 
 - [ ] ¿Se hace? (decisión pendiente del usuario)
 - [ ] Si se hace: ¿estricta o solo lo enviado?
+
+## IDEA 16 - Archivo y Adjunto a Legajo como estados y no como dependencias (pedido del usuario, 2026-12-15)
+
+> Registrada 2026-12-15. **En diseño (2026-12-22)** → **EPIC-007/TASK-017** (Done, 2026-12-23).
+
+### Resumen
+
+Pensar que los movimientos **Archivo** (`ARCH`) y **Adjunto a Legajo** (`LEG`) sean **estados** del expediente y no
+dependencias del clasificador (nomenclador): hoy se registran como pases cuyo destino es una `tmc.dependence`.
+
+### Qué hay hoy (referencia, sin decidir nada)
+
+- `LEG` y `ARCH` son dependencias internas del nomenclador (1.13.xx) elegibles como destino de un pase.
+- Un pase a `LEG` exige `legajo_id` (un `tmc.document` de tipo LEG; `document_movement.py:141`), y solo ahí se
+  puede cargar (`:232`); `current_legajo_id` (`document_exp.py:136`) y el filtro "Adjuntos a Legajo" salen del
+  último pase (IDEA 5). *(Referencias actualizadas el 2026-12-21, rama `develop-19`: antes era `legajo_number`.)*
+- Ni `ARCH` ni `LEG` generan reingreso (tests `test_movement_to_archivo...` / `..._to_leg_does_not_generate_reentry`).
+
+### Análisis (2026-12-22)
+
+- Hoy `ARCH` (1.13.13) y `LEG` (1.13.14) son dependencias internas de `tmc_data`: un pase a ellas lleva poseedor, el
+  expediente figura "en" Archivo/Legajo como oficina actual, cuenta como "En el Tribunal" (filtro que también usa
+  `junco`) y no genera reingreso. El pase a `LEG` exige `legajo_id` (documento tipo LEG).
+- Datos: en `migracion` 2 expedientes con último pase a `ARCH` y 2 a `LEG`, sin pases posteriores; `practica`, ninguno.
+- Sistema viejo: el Archivo **era un destino** ("Archivo TMC", 1.13.01.99); el legajo **no**: era una relación aparte
+  (tabla `expalegajos`, 686 vínculos expediente → legajo, 2012-2017).
+
+### Decisiones del usuario (2026-12-22)
+
+- Ir por la opción **A**: se sigue usando el **pase**, y el pase **setea un estado** del expediente.
+- **No usar el clasificador** (las dependencias `ARCH` / `LEG` del nomenclador) para Archivo ni Adjunto a Legajo.
+- Se **desarchiva con un pase**.
+- El expediente **vive físicamente en un legajo**, pero puede estar **relacionado con uno o varios legajos**.
+- Archivado o adjunto: **sin poseedor**; queda en el Tribunal.
+- **"En el Tribunal" incluye** los archivados y adjuntos.
+
+### Diseño acordado (2026-12-22) → EPIC-007/TASK-017 (Draft)
+
+- Cuatro estados: *En el Tribunal*, *Fuera del Tribunal*, *Archivado*, *Adjunto a Legajo* (el usuario descartó
+  "En trámite").
+- Pase con tipo (*Pase*, *Archivo*, *Adjunto a Legajo*); los dos últimos sin destino ni poseedor.
+- Desarchivar/sacar del legajo: un pase cuyo origen es la última oficina; solo lo registra el Responsable.
+- Archivar/adjuntar: el poseedor actual.
+- Legajos relacionados: se reusa `related_document_ids` de `tmc` (solo los de tipo LEG).
+- Detalle, criterios y propuestas pendientes de validar: en la card.
+
+### Preguntas originales (2026-12-15), ya respondidas arriba
+
+- [x] Qué significa "estado" y si se sigue registrando el pase → el pase sigue y setea el estado.
+- [x] Pases históricos y nomenclador → se migran los pases; el nomenclador no se toca, solo se deja de ofrecer.
+- [x] Impacto en ubicación, reingreso, poseedor y filtros → ver propuesta.
+- [x] Impacto en `junco` → sigue con `is_currently_internal`, que conserva el significado.
+- [x] Consultar la práctica → respondido por el usuario.
+
+## IDEA 17 - ¿Usar `entry_date` en vez de `intake_date`? (pedido del usuario, 2026-12-21)
+
+> Registrada 2026-12-21. **RESUELTA 2026-12-22** → **EPIC-007/TASK-016** (Done, commit `1ae6227`): se mantiene
+> `intake_date` y el registro RAA del expediente copia esa fecha (camino A). Se deja acá como referencia.
+
+### Resumen
+
+Ver si conviene usar `entry_date` en lugar de `intake_date` como fecha de ingreso del expediente, y entender por qué
+hoy no se usa.
+
+### Qué hay hoy (punto de partida del análisis, sin conclusiones)
+
+- `intake_date` (`me.document_exp`): fecha que carga el operador, obligatoria; "cuándo se recibió físicamente el
+  expediente". Ordena la lista y alimenta las validaciones de fecha (no futura, no anterior al período ni al
+  documento, y el pase no puede ser anterior).
+- `entry_date` existe en otros dos lugares: `tmc.document.entry_date` (calculado, no almacenado, solo lectura:
+  toma la de `raa.registry_aa` y, si no hay registro, la fecha de creación; `odoo-tmc` `document.py:436`) y
+  `raa.registry_aa.entry_date` (default = hoy al crear, se puede cambiar en el wizard de RAA). Es la fecha de alta en
+  el Registro de Actos Administrativos, no la de recepción: `raa` no recibe `intake_date` (decisión aceptada en
+  `_legacy_backlog.md`).
+
+### Análisis (2026-12-22)
+
+**Por qué no se usa: fue una decisión de diseño explícita**, documentada en `_legacy_backlog.md` (sección
+"Arquitectura de fechas", task que creó `intake_date`):
+
+- "La fecha de ingreso físico es un atributo del circuito, no del documento. `tmc.document` no debe tener campo de
+  ingreso físico." Cada circuito tiene la suya: ME → `intake_date` (recepción física en Mesa de Entradas); RAA →
+  `entry_date` (alta en el Registro de Actos Administrativos); Gestión Documental → no aplica.
+- Semánticas distintas: `date` = la del papel; `create_date` = alta técnica; `intake_date` = recepción física
+  (editable, obligatoria, sin default, "el operador la carga conscientemente"). Ejemplo del backlog: llega el martes
+  2/4, se carga el miércoles 3/4 → `intake_date` = 2/4, `create_date` = 3/4.
+- En ese momento el `entry_date` de `tmc.document` estaba **comentado** y la decisión decía "no debe descomentarse:
+  mezclaría circuitos distintos en el modelo base" (el `_compute_entry_date` era deuda técnica).
+
+**Qué cambió desde entonces:** en `tmc` 19.0 `tmc.document.entry_date` está **activo** (calculado, no almacenado; toma
+la fecha del registro RAA o, si no hay, la de creación) y se muestra en la lista de documentos de `tmc`
+(`document_views.xml`). Lo reactivó el dev de `tmc` (commits `761c516`, `17d94d1`, `6a25c6f`). Ningún código de `me`
+ni de `junco` lo lee.
+
+**Por qué no sirve como reemplazo de `intake_date`:**
+
+- No es la recepción física: en un expediente de ME vale "hoy" al crear (el registro RAA se crea en el `create()` de
+  ME sin recibir `intake_date`, decisión aceptada en el backlog), es decir, es prácticamente `create_date`.
+- No se puede cargar ni corregir desde ME (es calculado en `tmc` y depende de `raa`, que `me` no declara).
+- `junco` usa `exp.intake_date` como fuente canónica ("hand-entered intake, the canonical source",
+  `purchase_process.py`), y las validaciones de fecha y el orden de la lista de ME dependen de ella.
+
+**Resolución (usuario, 2026-12-22):** el dev de `tmc` preguntó por qué no usar `entry_date` como fecha de ingreso, ya que
+RAA hace lo mismo con los actos. Confirmó que en RAA `entry_date` es "cuándo ingresó al Tribunal". Se eligió el camino
+**A (sincronizar)**: `intake_date` sigue siendo la fuente y el registro RAA del expediente copia esa fecha →
+**EPIC-007/TASK-016** (Done, 2026-12-22). Unificar los campos en `tmc` (camino B) queda descartado por ahora. Hoy hay 26 de 39
+registros desalineados en `practica` y 149 de 150 en `migracion`.
+
+**Análisis previo (antes de esa respuesta):** no conviene reemplazar `intake_date` por `entry_date`; son
+fechas distintas. Lo que sí podría revisarse es el **sentido inverso**: que el registro RAA de un expediente use
+`intake_date` como `entry_date` (hoy usa "hoy"), pero eso es una decisión de `raa`/`tmc` y cambia una decisión
+aceptada.
+
+### Preguntas (resueltas)
+
+- [x] ¿Por qué no se usó `entry_date` al diseñar `intake_date`? → Decisión de diseño documentada: fecha de
+      ingreso por circuito (ver el análisis de arriba).
+- [x] ¿Son la misma fecha en la práctica? → **No**: en `migracion` 149 de 150 registros estaban desalineados
+      (el registro RAA tomaba el día de carga); ahora se sincronizan (TASK-016).
+- [x] Si se unifican, ¿cuál manda y dónde vive? → **No se unifican**: manda `intake_date` (camino A). Unificar en
+      `tmc` queda descartado por ahora.
+- [x] Impacto en validaciones, orden de la lista, `junco` y datos → sin cambios en `junco` ni en las validaciones;
+      la migración 19.0.1.0.3 alinea los datos existentes.
+
+## IDEA 18 - Qué pasa con un expediente que vuelve a entrar (pedido del usuario, 2026-12-21)
+
+> Registrada 2026-12-21. **CERRADA 2026-12-22 (decisión del usuario): el pase alcanza y es lo correcto.** No se
+> agrega campo ni task. Se deja acá como referencia.
+
+### Resumen
+
+Qué pasa con un expediente que **ya existe y vuelve a ingresar** al Tribunal: ¿se carga la fecha nueva con el
+movimiento?
+
+### Qué hay hoy (punto de partida, sin conclusiones)
+
+- El expediente tiene **una sola** `intake_date` (la del primer ingreso); no se crea otro expediente ni se pisa la
+  fecha.
+- Cada movimiento tiene su propia `date`. Un reingreso hoy es un pase a una dependencia interna después de uno a una
+  externa (`has_reentry`, calculado desde `is_internal` del destino; lo carga un Responsable). La fecha del
+  reingreso queda en la `date` de ese pase.
+- Al cargar un expediente con los mismos datos, el alta solo muestra un aviso ("An expediente with this data already
+  exists"); no lo bloquea ni lo vincula al existente.
+
+### Análisis (2026-12-22)
+
+- **No se puede dar de alta otra vez el mismo expediente:** `tmc.document` tiene `UNIQUE(name)` y el nombre es
+  `EXP-<número>-<dependencia>/<período>`. El aviso del alta ("An expediente with this data already exists") es solo
+  el adelanto; al guardar, la base lo rechaza ("Document already exists"). El reingreso, entonces, **solo puede
+  registrarse como pase** en el expediente existente.
+- **La fecha del reingreso es la `date` del pase de reingreso.** `intake_date` queda con el primer ingreso. Es
+  coherente con su definición ("recepción física en Mesa de Entradas" del expediente).
+- **Fue una decisión diferida, no un olvido:** el diseño de `has_reentry` (`_legacy_backlog.md`, decisión C) dice "No
+  se modelan `reentry_count` ni `last_reentry_date` por ahora. El caso de uso actual es identificar y filtrar.
+  Pueden agregarse en task futura."
+- Hoy, para saber cuándo reingresó, hay que mirar los pases: el primero con destino interno después de uno externo.
+  No hay campo ni columna con esa fecha.
+- `junco` lee `intake_date` (fecha del primer ingreso), no la del reingreso.
+
+**Conclusión del análisis (a confirmar por el usuario):** la respuesta a "¿se carga la fecha nueva con el
+movimiento?" es **sí, en la `date` del pase**, y no hay forma de cargarlo como alta nueva. Si hace falta ver esa
+fecha sin abrir los pases, la opción natural es la que el diseño dejó prevista: un campo calculado
+`last_reentry_date` (fecha del último pase de reingreso), sin tocar `intake_date`. Sería una task chica (campo
+calculado, columna o filtro opcional), modo L por campo nuevo.
+
+### Resolución (usuario, 2026-12-22)
+
+El modelo actual cubre el caso: el reingreso se registra como un pase en el expediente existente, con su propia `date`,
+y `intake_date` conserva el primer ingreso. No se modela `last_reentry_date` (queda como estaba previsto en el diseño de
+`has_reentry`: "pueden agregarse en task futura", si algún día hace falta).
+
+### Preguntas (resueltas)
+
+- [x] ¿La fecha del reingreso es la `date` del pase o debería haber una fecha propia? → Es la `date` del pase.
+- [x] ¿Se carga como pase al expediente existente o como alta nueva con el mismo número? → Como pase: el alta nueva
+      la rechaza la base (`UNIQUE(name)`).
+- [x] ¿Qué rige para `intake_date` en un reingreso? → Se mantiene la original; `junco` sigue leyéndola.
+- [x] Relación con la IDEA 17 y con los reingresos por oficina externa → sin cambios; la 17 se resolvió aparte.
+- [x] Consulta al Decreto 438 y la práctica → el usuario confirmó que el pase es lo correcto.
