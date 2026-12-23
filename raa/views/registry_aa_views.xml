@@ -45,12 +45,12 @@
                 <group>
                     <filter
                         name="group_by_dependence"
-                        string="Dependencia"
+                        string="Dependence"
                         context="{'group_by':'dependence_id'}"
                     />
                     <filter
                         name="group_by_period"
-                        string="Período"
+                        string="Period"
                         context="{'group_by':'period'}"
                     />
                 </group>
