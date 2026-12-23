@@ -1,6 +1,6 @@
 # EPIC-007 / TASK-017 — Archivo y Adjunto a Legajo como estados del expediente
 
-Estado: Draft
+Estado: Done
 Modo: L (cerca de XL: cambia el modelo de pases, el flujo de estados, vistas y datos)
 Riesgo: alto (campos persistentes nuevos, `destination_dependence_id` deja de ser obligatorio, migración de datos,
 contrato con `junco` vía `is_currently_internal`)
@@ -54,9 +54,9 @@ Incluye:
   - `has_reentry`: archivar/adjuntar no cuenta como salida;
   - `current_legajo_id`: el legajo físico del último pase si es `legajo`;
   - al registrar un pase `legajo`, su `legajo_id` se agrega a los documentos relacionados si no estaba;
-  - campo de lectura "Legajos relacionados" (los `related_document_ids` de tipo LEG).
 - Vistas: tipo de pase en la lista y el popup de movimientos (destino y poseedor ocultos para archivo/legajo); estado
-  en el form (badge) y en la lista; filtros y agrupamiento por estado; legajos relacionados en el form.
+  en el form como **barra de estados** y en la lista como columna **oculta por defecto**; filtros y agrupamiento por
+  estado; los legajos relacionados se ven y editan en la pestaña "Related Documents" (solo Responsable).
 - Migración versionada: los pases existentes con destino `ARCH` pasan a `archive` y los de `LEG` a `legajo` (sin
   destino ni poseedor; el legajo se conserva y se agrega a los relacionados). En `migracion` hay 4.
 - Traducciones es_AR, tests y docs (`models.md`, `business_rules.md`, `workflows.md`, `security.md`,
@@ -84,21 +84,21 @@ No incluye:
 
 ## Acceptance criteria
 
-- [ ] Un pase de tipo *Archivo* deja el expediente en estado *Archivado*, sin destino ni poseedor.
-- [ ] Un pase de tipo *Adjunto a Legajo* exige el legajo, deja el estado *Adjunto a Legajo*, sin destino ni poseedor,
+- [x] Un pase de tipo *Archivo* deja el expediente en estado *Archivado*, sin destino ni poseedor.
+- [x] Un pase de tipo *Adjunto a Legajo* exige el legajo, deja el estado *Adjunto a Legajo*, sin destino ni poseedor,
       y agrega el legajo a los relacionados.
-- [ ] Un pase normal a una oficina interna deja *En el Tribunal*; a una externa, *Fuera del Tribunal*.
-- [ ] Un expediente archivado o adjunto: `is_currently_internal` = True, sin oficina actual, sin reingreso.
-- [ ] Desarchivar: el pase nuevo precarga como origen la última oficina; solo un Responsable lo puede registrar
+- [x] Un pase normal a una oficina interna deja *En el Tribunal*; a una externa, *Fuera del Tribunal*.
+- [x] Un expediente archivado o adjunto: `is_currently_internal` = True, sin oficina actual, sin reingreso.
+- [x] Desarchivar: el pase nuevo precarga como origen la última oficina; solo un Responsable lo puede registrar
       (el operativo recibe `AccessError`).
-- [ ] Archivar/adjuntar lo puede registrar el poseedor actual.
-- [ ] `ARCH` y `LEG` no se ofrecen ni se aceptan como destino de un pase.
-- [ ] Un pase *Pase* sin destino falla; un *Archivo* o *Adjunto a Legajo* con destino falla.
-- [ ] La migración convierte los pases existentes a `ARCH` / `LEG` y recalcula el estado; es idempotente.
-- [ ] El filtro de `junco` sobre `is_currently_internal` sigue devolviendo lo mismo.
-- [ ] Traducciones es_AR de estados, tipos, filtros y mensajes.
-- [ ] Suite `/me` verde, con evidencia (`... of N tests`, N > 0).
-- [ ] Prueba manual de UI en `practica` (archivar, desarchivar, adjuntar con legajos relacionados).
+- [x] Archivar/adjuntar lo puede registrar el poseedor actual.
+- [x] `ARCH` y `LEG` no se ofrecen ni se aceptan como destino de un pase.
+- [x] Un pase *Pase* sin destino falla; un *Archivo* o *Adjunto a Legajo* con destino falla.
+- [x] La migración convierte los pases existentes a `ARCH` / `LEG` y recalcula el estado; es idempotente.
+- [x] El filtro de `junco` sobre `is_currently_internal` sigue devolviendo lo mismo.
+- [x] Traducciones es_AR de estados, tipos, filtros y mensajes.
+- [x] Suite `/me` verde, con evidencia (`... of N tests`, N > 0).
+- [x] Prueba manual de UI en `practica` (archivar, desarchivar, adjuntar con legajos relacionados): OK del usuario, 2026-12-23.
 
 ## Riesgos y preguntas abiertas
 
@@ -109,11 +109,30 @@ No incluye:
 
 ## Tests evidenciados
 
-PENDIENTE USER-RUN.
+- Suite `/me` en `me_test` (con el `--addons-path` completo de `develop.yml`):
+  `odoo.tests.result: 0 failed, 0 error(s) of 334 tests` (317 previos − 3 tests reemplazados + 20 nuevos).
+- Suite `/junco` en `me_test`: `0 failed, 0 error(s) of 1165 tests` (el contrato `is_currently_internal` se conserva).
+- Migración 19.0.1.0.4 aplicada a `practica` (`-u me --i18n-overwrite`, odoo reiniciado): 32 en el Tribunal, 13 fuera,
+  1 sin movimientos (sin estado); `movement_type = transfer` en los 145 pases (no había `ARCH`/`LEG` ahí).
+- `migracion` (otra sesión): 2 pases a `ARCH` y 2 a `LEG`; los convierte el `-u me` que aplica esa sesión.
+- Prueba manual de UI: OK del usuario (2026-12-23). Ajustes pedidos en la prueba: barra de estados en el form, columna Estado oculta en la lista, sin campo de legajos relacionados, ancho de la columna de fecha de ingreso.
 
 ## Estado / próximo paso
 
-Draft, criterios y decisiones de vista **aprobados por el usuario (2026-12-22)**. Lista para implementar con Sonnet.
+Cerrada (2026-12-23). Pendiente fuera de la task: la sesión de migración aplica `-u me` (19.0.1.0.4) sobre
+`migracion`, y la sesión de `junco` anota el cambio en sus hallazgos.
+
+Decisiones tomadas al implementar (a confirmar):
+
+- Sin poseedor en un movimiento *Adjunto a Legajo*, un operador **no puede corregir** su `legajo_id` (la regla de
+  corrección exige ser el poseedor del movimiento): lo corrige el Responsable.
+- Pasar de afuera del Tribunal a Archivo / Adjunto a Legajo cuenta como **reingreso** (el expediente vuelve al
+  Tribunal).
+- `destination_abbreviation` (campo auxiliar de vista) se eliminó: ya nadie lo usaba.
+- La pestaña "Related Documents" (antes siempre oculta) queda visible solo para el Responsable, que edita así los
+  legajos relacionados. Ajuste posterior (usuario): sin campo "Legajos relacionados" en el form; el estado se ve como
+  barra de estados y la columna de la lista queda oculta por defecto.
+- Un expediente sin movimientos queda con estado vacío.
 
 ## Resultado
 

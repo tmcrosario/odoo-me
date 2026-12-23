@@ -117,8 +117,8 @@ class TestDocumentMovement(TransactionCase):
                 }
             )
 
-    def test_movement_without_destination_raises(self):
-        with self.assertRaises(pg_errors.NotNullViolation):
+    def test_transfer_without_destination_raises(self):
+        with self.assertRaises(ValidationError):
             self.env["me.document_movement"].create(
                 {
                     "document_exp_id": self.document_exp.id,

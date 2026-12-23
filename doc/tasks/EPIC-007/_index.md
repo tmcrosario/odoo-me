@@ -22,4 +22,4 @@
 | TASK-014 | El Responsable corrige las fojas de ingreso                            | Ale Gallo   | L    | Done   | Suite 293/0/0; UI verificada. Cambia la regla de bloqueo + propaga a los pases automáticos; sin historial (IDEA 14) |
 | TASK-015 | Validaciones de fecha de ingreso en hora local                         | sin asignar | L    | Draft  | IDEA 7: comparan contra UTC; prioridad baja; en pausa hasta el análisis del dev de `tmc`                            |
 | TASK-016 | La fecha de ingreso del expediente se refleja en el registro RAA | Ale Gallo | L | Done | IDEA 17 (camino A). Suite 317/0/0; migración 19.0.1.0.3; UI verificada |
-| TASK-017 | Archivo y Adjunto a Legajo como estados del expediente | sin asignar | L | Draft | IDEA 16: tipo de pase + estado; sin usar ARCH/LEG del clasificador; criterios aprobados, a implementar con Sonnet |
+| TASK-017 | Archivo y Adjunto a Legajo como estados del expediente | sin asignar | L | Done | IDEA 16: tipo de pase + estado; sin usar ARCH/LEG del clasificador. Suite 334/0/0 (me) y 1165/0/0 (junco); migración 19.0.1.0.4 |

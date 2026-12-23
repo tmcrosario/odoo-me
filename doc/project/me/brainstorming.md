@@ -669,7 +669,7 @@ decidió dejarlo como idea.
 
 ## IDEA 16 - Archivo y Adjunto a Legajo como estados y no como dependencias (pedido del usuario, 2026-12-15)
 
-> Registrada 2026-12-15. **En diseño (2026-12-22)** → **EPIC-007/TASK-017** (Draft).
+> Registrada 2026-12-15. **En diseño (2026-12-22)** → **EPIC-007/TASK-017** (Done, 2026-12-23).
 
 ### Resumen
 

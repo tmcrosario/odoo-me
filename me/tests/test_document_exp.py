@@ -1419,11 +1419,11 @@ class TestFojasLock(TransactionCase):
         dep_me = self.env["tmc.dependence"].search(
             [("abbreviation", "=", "ME")], limit=1
         )
-        dep_arch = self.env["tmc.dependence"].search(
-            [("abbreviation", "=", "ARCH")], limit=1
+        dep_dest = self.env["tmc.dependence"].search(
+            [("abbreviation", "=", "DAF")], limit=1
         )
-        if not dep_arch:
-            dep_arch = dep_me
+        if not dep_dest:
+            dep_dest = dep_me
         movement = (
             self.env["me.document_movement"]
             .with_user(self.operator_user)
@@ -1432,8 +1432,8 @@ class TestFojasLock(TransactionCase):
                     "document_exp_id": self.document_exp.id,
                     "date": fields.Datetime.now(),
                     "origin_dependence_id": dep_me.id if dep_me else self.dep_dem.id,
-                    "destination_dependence_id": dep_arch.id
-                    if dep_arch
+                    "destination_dependence_id": dep_dest.id
+                    if dep_dest
                     else self.dep_dem.id,
                     "fojas": 3,
                 }
@@ -2180,6 +2180,20 @@ class TestArchivoDependence025(TransactionCase):
                 "is_internal": False,
             }
         )
+        self.dep_int = self.env["tmc.dependence"].create(
+            {
+                "name": "Dependencia Interna 025 Test",
+                "abbreviation": "INT025",
+                "is_internal": True,
+            }
+        )
+        self.dep_int2 = self.env["tmc.dependence"].create(
+            {
+                "name": "Dependencia Interna 025 Test B",
+                "abbreviation": "INT25B",
+                "is_internal": True,
+            }
+        )
 
         self.dep_jur = self.env["tmc.dependence"].create(
             {
@@ -2205,13 +2219,14 @@ class TestArchivoDependence025(TransactionCase):
             }
         )
 
-    def _add_movement(self, exp, origin, destination):
+    def _add_movement(self, exp, origin, destination=None, movement_type="transfer"):
         return self.env["me.document_movement"].create(
             {
                 "document_exp_id": exp.id,
                 "date": self.now,
                 "origin_dependence_id": origin.id,
-                "destination_dependence_id": destination.id,
+                "destination_dependence_id": destination.id if destination else False,
+                "movement_type": movement_type,
             }
         )
 
@@ -2240,27 +2255,66 @@ class TestArchivoDependence025(TransactionCase):
         self.assertEqual(order.code, "1.13.13")
         self.assertEqual(order.parent_id, dep_tmc)
 
-    def test_archivo_selectable_as_movement_destination(self):
-        self.assertTrue(self.dep_arch, "La dependencia ARCH debe existir")
+    def test_archivo_not_accepted_as_transfer_destination(self):
         exp = self._make_document_exp(35001)
         exp.document_movement_ids.unlink()
-        mov = self._add_movement(exp, self.dep_dem, self.dep_arch)
-        self.assertEqual(mov.destination_dependence_id, self.dep_arch)
+        with self.assertRaises(ValidationError):
+            self._add_movement(exp, self.dep_dem, self.dep_arch)
+
+    def test_archive_movement_has_no_destination_nor_holder(self):
+        exp = self._make_document_exp(35004)
+        exp.document_movement_ids.unlink()
+        mov = self._add_movement(exp, self.dep_dem, movement_type="archive")
+        self.assertFalse(mov.destination_dependence_id)
+        self.assertFalse(mov.user_id)
+
+    def test_archive_movement_rejects_destination(self):
+        exp = self._make_document_exp(35005)
+        exp.document_movement_ids.unlink()
+        with self.assertRaises(ValidationError):
+            self._add_movement(
+                exp, self.dep_dem, self.dep_ext, movement_type="archive"
+            )
+
+    def test_transfer_requires_destination(self):
+        exp = self._make_document_exp(35006)
+        exp.document_movement_ids.unlink()
+        with self.assertRaises(ValidationError):
+            self._add_movement(exp, self.dep_dem)
+
+    def test_archive_sets_archived_state_and_stays_at_tribunal(self):
+        exp = self._make_document_exp(35007)
+        exp.document_movement_ids.unlink()
+        self._add_movement(exp, self.dep_dem, movement_type="archive")
+        self.assertEqual(exp.state, "archived")
+        self.assertTrue(exp.is_currently_internal)
+        self.assertFalse(exp.current_location_dependence_id)
 
     def test_movement_to_archivo_does_not_generate_reentry(self):
-        self.assertTrue(self.dep_arch, "La dependencia ARCH debe existir")
         exp = self._make_document_exp(35002)
         exp.document_movement_ids.unlink()
-        self._add_movement(exp, self.dep_dem, self.dep_arch)
+        self._add_movement(exp, self.dep_dem, movement_type="archive")
         self.assertFalse(exp.has_reentry)
 
     def test_exit_then_archivo_is_reentry(self):
-        self.assertTrue(self.dep_arch, "La dependencia ARCH debe existir")
         exp = self._make_document_exp(35003)
         exp.document_movement_ids.unlink()
         self._add_movement(exp, self.dep_dem, self.dep_ext)
-        self._add_movement(exp, self.dep_ext, self.dep_arch)
+        self._add_movement(exp, self.dep_ext, movement_type="archive")
         self.assertTrue(exp.has_reentry)
+
+    def test_unarchive_with_transfer_uses_last_office_as_origin(self):
+        exp = self._make_document_exp(35008)
+        exp.document_movement_ids.unlink()
+        self._add_movement(exp, self.dep_dem, self.dep_int)
+        self._add_movement(exp, self.dep_int, movement_type="archive")
+        defaults = self.env["me.document_movement"].with_context(
+            default_document_exp_id=exp.id
+        ).default_get(["origin_dependence_id", "fojas"])
+        self.assertEqual(defaults["origin_dependence_id"], self.dep_int.id)
+        self._add_movement(exp, self.dep_int, self.dep_int2)
+        self.assertEqual(exp.state, "at_tribunal")
+        self.assertEqual(exp.current_location_dependence_id, self.dep_int2)
 
 
 @tagged("post_install", "-at_install")
@@ -2336,12 +2390,13 @@ class TestLegajoDependence026(TransactionCase):
             }
         )
 
-    def _add_movement(self, exp, origin, destination, legajo=None):
+    def _add_movement(self, exp, origin, destination=None, legajo=None, attach=False):
         vals = {
             "document_exp_id": exp.id,
             "date": self.now,
             "origin_dependence_id": origin.id,
-            "destination_dependence_id": destination.id,
+            "destination_dependence_id": destination.id if destination else False,
+            "movement_type": "legajo" if attach else "transfer",
         }
         if legajo is not None:
             vals["legajo_id"] = legajo.id
@@ -2372,114 +2427,133 @@ class TestLegajoDependence026(TransactionCase):
         self.assertEqual(order.code, "1.13.14")
         self.assertEqual(order.parent_id, dep_tmc)
 
-    def test_movement_to_leg_requires_legajo(self):
-        exp = self._make_document_exp(36001)
+    def test_leg_not_accepted_as_transfer_destination(self):
+        exp = self._make_document_exp(36008)
         exp.document_movement_ids.unlink()
         with self.assertRaises(ValidationError):
             self._add_movement(exp, self.dep_dem, self.dep_leg)
+
+    def test_attach_to_legajo_requires_legajo(self):
+        exp = self._make_document_exp(36001)
+        exp.document_movement_ids.unlink()
+        with self.assertRaises(ValidationError):
+            self._add_movement(exp, self.dep_dem, attach=True)
 
     def test_legajo_must_be_leg_document(self):
         exp = self._make_document_exp(36007)
         exp.document_movement_ids.unlink()
         with self.assertRaises(ValidationError):
-            self._add_movement(exp, self.dep_dem, self.dep_leg, legajo=exp.document_id)
+            self._add_movement(exp, self.dep_dem, legajo=exp.document_id, attach=True)
 
-    def test_movement_to_leg_with_legajo_succeeds(self):
+    def test_attach_to_legajo_succeeds_without_destination_nor_holder(self):
         exp = self._make_document_exp(36002)
         exp.document_movement_ids.unlink()
         legajo = _make_legajo(self.env, 1)
-        mov = self._add_movement(exp, self.dep_dem, self.dep_leg, legajo=legajo)
+        mov = self._add_movement(exp, self.dep_dem, legajo=legajo, attach=True)
         self.assertEqual(mov.legajo_id, legajo)
-        self.assertEqual(mov.destination_dependence_id, self.dep_leg)
+        self.assertFalse(mov.destination_dependence_id)
+        self.assertFalse(mov.user_id)
+
+    def test_attach_to_legajo_sets_state_and_related_legajo(self):
+        exp = self._make_document_exp(36016)
+        exp.document_movement_ids.unlink()
+        legajo = _make_legajo(self.env, 5)
+        self._add_movement(exp, self.dep_dem, legajo=legajo, attach=True)
+        self.assertEqual(exp.state, "in_legajo")
+        self.assertTrue(exp.is_currently_internal)
+        self.assertFalse(exp.current_location_dependence_id)
+        self.assertIn(legajo, exp.related_document_ids)
+
+    def test_related_legajos_accumulate_and_do_not_duplicate(self):
+        exp = self._make_document_exp(36017)
+        exp.document_movement_ids.unlink()
+        first = _make_legajo(self.env, 6)
+        second = _make_legajo(self.env, 7)
+        self._add_movement(exp, self.dep_dem, legajo=first, attach=True)
+        self._add_movement(exp, self.dep_dem, self.dep_int)
+        self._add_movement(exp, self.dep_int, legajo=second, attach=True)
+        self._add_movement(exp, self.dep_int, self.dep_int)
+        self._add_movement(exp, self.dep_int, legajo=second, attach=True)
+        self.assertEqual(exp.related_document_ids, first | second)
 
     def test_movement_to_other_destination_has_no_legajo(self):
         exp = self._make_document_exp(36003)
         exp.document_movement_ids.unlink()
         mov = self._add_movement(exp, self.dep_dem, self.dep_int)
         self.assertFalse(mov.legajo_id)
+        self.assertEqual(mov.movement_type, "transfer")
 
-    def test_current_legajo_when_in_leg(self):
-        if not self.dep_leg:
-            self.fail("LEG no disponible")
+    def test_current_legajo_when_attached(self):
         exp = self._make_document_exp(36010)
         exp.document_movement_ids.unlink()
         legajo = _make_legajo(self.env, 4521)
-        self._add_movement(exp, self.dep_dem, self.dep_leg, legajo=legajo)
+        self._add_movement(exp, self.dep_dem, legajo=legajo, attach=True)
         self.assertEqual(exp.current_legajo_id, legajo)
 
-    def test_current_legajo_empty_when_last_not_leg(self):
-        if not self.dep_leg:
-            self.fail("LEG no disponible")
+    def test_current_legajo_empty_when_last_is_transfer(self):
         exp = self._make_document_exp(36011)
         exp.document_movement_ids.unlink()
         legajo = _make_legajo(self.env, 4522)
-        self._add_movement(exp, self.dep_dem, self.dep_leg, legajo=legajo)
-        self._add_movement(exp, self.dep_leg, self.dep_int)
+        self._add_movement(exp, self.dep_dem, legajo=legajo, attach=True)
+        self._add_movement(exp, self.dep_dem, self.dep_int)
         self.assertFalse(exp.current_legajo_id)
+        self.assertEqual(exp.state, "at_tribunal")
 
-    def test_current_legajo_uses_last_leg(self):
-        if not self.dep_leg:
-            self.fail("LEG no disponible")
+    def test_current_legajo_uses_last_attach(self):
         exp = self._make_document_exp(36012)
         exp.document_movement_ids.unlink()
         self._add_movement(
-            exp, self.dep_dem, self.dep_leg, legajo=_make_legajo(self.env, 111)
+            exp, self.dep_dem, legajo=_make_legajo(self.env, 111), attach=True
         )
         legajo = _make_legajo(self.env, 222)
-        self._add_movement(exp, self.dep_int, self.dep_leg, legajo=legajo)
+        self._add_movement(exp, self.dep_int, legajo=legajo, attach=True)
         self.assertEqual(exp.current_legajo_id, legajo)
 
-    def test_current_legajo_empty_without_leg(self):
+    def test_current_legajo_empty_without_legajo(self):
         exp = self._make_document_exp(36013)
         self.assertFalse(exp.current_legajo_id)
 
-    def test_in_legajo_filter_domain_finds_legajo_document_exp(self):
-        if not self.dep_leg:
-            self.fail("LEG no disponible")
-        domain = [("current_location_dependence_id.abbreviation", "=", "LEG")]
+    def test_in_legajo_state_filter_finds_attached_exp(self):
+        domain = [("state", "=", "in_legajo")]
         en_legajo = self._make_document_exp(36014)
         en_legajo.document_movement_ids.unlink()
         self._add_movement(
-            en_legajo, self.dep_dem, self.dep_leg, legajo=_make_legajo(self.env, 777)
+            en_legajo, self.dep_dem, legajo=_make_legajo(self.env, 777), attach=True
         )
         movido = self._make_document_exp(36015)
         movido.document_movement_ids.unlink()
         self._add_movement(
-            movido, self.dep_dem, self.dep_leg, legajo=_make_legajo(self.env, 888)
+            movido, self.dep_dem, legajo=_make_legajo(self.env, 888), attach=True
         )
-        self._add_movement(movido, self.dep_leg, self.dep_int)
+        self._add_movement(movido, self.dep_dem, self.dep_int)
         found = self.env["tmc.document_exp"].search(
             [("id", "in", [en_legajo.id, movido.id])] + domain
         )
         self.assertEqual(found, en_legajo)
 
-    def test_movement_to_leg_does_not_generate_reentry(self):
-        self.assertTrue(self.dep_leg, "La dependencia LEG debe existir")
+    def test_attach_to_legajo_does_not_generate_reentry(self):
         exp = self._make_document_exp(36004)
         exp.document_movement_ids.unlink()
         self._add_movement(
-            exp, self.dep_dem, self.dep_leg, legajo=_make_legajo(self.env, 123)
+            exp, self.dep_dem, legajo=_make_legajo(self.env, 123), attach=True
         )
         self.assertFalse(exp.has_reentry)
 
-    def test_exit_then_leg_is_reentry(self):
-        self.assertTrue(self.dep_leg, "La dependencia LEG debe existir")
+    def test_exit_then_attach_to_legajo_is_reentry(self):
         exp = self._make_document_exp(36005)
         exp.document_movement_ids.unlink()
         self._add_movement(exp, self.dep_dem, self.dep_ext)
         self._add_movement(
-            exp, self.dep_ext, self.dep_leg, legajo=_make_legajo(self.env, 456)
+            exp, self.dep_ext, legajo=_make_legajo(self.env, 456), attach=True
         )
         self.assertTrue(exp.has_reentry)
 
-    def test_destination_abbreviation_computed_on_movement(self):
-        self.assertTrue(self.dep_leg, "La dependencia LEG debe existir")
-        exp = self._make_document_exp(36006)
+    def test_outside_state_for_external_destination(self):
+        exp = self._make_document_exp(36018)
         exp.document_movement_ids.unlink()
-        mov = self._add_movement(
-            exp, self.dep_dem, self.dep_leg, legajo=_make_legajo(self.env, 789)
-        )
-        self.assertEqual(mov.destination_abbreviation, "LEG")
+        self._add_movement(exp, self.dep_dem, self.dep_ext)
+        self.assertEqual(exp.state, "outside")
+        self.assertFalse(exp.is_currently_internal)
 
 
 @tagged("post_install", "-at_install")
@@ -2978,9 +3052,6 @@ class TestMovementCorrection028(TransactionCase):
         )
         if not self.dep_me:
             self.dep_me = self.dep_dem
-        self.dep_leg = self.env["tmc.dependence"].search(
-            [("abbreviation", "=", "LEG")], limit=1
-        )
         self.dep_jur = self.env["tmc.dependence"].create(
             {
                 "name": "Jurisdiccion Test 028",
@@ -3062,23 +3133,37 @@ class TestMovementCorrection028(TransactionCase):
         )
         self.assertEqual(self.manual_mov.user_id, self.operator_b)
 
-    def test_holder_can_correct_legajo_when_destination_is_leg(self):
-        if not self.dep_leg:
-            self.fail("LEG dependence not installed in this database")
+    def test_manager_can_correct_legajo_on_attach_movement(self):
         leg_mov = self.env["me.document_movement"].create(
             {
                 "document_exp_id": self.document_exp.id,
                 "date": fields.Datetime.now(),
                 "origin_dependence_id": self.dep_dem.id,
-                "destination_dependence_id": self.dep_leg.id,
+                "movement_type": "legajo",
                 "fojas": 2,
-                "user_id": self.operator_a.id,
                 "legajo_id": _make_legajo(self.env, 1).id,
             }
         )
         legajo = _make_legajo(self.env, 2)
-        leg_mov.with_user(self.operator_a).write({"legajo_id": legajo.id})
+        leg_mov.with_user(self.manager_user).write({"legajo_id": legajo.id})
         self.assertEqual(leg_mov.legajo_id, legajo)
+        self.assertIn(legajo, self.document_exp.related_document_ids)
+
+    def test_operator_cannot_correct_legajo_without_holder(self):
+        leg_mov = self.env["me.document_movement"].create(
+            {
+                "document_exp_id": self.document_exp.id,
+                "date": fields.Datetime.now(),
+                "origin_dependence_id": self.dep_dem.id,
+                "movement_type": "legajo",
+                "fojas": 2,
+                "legajo_id": _make_legajo(self.env, 1).id,
+            }
+        )
+        with self.assertRaises(AccessError):
+            leg_mov.with_user(self.operator_a).write(
+                {"legajo_id": _make_legajo(self.env, 2).id}
+            )
 
     def test_holder_cannot_correct_origin_dependence(self):
         with self.assertRaises(AccessError):
@@ -3104,7 +3189,7 @@ class TestMovementCorrection028(TransactionCase):
                 }
             )
 
-    def test_holder_cannot_correct_legajo_when_destination_is_not_leg(self):
+    def test_holder_cannot_correct_legajo_when_not_attach_movement(self):
         legajo = _make_legajo(self.env, 3)
         with self.assertRaises(AccessError):
             self.manual_mov.with_user(self.operator_a).write({"legajo_id": legajo.id})
@@ -3942,3 +4027,203 @@ class TestIntakeDateMirroredInRaa(TransactionCase):
         module.migrate(self.env.cr, None)
         registry.invalidate_recordset()
         self.assertEqual(registry.entry_date, intake)
+
+
+@tagged('post_install', '-at_install')
+class TestArchiveLegajoPermissions(TransactionCase):
+    """EPIC-007/TASK-017: who can archive, attach to legajo and bring back."""
+
+    def setUp(self):
+        super().setUp()
+        Dependence = self.env['tmc.dependence']
+        self.doc_type_exp = self.env['tmc.document_type'].search(
+            [('abbreviation', '=', 'EXP')], limit=1
+        ) or self.env['tmc.document_type'].create(
+            {'name': 'Expediente Test', 'abbreviation': 'EXP'}
+        )
+        self.dep_dem = Dependence.search([('abbreviation', '=', 'DEM')], limit=1) or (
+            Dependence.create({'name': 'DEM Test', 'abbreviation': 'DEM'})
+        )
+        self.dep_int = Dependence.create(
+            {'name': 'Interna 017', 'abbreviation': 'INT017', 'is_internal': True}
+        )
+        self.dep_jur = Dependence.create({'name': 'Jur 017', 'abbreviation': 'J017'})
+        Users = self.env['res.users'].with_context(no_reset_password=True)
+        user_group = self.env.ref('me.group_user')
+        self.operator_a = Users.create(
+            {'name': 'Op A 017', 'login': 'op_a_017@test.com',
+             'group_ids': [(6, 0, [user_group.id])]}
+        )
+        self.operator_b = Users.create(
+            {'name': 'Op B 017', 'login': 'op_b_017@test.com',
+             'group_ids': [(6, 0, [user_group.id])]}
+        )
+        self.manager = Users.create(
+            {'name': 'Manager 017', 'login': 'mgr_017@test.com',
+             'group_ids': [(6, 0, [self.env.ref('me.group_manager').id])]}
+        )
+        today = fields.Date.today()
+        self.exp = self.env['tmc.document_exp'].create(
+            {
+                'dependence_id': self.dep_dem.id,
+                'document_type_id': self.doc_type_exp.id,
+                'number': 37001,
+                'period': str(today.year),
+                'jurisdiction_dependence_id': self.dep_jur.id,
+                'intake_date': today,
+                'date': today,
+            }
+        )
+        self.exp.document_movement_ids.unlink()
+        self.env['me.document_movement'].create(
+            {
+                'document_exp_id': self.exp.id,
+                'date': fields.Datetime.now(),
+                'origin_dependence_id': self.dep_dem.id,
+                'destination_dependence_id': self.dep_int.id,
+                'user_id': self.operator_a.id,
+            }
+        )
+
+    def _archive(self, user, movement_type='archive', **extra):
+        vals = {
+            'document_exp_id': self.exp.id,
+            'date': fields.Datetime.now(),
+            'origin_dependence_id': self.dep_int.id,
+            'movement_type': movement_type,
+        }
+        vals.update(extra)
+        return self.env['me.document_movement'].with_user(user).create(vals)
+
+    def test_holder_can_archive(self):
+        mov = self._archive(self.operator_a)
+        self.assertFalse(mov.user_id)
+        self.assertEqual(self.exp.state, 'archived')
+
+    def test_holder_can_attach_to_legajo(self):
+        legajo = _make_legajo(self.env, 901)
+        mov = self._archive(self.operator_a, 'legajo', legajo_id=legajo.id)
+        self.assertFalse(mov.user_id)
+        self.assertEqual(self.exp.state, 'in_legajo')
+
+    def test_non_holder_cannot_archive(self):
+        with self.assertRaises(AccessError):
+            self._archive(self.operator_b)
+
+    def test_operator_cannot_bring_back_archived(self):
+        self._archive(self.operator_a)
+        with self.assertRaises(AccessError):
+            self.env['me.document_movement'].with_user(self.operator_a).create(
+                {
+                    'document_exp_id': self.exp.id,
+                    'date': fields.Datetime.now(),
+                    'origin_dependence_id': self.dep_int.id,
+                    'destination_dependence_id': self.dep_int.id,
+                    'user_id': self.operator_a.id,
+                }
+            )
+
+    def test_manager_can_bring_back_archived(self):
+        self._archive(self.operator_a)
+        mov = self.env['me.document_movement'].with_user(self.manager).create(
+            {
+                'document_exp_id': self.exp.id,
+                'date': fields.Datetime.now(),
+                'origin_dependence_id': self.dep_int.id,
+                'destination_dependence_id': self.dep_int.id,
+                'user_id': self.operator_b.id,
+            }
+        )
+        self.assertEqual(self.exp.state, 'at_tribunal')
+        self.assertEqual(self.exp.current_holder_id, self.operator_b)
+        self.assertEqual(mov.origin_dependence_id, self.dep_int)
+
+    def test_archived_expediente_has_no_holder(self):
+        self._archive(self.operator_a)
+        self.assertFalse(self.exp.current_holder_id)
+
+
+@tagged('post_install', '-at_install')
+class TestArchiveLegajoMigration(TransactionCase):
+    """EPIC-007/TASK-017: legacy movements to ARCH / LEG become typed movements."""
+
+    def setUp(self):
+        super().setUp()
+        Dependence = self.env['tmc.dependence']
+        self.dep_arch = Dependence.search([('abbreviation', '=', 'ARCH')], limit=1)
+        self.dep_leg = Dependence.search([('abbreviation', '=', 'LEG')], limit=1)
+        self.dep_dem = Dependence.search([('abbreviation', '=', 'DEM')], limit=1) or (
+            Dependence.create({'name': 'DEM Test', 'abbreviation': 'DEM'})
+        )
+        self.dep_jur = Dependence.create({'name': 'Jur 017M', 'abbreviation': 'J017M'})
+        doc_type = self.env['tmc.document_type'].search(
+            [('abbreviation', '=', 'EXP')], limit=1
+        ) or self.env['tmc.document_type'].create(
+            {'name': 'Expediente Test', 'abbreviation': 'EXP'}
+        )
+        today = fields.Date.today()
+        self.exp = self.env['tmc.document_exp'].create(
+            {
+                'dependence_id': self.dep_dem.id,
+                'document_type_id': doc_type.id,
+                'number': 37002,
+                'period': str(today.year),
+                'jurisdiction_dependence_id': self.dep_jur.id,
+                'intake_date': today,
+                'date': today,
+            }
+        )
+        self.exp.document_movement_ids.unlink()
+
+    def _legacy_movement(self, destination, legajo=None):
+        movement = self.env['me.document_movement'].create(
+            {
+                'document_exp_id': self.exp.id,
+                'date': fields.Datetime.now(),
+                'origin_dependence_id': self.dep_dem.id,
+                'movement_type': 'legajo' if legajo else 'archive',
+                'legajo_id': legajo.id if legajo else False,
+            }
+        )
+        self.env.flush_all()
+        self.env.cr.execute(
+            'UPDATE me_document_movement SET movement_type = %s, '
+            'destination_dependence_id = %s, user_id = %s WHERE id = %s',
+            ('transfer', destination.id, self.env.user.id, movement.id),
+        )
+        self.env.invalidate_all()
+        return movement
+
+    def _migrate(self):
+        import importlib.util
+        import os
+        path = os.path.join(
+            os.path.dirname(__file__), '..', 'migrations', '19.0.1.0.4', 'post-migration.py'
+        )
+        spec = importlib.util.spec_from_file_location('me_post_migration_19_0_1_0_4', path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.env.flush_all()
+        module.migrate(self.env.cr, None)
+        self.env.invalidate_all()
+
+    def test_migration_converts_archive_and_legajo_movements(self):
+        archive = self._legacy_movement(self.dep_arch)
+        legajo = _make_legajo(self.env, 910)
+        attach = self._legacy_movement(self.dep_leg, legajo=legajo)
+        self._migrate()
+        self.assertEqual(archive.movement_type, 'archive')
+        self.assertFalse(archive.destination_dependence_id)
+        self.assertFalse(archive.user_id)
+        self.assertEqual(attach.movement_type, 'legajo')
+        self.assertFalse(attach.destination_dependence_id)
+        self.assertEqual(attach.legajo_id, legajo)
+        self.assertIn(legajo, self.exp.related_document_ids)
+
+    def test_migration_recalculates_state_and_is_idempotent(self):
+        self._legacy_movement(self.dep_arch)
+        self._migrate()
+        self.assertEqual(self.exp.state, 'archived')
+        self.assertTrue(self.exp.is_currently_internal)
+        self._migrate()
+        self.assertEqual(self.exp.state, 'archived')

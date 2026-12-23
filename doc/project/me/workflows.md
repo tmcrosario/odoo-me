@@ -288,13 +288,17 @@ desde la pestaña "Movimientos" en el formulario.
    - `origin_dependence_id` (requerido, pre-cargado automáticamente con el
      `destination_dependence_id` del último movimiento del expediente por `id`; si no
      hay movimientos previos, queda vacío; editable)
-   - `destination_dependence_id` (requerido)
-   - `legajo_id` (visible y obligatorio solo si el destino es Legajo, `LEG`; elige un
-     documento Legajo que ya existe en GD)
+   - `movement_type` (radio horizontal; default *Pase*; **TASK-017**): *Pase*, *Archivo* o
+     *Adjunto a Legajo*
+   - `destination_dependence_id` (requerido y visible solo en *Pase*; `ARCH` y `LEG` no se
+     ofrecen)
+   - `legajo_id` (visible y obligatorio solo en *Adjunto a Legajo*; elige un documento
+     Legajo que ya existe en GD)
    - `fojas` (pre-cargada con la `fojas` del último movimiento; es un snapshot, no la
      del expediente)
    - `user_id` (default: usuario activo — representa al responsable en destino, no
-     necesariamente quien cargó el movimiento; auditoría de carga en `create_uid`)
+     necesariamente quien cargó el movimiento; auditoría de carga en `create_uid`; no hay
+     poseedor en Archivo ni Adjunto a Legajo)
 4. Guarda el movimiento.
 
 ### Evidence
@@ -305,19 +309,18 @@ desde la pestaña "Movimientos" en el formulario.
   `editable`): `me/views/document_exp_views.xml` (pestaña "Movimientos")
 - Pestaña visible solo si el registro tiene id (`invisible="not id"`):
   `me/views/document_exp_views.xml`
-- `origin_dependence_id` y `destination_dependence_id` required=True:
-  `me/models/document_movement.py`
+- `origin_dependence_id` required=True; `destination_dependence_id` obligatorio solo si
+  `movement_type = transfer` (`_check_movement_type`): `me/models/document_movement.py`
 - Constraint UNIQUE(document_exp_id, origin_dependence_id, destination_dependence_id,
   date): impide duplicados exactos — `_unique_movement` (`models.Constraint`) en
   `me/models/document_movement.py`
 - `_check_legajo_type`: `legajo_id` debe ser un documento de tipo Legajo —
-  `me/models/document_movement.py`; en el popup, `invisible` según
-  `destination_abbreviation`
-- `_check_legajo_required`: `legajo_id` es obligatorio si el destino es `LEG`; en el
-  popup, `required` según `destination_abbreviation`
+  `me/models/document_movement.py`; en el popup, `invisible` según `movement_type`
+- `_check_movement_type`: destino obligatorio en *Pase* (y no puede ser `ARCH`/`LEG`),
+  prohibido en *Archivo*/*Adjunto a Legajo*; `legajo_id` obligatorio en *Adjunto a Legajo*
 - Indicador "En Legajo X" bajo el nombre del expediente (`current_legajo_id`, computed
-  no stored del **último** movimiento si su destino es `LEG`) y filtro "Adjuntos a
-  Legajo" en la lista (EPIC-006/TASK-002): `me/views/document_exp_views.xml`
+  no stored del **último** movimiento si es de tipo *Adjunto a Legajo*) y filtro "Adjunto a
+  Legajo" (estado) en la lista (EPIC-006/TASK-002): `me/views/document_exp_views.xml`
 - El "último movimiento" (poseedor, ubicación, legajo, `origin` pre-cargado) se toma
   siempre por `id`, no por `date`: `me.document_movement._order = "id"`
 - `_check_date_not_future`: rechaza date > now() + 60 s (`_FUTURE_DATE_TOLERANCE`,
@@ -329,7 +332,8 @@ desde la pestaña "Movimientos" en el formulario.
 - `user_id` readonly cuando `is_automatic = True`: `me/views/document_exp_views.xml`
 - Pre-carga de `origin_dependence_id` vía `default_get()`:
   `me/models/document_movement.py` (`default_get`) — toma el `destination_dependence_id`
-  del movimiento con mayor `id` del expediente
+  del último movimiento **con destino** (la última oficina; Archivo y Adjunto a Legajo
+  no tienen)
 
 **Observed in code (post #027):**
 
@@ -348,7 +352,7 @@ desde la pestaña "Movimientos" en el formulario.
 
 - Corrección del último movimiento manual: el poseedor actual puede corregir el
   movimiento con mayor id (solo si es manual, no automático). Campos corregibles por
-  operador: fojas, user_id, legajo_id (este último solo si destino=LEG). Campos
+  operador: fojas, user_id, legajo_id (este último solo en un movimiento *Adjunto a Legajo*). Campos
   bloqueados para operador: origin_dependence_id, destination_dependence_id, date. →
   `me/models/document_movement.py` `write()`
 
@@ -404,7 +408,7 @@ Esta clasificación alimenta `has_reentry` en `tmc.document_exp`:
 
 - Salida institucional: movimiento con `destination_dependence_id.is_internal = False`
 - Reingreso institucional: movimiento con `destination_dependence_id.is_internal = True`
-  ocurrido después de al menos una salida previa en el mismo expediente.
+  (o un movimiento de Archivo / Adjunto a Legajo, que no salen del Tribunal) ocurrido después de al menos una salida previa en el mismo expediente.
 - Los movimientos automáticos apuntan a TMC y ME (ambos internos), por lo que nunca
   generan salida ni reingreso falsos.
 
@@ -461,10 +465,13 @@ completitud de la Fase 1 del expediente.
 
 6. Cuando el registro tiene `id` (fue guardado), aparece el notebook con la pestaña
    "Movimientos".
-7. La pestaña "Documentos Relacionados" permanece siempre invisible.
+7. La pestaña "Documentos Relacionados" es visible solo para el Responsable (TASK-017); ahí se ven y editan
+   los legajos relacionados.
 
 Aparte de las fases, bajo el nombre del expediente se muestra "En Legajo X" cuando el
-último movimiento es un pase a Legajo (Workflow 5).
+último movimiento es de tipo *Adjunto a Legajo* (Workflow 5). El **estado** del expediente
+(`state`) se muestra como barra de estados en el form y como columna opcional (oculta por defecto) en la
+lista (EPIC-007/TASK-017).
 
 ### Evidence
 

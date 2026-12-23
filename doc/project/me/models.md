@@ -115,8 +115,9 @@ Extraído del registro de Odoo (`me_test`, 2026-10-02): solo los campos **defini
 | `current_holder_id`              | M2o `res.users`            | sí                            | no   | `user_id` del último movimiento (poseedor)                                                                                                                        |
 | `current_fojas`                  | Integer                    | no (calculado, no almacenado) | sí   | `fojas` del último movimiento (mayor id); sin movimientos, el `fojas` de ingreso. Es lo que muestra el form con el expediente guardado (TASK-013)                 |
 | `current_location_dependence_id` | M2o `tmc.dependence`       | sí                            | no   | Oficina **interna** de destino del último movimiento (EPIC-003)                                                                                                   |
-| `current_legajo_id`              | M2o `tmc.document`         | no                            | no   | `legajo_id` del último movimiento, solo si su destino es Legajo                                                                                                   |
-| `is_currently_internal`          | Boolean                    | sí                            | no   | El último movimiento deja el expediente en una dependencia interna                                                                                                |
+| `current_legajo_id`              | M2o `tmc.document`         | no                            | no   | `legajo_id` del último movimiento, solo si es un movimiento *Adjunto a Legajo* (TASK-017)                                                                                                   |
+| `is_currently_internal`          | Boolean                    | sí                            | no   | El último movimiento deja el expediente en una dependencia interna, o es un archivo / adjunto a legajo (TASK-017)                                                                                                |
+| `state`                          | Selection                  | sí                            | no   | **EPIC-007/TASK-017.** Estado del último movimiento: `at_tribunal` (En el Tribunal), `outside` (Fuera del Tribunal), `archived` (Archivado), `in_legajo` (Adjunto a Legajo); vacío sin movimientos |
 | `has_reentry`                    | Boolean                    | sí                            | no   | Hubo una salida del Tribunal seguida de un reingreso (#021/#030)                                                                                                  |
 | `is_origin_complete`             | Boolean                    | no                            | no   | Origen + número + período completos: gobierna la visibilidad progresiva del form                                                                                  |
 | `is_valid`                       | Boolean                    | no                            | no   | Campos básicos completos (incluye jurisdicción). Legado: la vista lo declara `invisible` pero ninguna condición depende de él (lo reemplazó `is_origin_complete`) |
@@ -133,12 +134,12 @@ Extraído del registro de Odoo (`me_test`, 2026-10-02): solo los campos **defini
 | `document_exp_id`           | M2o `tmc.document_exp` | sí     | sí   | Expediente (`ondelete="cascade"`)                                                    |
 | `date`                      | Datetime               | sí     | sí   | Fecha del pase; default ahora                                                        |
 | `origin_dependence_id`      | M2o `tmc.dependence`   | sí     | sí   | Origen del pase                                                                      |
-| `destination_dependence_id` | M2o `tmc.dependence`   | sí     | sí   | Destino del pase                                                                     |
+| `movement_type`             | Selection              | sí     | sí   | **TASK-017.** `transfer` (Pase, default), `archive` (Archivo), `legajo` (Adjunto a Legajo); los dos últimos sin destino ni poseedor |
+| `destination_dependence_id` | M2o `tmc.dependence`   | sí     | no   | Destino del pase; obligatorio solo en `transfer`, prohibido en `archive`/`legajo`; `ARCH` y `LEG` no se aceptan como destino |
 | `user_id`                   | M2o `res.users`        | sí     | no   | Responsable en el destino (poseedor tras el pase)                                    |
 | `fojas`                     | Integer                | sí     | no   | Snapshot de fojas en ese pase                                                        |
 | `is_automatic`              | Boolean                | sí     | no   | Movimiento generado al crear el expediente                                           |
-| `legajo_id`                 | M2o `tmc.document`     | sí     | no   | Documento de tipo Legajo (`LEG`) de GD; obligatorio si el destino es `LEG`           |
-| `destination_abbreviation`  | Char                   | no     | no   | Abreviatura del destino, para condiciones de vista                                   |
+| `legajo_id`                 | M2o `tmc.document`     | sí     | no   | Documento de tipo Legajo (`LEG`) de GD; obligatorio en los movimientos `legajo`       |
 | `destination_is_internal`   | Boolean (related)      | no     | no   | `destination_dependence_id.is_internal`, para el `readonly` del poseedor en la vista |
 
 ### `tmc.dependence` (extensión por `_inherit`)

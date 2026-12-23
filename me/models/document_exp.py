@@ -130,8 +130,22 @@ class DocumentExp(models.Model):
         store=True,
         help=(
             "True when the last registered movement of the expediente has a "
-            "destination that belongs to the Tribunal (is_internal=True)."
+            "destination that belongs to the Tribunal (is_internal=True), or is "
+            "an archive / attach to legajo movement."
         ),
+    )
+
+    state = fields.Selection(
+        [
+            ("at_tribunal", "At the Tribunal"),
+            ("outside", "Outside the Tribunal"),
+            ("archived", "Archived"),
+            ("in_legajo", "Attached to Legajo"),
+        ],
+        string="Status",
+        compute="_compute_state",
+        store=True,
+        help="Status given by the last registered movement of the expediente.",
     )
 
     current_legajo_id = fields.Many2one(
@@ -139,8 +153,8 @@ class DocumentExp(models.Model):
         string="Legajo",
         compute="_compute_current_legajo_id",
         help=(
-            "Legajo of the last movement, when its destination is 'Adjunto a "
-            "Legajo' (LEG). Empty otherwise."
+            "Legajo of the last movement, when it is an 'Attach to Legajo' "
+            "movement. Empty otherwise."
         ),
     )
 
@@ -210,6 +224,7 @@ class DocumentExp(models.Model):
     @api.depends(
         "document_movement_ids.destination_dependence_id",
         "document_movement_ids.destination_dependence_id.is_internal",
+        "document_movement_ids.movement_type",
     )
     def _compute_current_location_dependence_id(self):
         for record in self:
@@ -219,24 +234,48 @@ class DocumentExp(models.Model):
                 dest if (dest and dest.is_internal) else False
             )
 
-    @api.depends("document_movement_ids.destination_dependence_id.is_internal")
+    @api.depends(
+        "document_movement_ids.destination_dependence_id.is_internal",
+        "document_movement_ids.movement_type",
+    )
     def _compute_is_currently_internal(self):
         for record in self:
             last = record.document_movement_ids.sorted("id")[-1:]
             record.is_currently_internal = bool(
-                last and last.destination_dependence_id.is_internal
+                last
+                and (
+                    last.movement_type != "transfer"
+                    or last.destination_dependence_id.is_internal
+                )
             )
 
     @api.depends(
-        "document_movement_ids.destination_dependence_id",
+        "document_movement_ids.destination_dependence_id.is_internal",
+        "document_movement_ids.movement_type",
+    )
+    def _compute_state(self):
+        for record in self:
+            last = record.document_movement_ids.sorted("id")[-1:]
+            if not last:
+                record.state = False
+            elif last.movement_type == "archive":
+                record.state = "archived"
+            elif last.movement_type == "legajo":
+                record.state = "in_legajo"
+            elif last.destination_dependence_id.is_internal:
+                record.state = "at_tribunal"
+            else:
+                record.state = "outside"
+
+    @api.depends(
+        "document_movement_ids.movement_type",
         "document_movement_ids.legajo_id",
     )
     def _compute_current_legajo_id(self):
         for record in self:
             last = record.document_movement_ids.sorted("id")[-1:]
-            dest = last.destination_dependence_id if last else False
             record.current_legajo_id = (
-                last.legajo_id if (dest and dest.abbreviation == "LEG") else False
+                last.legajo_id if (last and last.movement_type == "legajo") else False
             )
 
     # Depends on the form proxy too, to react before saving
@@ -265,16 +304,24 @@ class DocumentExp(models.Model):
                 nota and (nota in record.main_topic_ids or record.main_topic_id == nota)
             )
 
-    @api.depends("document_movement_ids.destination_dependence_id.is_internal")
+    @api.depends(
+        "document_movement_ids.destination_dependence_id.is_internal",
+        "document_movement_ids.movement_type",
+    )
     def _compute_has_reentry(self):
         for record in self:
             saw_exit = False
             reentry = False
             for movement in record.document_movement_ids.sorted("id"):
-                dest = movement.destination_dependence_id
-                if not dest:
-                    continue
-                if not dest.is_internal:
+                # Archive and legajo movements keep the expediente in the Tribunal
+                if movement.movement_type == "transfer":
+                    dest = movement.destination_dependence_id
+                    if not dest:
+                        continue
+                    is_internal = dest.is_internal
+                else:
+                    is_internal = True
+                if not is_internal:
                     saw_exit = True
                 elif saw_exit:
                     reentry = True

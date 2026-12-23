@@ -6,9 +6,21 @@
         <field name="arch" type="xml">
             <list>
                 <field name="name" string="Document" />
-                <field name="intake_date" options="{'numeric': true}" />
+                <field
+                    name="intake_date"
+                    options="{'numeric': true}"
+                    width="140px"
+                />
                 <field name="topics_display_name" string="Subject" />
                 <field name="document_object" string="Reference" />
+                <field
+                    name="state"
+                    widget="badge"
+                    decoration-info="state == 'at_tribunal'"
+                    decoration-warning="state == 'outside'"
+                    decoration-muted="state in ('archived', 'in_legajo')"
+                    optional="hide"
+                />
             </list>
         </field>
     </record>
@@ -18,6 +30,9 @@
         <field name="model">tmc.document_exp</field>
         <field name="arch" type="xml">
             <form>
+                <header invisible="not id">
+                    <field name="state" widget="statusbar" />
+                </header>
                 <sheet>
                     <div class="oe_title">
                         <label for="computed_name" string="Expediente Name" />
@@ -127,6 +142,7 @@
                                 invisible="not id"
                             />
                             <field name="current_fojas" invisible="not id" />
+
                             <field name="external_key" />
                         </group>
                     </group>
@@ -144,6 +160,7 @@
                                         column_invisible="1"
                                     />
                                     <field name="date" options="{'numeric': true}" />
+                                    <field name="movement_type" optional="hide" />
                                     <field
                                         name="origin_dependence_id"
                                         options="{'no_open': True}"
@@ -165,12 +182,14 @@
                                     <group>
                                         <field name="is_automatic" invisible="1" />
                                         <field
-                                            name="destination_abbreviation"
+                                            name="destination_is_internal"
                                             invisible="1"
                                         />
                                         <field
-                                            name="destination_is_internal"
-                                            invisible="1"
+                                            name="movement_type"
+                                            widget="radio"
+                                            options="{'horizontal': true}"
+                                            readonly="is_automatic"
                                         />
                                         <field
                                             name="date"
@@ -183,16 +202,19 @@
                                         <field
                                             name="destination_dependence_id"
                                             options="{'no_open': True}"
+                                            invisible="movement_type != 'transfer'"
+                                            required="movement_type == 'transfer'"
                                         />
                                         <field
                                             name="legajo_id"
-                                            invisible="destination_abbreviation != 'LEG'"
-                                            required="destination_abbreviation == 'LEG'"
+                                            invisible="movement_type != 'legajo'"
+                                            required="movement_type == 'legajo'"
                                             options="{'no_create': True}"
                                         />
                                         <field name="fojas" readonly="is_automatic" />
                                         <field
                                             name="user_id"
+                                            invisible="movement_type != 'transfer'"
                                             readonly="is_automatic or not destination_is_internal"
                                             options="{'no_open': True}"
                                         />
@@ -200,7 +222,7 @@
                                 </form>
                             </field>
                         </page>
-                        <page string="Related Documents" invisible="1">
+                        <page string="Related Documents" groups="me.group_manager">
                             <field
                                 name="related_document_ids"
                                 widget="many2many_tags"
@@ -240,14 +262,24 @@
                     domain="[('has_reentry', '=', True)]"
                 />
                 <filter
-                    string="Currently at Tribunal"
-                    name="currently_at_tribunal"
-                    domain="[('is_currently_internal', '=', True)]"
+                    string="At the Tribunal"
+                    name="state_at_tribunal"
+                    domain="[('state', '=', 'at_tribunal')]"
+                />
+                <filter
+                    string="Outside the Tribunal"
+                    name="state_outside"
+                    domain="[('state', '=', 'outside')]"
+                />
+                <filter
+                    string="Archived"
+                    name="state_archived"
+                    domain="[('state', '=', 'archived')]"
                 />
                 <filter
                     string="Attached to Legajo"
-                    name="in_legajo"
-                    domain="[('current_location_dependence_id.abbreviation', '=', 'LEG')]"
+                    name="state_in_legajo"
+                    domain="[('state', '=', 'in_legajo')]"
                 />
                 <filter
                     string="Licitaciones"
@@ -268,6 +300,11 @@
                     name="group_by_holder"
                     string="Holder"
                     context="{'group_by': 'current_holder_id'}"
+                />
+                <filter
+                    name="group_by_state"
+                    string="Status"
+                    context="{'group_by': 'state'}"
                 />
                 <filter
                     name="group_by_location"
