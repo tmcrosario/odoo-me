@@ -1,4 +1,6 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+
+from freezegun import freeze_time
 
 from odoo import fields
 from odoo.exceptions import AccessError, UserError, ValidationError
@@ -4242,3 +4244,97 @@ class TestArchiveLegajoMigration(TransactionCase):
         self.assertTrue(self.exp.is_currently_internal)
         self._migrate()
         self.assertEqual(self.exp.state, 'archived')
+
+
+@tagged('post_install', '-at_install')
+class TestIntakeDatesInLocalTime(TransactionCase):
+    """EPIC-007/TASK-015: intake validations use the user's local date, not UTC."""
+
+    # 01:00 UTC is 22:00 of the previous day in Buenos Aires
+    NOW_UTC = '2026-06-15 01:00:00'
+    LOCAL_TODAY = date(2026, 6, 14)
+    UTC_TODAY = date(2026, 6, 15)
+
+    def setUp(self):
+        super().setUp()
+        Dependence = self.env['tmc.dependence']
+        self.doc_type_exp = self.env['tmc.document_type'].search(
+            [('abbreviation', '=', 'EXP')], limit=1
+        ) or self.env['tmc.document_type'].create(
+            {'name': 'Expediente Test', 'abbreviation': 'EXP'}
+        )
+        self.dep_dem = Dependence.search([('abbreviation', '=', 'DEM')], limit=1) or (
+            Dependence.create({'name': 'DEM Test', 'abbreviation': 'DEM'})
+        )
+        self.dep_int = Dependence.create(
+            {'name': 'Interna 015', 'abbreviation': 'INT015', 'is_internal': True}
+        )
+        self.dep_jur = Dependence.create({'name': 'Jur 015', 'abbreviation': 'J015'})
+        self.number = 38000
+
+    def _env_tz(self, tz):
+        return self.env(context=dict(self.env.context, tz=tz))
+
+    def _create_exp(self, env, intake_date):
+        self.number += 1
+        return env['tmc.document_exp'].create(
+            {
+                'dependence_id': self.dep_dem.id,
+                'document_type_id': self.doc_type_exp.id,
+                'number': self.number,
+                'period': '2026',
+                'jurisdiction_dependence_id': self.dep_jur.id,
+                'intake_date': intake_date,
+                'date': date(2026, 6, 1),
+            }
+        )
+
+    def _create_movement(self, env, exp, when):
+        return env['me.document_movement'].create(
+            {
+                'document_exp_id': exp.id,
+                'date': when,
+                'origin_dependence_id': self.dep_dem.id,
+                'destination_dependence_id': self.dep_int.id,
+            }
+        )
+
+    def test_intake_date_of_local_tomorrow_is_rejected(self):
+        env = self._env_tz('America/Argentina/Buenos_Aires')
+        with freeze_time(self.NOW_UTC), self.assertRaises(ValidationError):
+            self._create_exp(env, self.UTC_TODAY)
+
+    def test_intake_date_of_local_today_is_accepted(self):
+        env = self._env_tz('America/Argentina/Buenos_Aires')
+        with freeze_time(self.NOW_UTC):
+            exp = self._create_exp(env, self.LOCAL_TODAY)
+        self.assertEqual(exp.intake_date, self.LOCAL_TODAY)
+
+    def test_movement_with_local_date_before_intake_is_rejected(self):
+        env = self._env_tz('America/Argentina/Buenos_Aires')
+        with freeze_time(self.NOW_UTC):
+            exp = self._create_exp(env, self.LOCAL_TODAY)
+            exp.document_movement_ids.unlink()
+            # 01:00 UTC of the 14th is 22:00 of the 13th in Buenos Aires
+            with self.assertRaises(ValidationError):
+                self._create_movement(env, exp, datetime(2026, 6, 14, 1, 0, 0))
+
+    def test_movement_with_local_date_equal_to_intake_is_accepted(self):
+        env = self._env_tz('America/Argentina/Buenos_Aires')
+        with freeze_time(self.NOW_UTC):
+            exp = self._create_exp(env, self.LOCAL_TODAY)
+            exp.document_movement_ids.unlink()
+            movement = self._create_movement(env, exp, datetime(2026, 6, 14, 5, 0, 0))
+        self.assertTrue(movement)
+
+    def test_automatic_movements_are_created_near_local_midnight(self):
+        env = self._env_tz('America/Argentina/Buenos_Aires')
+        with freeze_time('2026-06-15 02:59:59'):
+            exp = self._create_exp(env, self.LOCAL_TODAY)
+        self.assertEqual(len(exp.document_movement_ids), 2)
+
+    def test_utc_user_keeps_the_utc_date(self):
+        env = self._env_tz('UTC')
+        with freeze_time(self.NOW_UTC):
+            exp = self._create_exp(env, self.UTC_TODAY)
+        self.assertEqual(exp.intake_date, self.UTC_TODAY)

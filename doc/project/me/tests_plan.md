@@ -2,7 +2,7 @@
 
 Baseline de tests relevado en EPIC-001/TASK-003; revalidado tras `junco:EPIC-011`,
 `junco:EPIC-015`, `EPIC-006/TASK-001/002`, `EPIC-004/TASK-002..006` +
-`EPIC-003/TASK-003/004`. **Estado al 2026-12-22: 32 clases, 336 tests en la suite**, suite
+`EPIC-003/TASK-003/004`. **Estado al 2026-12-22: 33 clases, 342 tests en la suite**, suite
 verde.
 
 > ⚠️ **Flaky conocido:** `TestHasReentry021.test_is_internal_change_triggers_recompute`
@@ -14,7 +14,7 @@ verde.
 
 | Métrica                                |   Valor | De dónde sale                                                                                        |
 | -------------------------------------- | ------: | ---------------------------------------------------------------------------------------------------- |
-| **Línea de resultado** (la que usamos) | **336** | `odoo.tests.result: 0 failed, 0 error(s) of 336 tests`. Coincide con contar `def test_` en el fuente |
+| **Línea de resultado** (la que usamos) | **342** | `odoo.tests.result: 0 failed, 0 error(s) of 342 tests`. Coincide con contar `def test_` en el fuente |
 | `stats`                                |     312 | `odoo.tests.stats: me: 312 tests` — cuenta distinto                                                  |
 
 Citar siempre **la línea de resultado** y decir qué métrica es. Las cifras históricas de
@@ -51,7 +51,7 @@ OCA/server-brand) y de `web_classic_form_buttons` (`odoo-tmc-customizations`) �
 `odoo shell`; "Some modules are not loaded ['junco','me','raa','tmc','tmc_data']" en el
 server. Si el módulo OCA falta en la **imagen**:
 `docker compose -f develop.yml build --no-cache --pull` (re-clona los repos OCA). Si la
-**DB de test es anterior al salto** (p.ej. `me_test`), lo más seguro es reconstruirla (`dropdb` + `-i me,junco,raa`; verificado el 2026-12-22 con el paso a 19.0, suite 336 tests). Alternativa: correr **una vez** `-u tmc,me`:
+**DB de test es anterior al salto** (p.ej. `me_test`), lo más seguro es reconstruirla (`dropdb` + `-i me,junco,raa`; verificado el 2026-12-22 con el paso a 19.0, suite 342 tests). Alternativa: correr **una vez** `-u tmc,me`:
 actualizar `tmc` instala sus deps OCA nuevas — `-u me` solo **no** lo hace (carga el
 grafo sin instalar deps ajenas) y el síntoma es el mismo `0 tests of 0` **aun con el
 path completo**. Copiar el path del `command:` de `develop.yml`. Para una clase puntual:
@@ -122,6 +122,7 @@ path completo**. Copiar el path del `command:` de `develop.yml`. Para una clase 
 | `TestIntakeDateMirroredInRaa` | 4 | **EPIC-007/TASK-016:** el registro RAA se crea con `entry_date` = `intake_date`; corregir el ingreso lo actualiza (y `tmc.document.entry_date`); escribir otros campos no lo toca; la migración 19.0.1.0.3 alinea los registros existentes y es idempotente | EPIC-007/TASK-016 |
 | `TestArchiveLegajoPermissions` | 6 | **EPIC-007/TASK-017:** el poseedor archiva y adjunta a legajo (sin poseedor resultante); un no poseedor no puede; el operador no desarchiva, el Responsable sí (origen = última oficina) |
 | `TestArchiveLegajoMigration` | 2 | **EPIC-007/TASK-017:** la migración 19.0.1.0.4 convierte los pases a `ARCH`/`LEG` en tipos *Archivo*/*Adjunto a Legajo*, recalcula el estado, suma el legajo a los relacionados y es idempotente |
+| `TestIntakeDatesInLocalTime` | 6 | **EPIC-007/TASK-015:** con reloj fijo (`freezegun`, 01:00 UTC = 22:00 locales en Buenos Aires): un ingreso con la fecha UTC de mañana se rechaza, con la fecha local de hoy se acepta; un pase cuya fecha local es anterior al ingreso se rechaza (misma fecha UTC), con fecha local igual se acepta; los pases automáticos se crean cerca de la medianoche local; un usuario en UTC conserva el comportamiento de hoy |
 
 > ⚠️ **`test_me_privilege_ladder_order` asserta el orden `[Read Only, User, Manager]` Y
 > que los ranks sean estrictamente crecientes — las dos cosas, a propósito.** El assert

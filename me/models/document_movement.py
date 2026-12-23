@@ -152,7 +152,8 @@ class Movement(models.Model):
                 record.date
                 and record.document_exp_id
                 and record.document_exp_id.intake_date
-                and record.date.date() < record.document_exp_id.intake_date
+                and fields.Date.context_today(record, record.date)
+                < record.document_exp_id.intake_date
             ):
                 raise exceptions.ValidationError(
                     self.env._(

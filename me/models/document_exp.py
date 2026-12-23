@@ -525,7 +525,9 @@ class DocumentExp(models.Model):
     @api.constrains("intake_date")
     def _check_intake_date_not_future(self):
         for record in self:
-            if record.intake_date and record.intake_date > fields.Date.today():
+            if record.intake_date and record.intake_date > fields.Date.context_today(
+                record
+            ):
                 raise exceptions.ValidationError(
                     self.env._("Intake date cannot be in the future.")
                 )

@@ -444,9 +444,10 @@ que no la cumplen.
 > **No se tocaron** (fuera de alcance); verificados leyendo el código. El proceso Odoo
 > corre en UTC.
 
-> **2026-11-27:** los dos primeros ítems de `me` pasaron a **EPIC-007/TASK-015** (Draft,
-> en pausa: el usuario eligió hacerla con prioridad baja, pero antes la analiza el dev
-> de `tmc`). En horario laboral (7:00-14:00 locales) no se disparan.
+> **2026-11-27:** los dos primeros ítems de `me` pasaron a **EPIC-007/TASK-015**. En horario
+> laboral (7:00-14:00 locales) no se disparan.
+> **2026-12-23:** el dev de `tmc` ya lo corrigió en `tmc` con `context_today` y pidió lo mismo en `me`; el
+> usuario dio el OK y la TASK-015 está Done.
 
 ### Pendiente
 

@@ -1,12 +1,12 @@
 # EPIC-007 / TASK-015 — Validaciones de fecha de ingreso en hora local
 
-Estado: Draft Modo: L Riesgo: medio (cambia dos validaciones de fechas; sin modelos, ACL
+Estado: Done Modo: L Riesgo: medio (cambia dos validaciones de fechas; sin modelos, ACL
 ni datos nuevos) Módulo: `me` Responsable: sin asignar
 
 ## Asignación
 
-- Estado de toma: sin tomar (**en pausa a pedido del usuario, 2026-11-27: no implementar
-  hasta que el dev de `tmc` la analice**)
+- Estado de toma: tomada por la sesión de ME (2026-12-23). Estuvo en pausa desde 2026-11-27 hasta que el dev de
+  `tmc` la analizó; el usuario dio el OK el 2026-12-23 tras el pedido del dev (vía la sesión de `junco`).
 - Notas de coordinación: origen en IDEA 7 del brainstorming (hallazgos de la revisión
   del margen de 60 s, 2026-09-15). El tercer hallazgo de esa idea (`raa.entry.period`)
   es de `raa`: se deriva a su dev, no entra acá.
@@ -66,19 +66,19 @@ No incluye:
 
 ## Acceptance criteria
 
-- [ ] Con el reloj a las 01:00 UTC y un usuario en `America/Argentina/Buenos_Aires`
+- [x] Con el reloj a las 01:00 UTC y un usuario en `America/Argentina/Buenos_Aires`
       (22:00 del día anterior), un `intake_date` igual a la fecha UTC (mañana,
       localmente) se **rechaza**.
-- [ ] Con el mismo reloj, un `intake_date` igual a la fecha local (hoy) se acepta.
-- [ ] Con ese reloj, un pase con fecha local anterior al ingreso (misma fecha UTC que el
+- [x] Con el mismo reloj, un `intake_date` igual a la fecha local (hoy) se acepta.
+- [x] Con ese reloj, un pase con fecha local anterior al ingreso (misma fecha UTC que el
       ingreso) se **rechaza**.
-- [ ] Un pase con fecha local igual o posterior al ingreso se acepta.
-- [ ] Sin zona horaria (UTC) el comportamiento es igual al de hoy.
-- [ ] Los pases automáticos del alta (con `Datetime.now()`) siguen creándose sin error
+- [x] Un pase con fecha local igual o posterior al ingreso se acepta.
+- [x] Sin zona horaria (UTC) el comportamiento es igual al de hoy.
+- [x] Los pases automáticos del alta (con `Datetime.now()`) siguen creándose sin error
       cerca de la medianoche.
-- [ ] Suite `/me` verde, con evidencia (`... of N tests`, N > 0).
-- [ ] Prueba manual de UI en `practica` (fecha de ingreso de mañana y pase anterior al
-      ingreso): rechazados con el mensaje de siempre.
+- [x] Suite `/me` verde, con evidencia (`... of N tests`, N > 0).
+- [x] Prueba manual de UI en `practica` (fecha de ingreso de mañana y pase anterior al
+      ingreso): rechazados con el mensaje de siempre (OK del usuario, 2026-12-23).
 
 ## Contexto para el análisis del dev de `tmc` (solo lectura, sin cambios en `tmc`)
 
@@ -113,7 +113,11 @@ y `raa`?
 > ¿conviene un helper común de "hoy local"?, ¿se unifica el criterio de zona horaria
 > entre `tmc`, `me` y `raa`? El detalle está en esta card.
 
-**Respuesta del dev de `tmc`:** (pendiente)
+**Respuesta del dev de `tmc` (2026-12-23, vía la sesión de `junco`):** lo corrigió en `tmc` con
+`fields.Date.context_today` y pidió que `me` haga lo mismo en `_check_intake_date_not_future`. Es decir: se corrige en
+cada módulo con la fecha local del usuario, sin helper común. Los cambios del dev (en `origin/19.0`) todavía no se
+trajeron a las carpetas locales: `-u tmc_data` 19.0.1.4.0 falla en bases ya instaladas (UniqueViolation por los
+nodos CER y GAB sin xmlid) hasta que el dev agregue un pre-migrate.
 
 ## Riesgos y preguntas abiertas
 
@@ -127,12 +131,14 @@ y `raa`?
 
 ## Tests evidenciados
 
-PENDIENTE USER-RUN.
+Suite `/me` en `me_test` (con el `--addons-path` completo de `develop.yml`): `odoo.tests.result: 0 failed, 0 error(s)
+of 342 tests` (336 previos + 6 nuevos, clase `TestIntakeDatesInLocalTime`, con `freezegun`). Comprobación: con el código
+anterior, `--test-tags /me:TestIntakeDatesInLocalTime` da `2 failed ... of 6 tests` (los dos de rechazo); con el
+arreglo, los 6 pasan. Aplicado a `practica` (`-u me`, odoo reiniciado). Prueba manual de UI: OK del usuario (2026-12-23).
 
 ## Estado / próximo paso
 
-Draft, **en pausa**: el usuario eligió hacerla (opción A, prioridad baja) pero primero
-la analiza el dev de `tmc`. Sin código tocado. Retomar cuando ese análisis esté.
+Cerrada (2026-12-23).
 
 ## Resultado
 
