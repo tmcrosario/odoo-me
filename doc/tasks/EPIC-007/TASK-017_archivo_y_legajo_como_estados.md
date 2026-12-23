@@ -122,7 +122,7 @@ No incluye:
 Cerrada (2026-12-23). Pendiente fuera de la task: la sesión de migración aplica `-u me` (19.0.1.0.4) sobre
 `migracion`, y la sesión de `junco` anota el cambio en sus hallazgos.
 
-Decisiones tomadas al implementar (a confirmar):
+Decisiones tomadas al implementar (**confirmadas por el usuario, 2026-12-23**):
 
 - Sin poseedor en un movimiento *Adjunto a Legajo*, un operador **no puede corregir** su `legajo_id` (la regla de
   corrección exige ser el poseedor del movimiento): lo corrige el Responsable.
