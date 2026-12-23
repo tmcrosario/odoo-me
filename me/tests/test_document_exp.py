@@ -2261,6 +2261,21 @@ class TestArchivoDependence025(TransactionCase):
         with self.assertRaises(ValidationError):
             self._add_movement(exp, self.dep_dem, self.dep_arch)
 
+    def test_classifier_node_not_accepted_as_transfer_destination(self):
+        node = self.env.ref("tmc_data.tmc_dependence_tmc_sub")
+        exp = self._make_document_exp(35009)
+        exp.document_movement_ids.unlink()
+        with self.assertRaises(ValidationError):
+            self._add_movement(exp, self.dep_dem, node)
+
+    def test_destination_domain_excludes_non_offices(self):
+        domain = self.env["me.document_movement"]._destination_domain()
+        offered = self.env["tmc.dependence"].search(domain)
+        node = self.env.ref("tmc_data.tmc_dependence_tmc_sub")
+        self.assertNotIn(node, offered)
+        self.assertNotIn(self.dep_arch, offered)
+        self.assertIn(self.dep_int, offered)
+
     def test_archive_movement_has_no_destination_nor_holder(self):
         exp = self._make_document_exp(35004)
         exp.document_movement_ids.unlink()

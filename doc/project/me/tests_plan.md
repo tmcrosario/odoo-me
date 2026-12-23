@@ -2,7 +2,7 @@
 
 Baseline de tests relevado en EPIC-001/TASK-003; revalidado tras `junco:EPIC-011`,
 `junco:EPIC-015`, `EPIC-006/TASK-001/002`, `EPIC-004/TASK-002..006` +
-`EPIC-003/TASK-003/004`. **Estado al 2026-12-22: 32 clases, 334 tests en la suite**, suite
+`EPIC-003/TASK-003/004`. **Estado al 2026-12-22: 32 clases, 336 tests en la suite**, suite
 verde.
 
 > ⚠️ **Flaky conocido:** `TestHasReentry021.test_is_internal_change_triggers_recompute`
@@ -14,7 +14,7 @@ verde.
 
 | Métrica                                |   Valor | De dónde sale                                                                                        |
 | -------------------------------------- | ------: | ---------------------------------------------------------------------------------------------------- |
-| **Línea de resultado** (la que usamos) | **334** | `odoo.tests.result: 0 failed, 0 error(s) of 334 tests`. Coincide con contar `def test_` en el fuente |
+| **Línea de resultado** (la que usamos) | **336** | `odoo.tests.result: 0 failed, 0 error(s) of 336 tests`. Coincide con contar `def test_` en el fuente |
 | `stats`                                |     312 | `odoo.tests.stats: me: 312 tests` — cuenta distinto                                                  |
 
 Citar siempre **la línea de resultado** y decir qué métrica es. Las cifras históricas de
@@ -51,7 +51,7 @@ OCA/server-brand) y de `web_classic_form_buttons` (`odoo-tmc-customizations`) �
 `odoo shell`; "Some modules are not loaded ['junco','me','raa','tmc','tmc_data']" en el
 server. Si el módulo OCA falta en la **imagen**:
 `docker compose -f develop.yml build --no-cache --pull` (re-clona los repos OCA). Si la
-**DB de test es anterior al salto** (p.ej. `me_test`), lo más seguro es reconstruirla (`dropdb` + `-i me,junco,raa`; verificado el 2026-12-22 con el paso a 19.0, suite 334 tests). Alternativa: correr **una vez** `-u tmc,me`:
+**DB de test es anterior al salto** (p.ej. `me_test`), lo más seguro es reconstruirla (`dropdb` + `-i me,junco,raa`; verificado el 2026-12-22 con el paso a 19.0, suite 336 tests). Alternativa: correr **una vez** `-u tmc,me`:
 actualizar `tmc` instala sus deps OCA nuevas — `-u me` solo **no** lo hace (carga el
 grafo sin instalar deps ajenas) y el síntoma es el mismo `0 tests of 0` **aun con el
 path completo**. Copiar el path del `command:` de `develop.yml`. Para una clase puntual:
@@ -75,7 +75,7 @@ path completo**. Copiar el path del `command:` de `develop.yml`. Para una clase 
 | `TestJurisdictionConditional012` |   8 | jurisdicción condicional por origen (TMC/CM auto, DEM)                                                                                                                                                                                                                                                                                                                                                                                                                                                         | #012                     |
 | `TestHasReentry021`              |  10 | reingreso institucional (`is_internal` / `has_reentry`)                                                                                                                                                                                                                                                                                                                                                                                                                                                        | #021                     |
 | `TestSearchFilters022023024`     |  12 | filtros de búsqueda de expedientes; **EPIC-004/TASK-006**: el filtro "Sin clasificar" (`main_topic_ids = False`) encuentra los expedientes sin tema                                                                                                                                                                                                                                                                                                                                                            | #022/#023/#024           |
-| `TestArchivoDependence025`       |  11 | `ARCH` en el nomenclador (existe, interno, hijo de TMC); **EPIC-007/TASK-017:** `ARCH` no se acepta como destino de un pase; movimiento *Archivo* sin destino ni poseedor, estado *Archivado*, reingreso desde afuera, desarchivar con origen = última oficina | #025, TASK-017 |
+| `TestArchivoDependence025`       |  13 | `ARCH` en el nomenclador (existe, interno, hijo de TMC); **EPIC-007/TASK-017:** `ARCH` y el nodo `tmc_dependence_tmc_sub` no se aceptan como destino de un pase (**TASK-018**); movimiento *Archivo* sin destino ni poseedor, estado *Archivado*, reingreso desde afuera, desarchivar con origen = última oficina | #025, TASK-017 |
 | `TestLegajoDependence026`        |  18 | `LEG` en el nomenclador; **EPIC-007/TASK-017:** `LEG` no se acepta como destino; movimiento *Adjunto a Legajo* con `legajo_id` obligatorio y de tipo Legajo, sin destino ni poseedor, estado *Adjunto a Legajo*, legajos relacionados acumulados sin duplicar; `current_legajo_id`, filtro por estado y reingreso | #026, EPIC-006/TASK-002, TASK-017 |
 | `TestMovementDefaultGet`         |   4 | `default_get` de `me.document_movement`                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | —                        |
 | `TestMovementPoseedor027`        |  17 | solo el poseedor registra nuevos pases, por formulario y por `create()` directo (EPIC-007/TASK-006); un pase externo no lleva poseedor (TASK-011)                                                                                                                                                                                                                                                                                                                                                              | #027                     |

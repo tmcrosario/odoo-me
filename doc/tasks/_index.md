@@ -46,6 +46,7 @@ Nomenclatura:
 | EPIC-007/TASK-015 | Validaciones de fecha de ingreso en hora local                          | sin asignar | L    | Draft          | IDEA 7. Prioridad baja; en pausa hasta el análisis del dev de `tmc`                                                                                                                              |
 | EPIC-007/TASK-016 | La fecha de ingreso del expediente se refleja en el registro RAA | Ale Gallo | L | Done | IDEA 17 (camino A). Suite 317/0/0; migración 19.0.1.0.3; UI verificada |
 | EPIC-007/TASK-017 | Archivo y Adjunto a Legajo como estados del expediente | sin asignar | L | Done | IDEA 16. Suite 334/0/0 (me) y 1165/0/0 (junco); migración 19.0.1.0.4 |
+| EPIC-007/TASK-018 | El nodo tmc_dependence_tmc_sub no se ofrece como destino de un pase | sesión ME | L | Done | IDEA 12, opción B |
 
 > EPIC-002 (Integración ME ↔ JUNCO) está gobernada en `odoo-junco` (puntero local, sin
 > tasks de integración acá).

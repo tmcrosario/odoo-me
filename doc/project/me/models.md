@@ -135,7 +135,7 @@ Extraído del registro de Odoo (`me_test`, 2026-10-02): solo los campos **defini
 | `date`                      | Datetime               | sí     | sí   | Fecha del pase; default ahora                                                        |
 | `origin_dependence_id`      | M2o `tmc.dependence`   | sí     | sí   | Origen del pase                                                                      |
 | `movement_type`             | Selection              | sí     | sí   | **TASK-017.** `transfer` (Pase, default), `archive` (Archivo), `legajo` (Adjunto a Legajo); los dos últimos sin destino ni poseedor |
-| `destination_dependence_id` | M2o `tmc.dependence`   | sí     | no   | Destino del pase; obligatorio solo en `transfer`, prohibido en `archive`/`legajo`; `ARCH` y `LEG` no se aceptan como destino |
+| `destination_dependence_id` | M2o `tmc.dependence`   | sí     | no   | Destino del pase; obligatorio solo en `transfer`, prohibido en `archive`/`legajo`; `ARCH`, `LEG` y el nodo `tmc_dependence_tmc_sub` (1.13.01, nodo del clasificador) no se aceptan como destino |
 | `user_id`                   | M2o `res.users`        | sí     | no   | Responsable en el destino (poseedor tras el pase)                                    |
 | `fojas`                     | Integer                | sí     | no   | Snapshot de fojas en ese pase                                                        |
 | `is_automatic`              | Boolean                | sí     | no   | Movimiento generado al crear el expediente                                           |

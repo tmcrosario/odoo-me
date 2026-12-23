@@ -983,3 +983,13 @@ msgstr ""
 "Verdadero cuando el último movimiento registrado del expediente tiene un "
 "destino que pertenece al Tribunal (is_internal=True), o es un movimiento de "
 "archivo / adjunto a legajo."
+
+#. module: me
+#. odoo-python
+#: code:addons/me/models/document_movement.py:0
+msgid ""
+"This dependence is a classifier node, not an office, and cannot be a "
+"destination."
+msgstr ""
+"Esta dependencia es un nodo del clasificador, no una oficina, y no puede ser "
+"un destino."

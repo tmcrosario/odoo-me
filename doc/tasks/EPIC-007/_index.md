@@ -23,3 +23,4 @@
 | TASK-015 | Validaciones de fecha de ingreso en hora local                         | sin asignar | L    | Draft  | IDEA 7: comparan contra UTC; prioridad baja; en pausa hasta el análisis del dev de `tmc`                            |
 | TASK-016 | La fecha de ingreso del expediente se refleja en el registro RAA | Ale Gallo | L | Done | IDEA 17 (camino A). Suite 317/0/0; migración 19.0.1.0.3; UI verificada |
 | TASK-017 | Archivo y Adjunto a Legajo como estados del expediente | sin asignar | L | Done | IDEA 16: tipo de pase + estado; sin usar ARCH/LEG del clasificador. Suite 334/0/0 (me) y 1165/0/0 (junco); migración 19.0.1.0.4 |
+| TASK-018 | El nodo tmc_dependence_tmc_sub no se ofrece como destino de un pase | sesión ME | L | Done | IDEA 12, opción B; sin migración |

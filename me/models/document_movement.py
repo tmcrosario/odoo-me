@@ -40,7 +40,7 @@ class Movement(models.Model):
     destination_dependence_id = fields.Many2one(
         "tmc.dependence",
         string="Destination Dependence",
-        domain=[("abbreviation", "not in", ("ARCH", "LEG"))],
+        domain=lambda self: self._destination_domain(),
     )
     fojas = fields.Integer(
         string="Page Count",
@@ -66,6 +66,20 @@ class Movement(models.Model):
         string="Legajo",
         domain=[("document_type_id.abbreviation", "=", "LEG")],
     )
+
+    @api.model
+    def _non_destination_dependences(self):
+        """Dependences that are not offices: typed movements and a classifier node."""
+        Dependence = self.env["tmc.dependence"]
+        nodes = Dependence.search([("abbreviation", "in", ("ARCH", "LEG"))])
+        classifier_node = self.env.ref(
+            "tmc_data.tmc_dependence_tmc_sub", raise_if_not_found=False
+        )
+        return nodes | classifier_node if classifier_node else nodes
+
+    @api.model
+    def _destination_domain(self):
+        return [("id", "not in", self._non_destination_dependences().ids)]
 
     @api.onchange("movement_type")
     def _onchange_movement_type(self):
@@ -171,6 +185,13 @@ class Movement(models.Model):
                         self.env._(
                             "Archive and Legajo are not destinations: use the "
                             "corresponding movement type."
+                        )
+                    )
+                if destination in self._non_destination_dependences():
+                    raise exceptions.ValidationError(
+                        self.env._(
+                            "This dependence is a classifier node, not an office, "
+                            "and cannot be a destination."
                         )
                     )
             else:

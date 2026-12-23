@@ -553,15 +553,19 @@ Hoy nada avisa en el momento de elegir.
 
 ## IDEA 12 - Nodo `tmc_dependence_tmc_sub` sin marcar como interno (2026-10-30)
 
-> Registrada 2026-10-30 al revisar el nomenclador (EPIC-007/TASK-010). **Sin decidir.**
+> Registrada 2026-10-30 al revisar el nomenclador (EPIC-007/TASK-010). **RESUELTA 2026-12-23** → **EPIC-007/TASK-018**
+> (Done): el nodo no se marca interno, simplemente no se ofrece ni se acepta como destino.
 
-### Pendiente
+### Análisis y resolución (2026-12-23)
 
-- [ ] Las dependencias del Tribunal son las del código 1.13.xx; SEC y Contadores
-      Fiscales ya se marcaron como internas. Queda `tmc_dependence_tmc_sub` (1.13.01,
-      sin abreviatura), con `is_internal` vacío. Confirmar si es una dependencia a la
-      que se hacen pases o solo un nodo del árbol; si lo primero, marcarlo igual que las
-      otras (dato + migración).
+- `tmc_dependence_tmc_sub` es el nodo 1.13.01 del clasificador institucional municipal: el subnivel `.01` que repite
+  la jurisdicción (mismo patrón que 1.05.01, 1.08.01, etc.), no una oficina del Tribunal. Las oficinas reales
+  (1.13.02 a 1.13.14) son agregados propios del Tribunal, fuera del clasificador oficial.
+- Uso real: 0 pases y 0 documentos en `migracion` y `practica`; la conciliación 2026 le cuenta 0 documentos.
+- Riesgo: elegido por error como destino dejaba el expediente "Fuera del Tribunal", sin poseedor, y el pase siguiente
+  contaba como reingreso.
+- Decisión del usuario: no se hacen pases "al Tribunal" como unidad; **opción B** (no ofrecerlo ni aceptarlo como
+  destino), sin marcarlo interno y sin migración.
 
 ## IDEA 13 - Licitación: el 1er pase sale de Compras y Suministros (pedido del usuario, 2026-11-03)
 
