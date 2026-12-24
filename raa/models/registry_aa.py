@@ -30,7 +30,8 @@ class RegistryAA(models.Model):
 
     def unlink(self):
         for raa_obj in self:
-            document_obj = raa_obj.document_id
+            # sudo: RAA alone grants no GD rights to read or delete the act
+            document_obj = raa_obj.document_id.sudo()
 
             if (
                 not document_obj.date
@@ -41,8 +42,7 @@ class RegistryAA(models.Model):
                 and not document_obj.reference_document
             ):
                 super(RegistryAA, raa_obj).unlink()
-                # sudo: an empty act goes with its registry, no GD rights needed
-                document_obj.sudo().unlink()
+                document_obj.unlink()
             else:
                 super(RegistryAA, raa_obj).unlink()
         return True

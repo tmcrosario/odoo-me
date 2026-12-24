@@ -111,6 +111,8 @@ class TestRaaEntry(TransactionCase):
         registry = self.env["raa.registry_aa"].search(
             [("document_id", "=", document.id)]
         )
+        # A real request starts with nothing cached
+        self.env.invalidate_all()
         registry.with_user(user).unlink()
         self.assertFalse(registry.exists())
 
