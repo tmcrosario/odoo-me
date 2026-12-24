@@ -12,7 +12,7 @@
         <field name="name">raa.registry_aa.view.tree</field>
         <field name="model">raa.registry_aa</field>
         <field name="arch" type="xml">
-            <list default_order="entry_date desc">
+            <list default_order="entry_date desc" count_limit="1000000">
                 <field name="document_id" />
                 <field name="entry_date" width="150px" options="{'numeric': True}" />
                 <field name="dependence_id" />
