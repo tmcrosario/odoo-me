@@ -551,6 +551,23 @@ class DocumentExp(models.Model):
     def _check_intake_date_not_before_document_date(self):
         self._validate_intake_not_before_document_date()
 
+    @api.constrains("intake_date")
+    def _check_intake_date_not_after_movements(self):
+        for record in self:
+            if record.intake_date and any(
+                movement.date
+                and fields.Date.context_today(record, movement.date)
+                < record.intake_date
+                for movement in record.sudo().document_movement_ids
+            ):
+                raise exceptions.ValidationError(
+                    self.env._(
+                        "The intake date (%(intake)s) cannot be later than the "
+                        "movements of the expediente.",
+                        intake=record.intake_date,
+                    )
+                )
+
     @api.constrains("intake_date", "period")
     def _check_intake_date_not_before_period(self):
         """Reject an intake year earlier than the expediente period."""
@@ -1005,8 +1022,6 @@ class DocumentExp(models.Model):
 
         if document_vals:
             self._write_document(document_vals)
-            if "date" in document_vals:
-                self._validate_intake_not_before_document_date()
 
         fojas_changed = (
             self.filtered(lambda r: r.fojas != vals["fojas"])
@@ -1015,6 +1030,10 @@ class DocumentExp(models.Model):
         )
 
         res = super().write(vals)
+
+        # After both dates are saved, so they can be moved together
+        if "date" in document_vals:
+            self._validate_intake_not_before_document_date()
 
         # Automatic movements follow the intake page count, manual ones are kept
         if fojas_changed:

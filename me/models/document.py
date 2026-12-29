@@ -32,6 +32,16 @@ class Document(models.Model):
                 )
             )
 
+    @api.constrains("date")
+    def _check_expediente_intake_date(self):
+        # ME writes validate once both dates are saved
+        if self.env.context.get("me_document_write") is DOCUMENT_WRITE:
+            return
+        linked = self.env["tmc.document_exp"].sudo()
+        linked.search(
+            [("document_id", "in", self.ids)]
+        )._validate_intake_not_before_document_date()
+
     @api.constrains("document_type_id")
     def _check_document_exp_type(self):
         expedientes = self.env["tmc.document_exp"].sudo()

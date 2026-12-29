@@ -291,15 +291,6 @@ msgid "Originated at TMC"
 msgstr "Originados en el TMC"
 
 #. module: me
-#: model:ir.model.fields,help:me.field_tmc_document_exp__is_currently_internal
-msgid ""
-"True when the last registered movement of the expediente has a destination "
-"that belongs to the Tribunal (is_internal=True)."
-msgstr ""
-"Verdadero cuando el último movimiento registrado del expediente tiene un "
-"destino que pertenece al Tribunal (is_internal=True)."
-
-#. module: me
 #: model:ir.model.fields,field_description:me.field_tmc_document_exp__is_licitacion
 msgid "Licitación"
 msgstr "Licitación"
@@ -712,15 +703,6 @@ msgid "Last Updated on"
 msgstr "Última Actualización el"
 
 #. module: me
-#: model:ir.model.fields,help:me.field_tmc_document_exp__current_legajo_id
-msgid ""
-"Legajo of the last movement, when its destination is 'Adjunto a Legajo' "
-"(LEG). Empty otherwise."
-msgstr ""
-"Legajo del último pase, cuando su destino es «Adjunto a Legajo» (LEG). Vacío "
-"en otro caso."
-
-#. module: me
 #: model_terms:ir.ui.view,arch_db:me.tmc_dependence_form_view_me_inherit
 msgid "ME Configuration"
 msgstr "Configuración de ME"
@@ -993,3 +975,14 @@ msgid ""
 msgstr ""
 "Esta dependencia es un nodo del clasificador, no una oficina, y no puede ser "
 "un destino."
+
+#. module: me
+#. odoo-python
+#: code:addons/me/models/document_exp.py:0
+#, python-format
+msgid ""
+"The intake date (%(intake)s) cannot be later than the movements of the "
+"expediente."
+msgstr ""
+"La fecha de ingreso (%(intake)s) no puede ser posterior a los movimientos "
+"del expediente."

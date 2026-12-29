@@ -108,6 +108,31 @@ class TestDocumentExp(TransactionCase):
             topic = self.env.ref(xmlid, raise_if_not_found=False)
             self.assertTrue(topic and topic in allowed, f"{xmlid} debe estar permitido")
 
+    def test_document_date_cannot_pass_the_intake(self):
+        self.valid_vals["date"] = "2020-01-10"
+        self.valid_vals["intake_date"] = "2020-01-15"
+        self.valid_vals["period"] = "2020"
+        document_exp = self.env["tmc.document_exp"].create(self.valid_vals)
+        with self.assertRaises(ValidationError):
+            document_exp.document_id.write({"date": "2020-01-20"})
+
+    def test_date_and_intake_move_together(self):
+        self.valid_vals["date"] = "2020-01-10"
+        self.valid_vals["intake_date"] = "2020-01-15"
+        self.valid_vals["period"] = "2020"
+        document_exp = self.env["tmc.document_exp"].create(self.valid_vals)
+        document_exp.write({"date": "2020-01-20", "intake_date": "2020-01-25"})
+        self.assertEqual(str(document_exp.date), "2020-01-20")
+
+    def test_intake_cannot_pass_the_movements(self):
+        self.valid_vals["date"] = "2020-01-10"
+        self.valid_vals["intake_date"] = "2020-01-15"
+        self.valid_vals["period"] = "2020"
+        document_exp = self.env["tmc.document_exp"].create(self.valid_vals)
+        document_exp.document_movement_ids.write({"date": "2020-01-16 12:00:00"})
+        with self.assertRaises(ValidationError):
+            document_exp.write({"intake_date": "2020-01-18"})
+
     def test_create_document_exp_basic(self):
         document_exp = self.env["tmc.document_exp"].create(self.valid_vals)
 
@@ -2289,9 +2314,7 @@ class TestArchivoDependence025(TransactionCase):
         exp = self._make_document_exp(35005)
         exp.document_movement_ids.unlink()
         with self.assertRaises(ValidationError):
-            self._add_movement(
-                exp, self.dep_dem, self.dep_ext, movement_type="archive"
-            )
+            self._add_movement(exp, self.dep_dem, self.dep_ext, movement_type="archive")
 
     def test_transfer_requires_destination(self):
         exp = self._make_document_exp(35006)
@@ -2325,9 +2348,11 @@ class TestArchivoDependence025(TransactionCase):
         exp.document_movement_ids.unlink()
         self._add_movement(exp, self.dep_dem, self.dep_int)
         self._add_movement(exp, self.dep_int, movement_type="archive")
-        defaults = self.env["me.document_movement"].with_context(
-            default_document_exp_id=exp.id
-        ).default_get(["origin_dependence_id", "fojas"])
+        defaults = (
+            self.env["me.document_movement"]
+            .with_context(default_document_exp_id=exp.id)
+            .default_get(["origin_dependence_id", "fojas"])
+        )
         self.assertEqual(defaults["origin_dependence_id"], self.dep_int.id)
         self._add_movement(exp, self.dep_int, self.dep_int2)
         self.assertEqual(exp.state, "at_tribunal")
@@ -3977,33 +4002,41 @@ class TestCurrentFojas(TransactionCase):
         self.assertIn('invisible="not id"', arch)
 
 
-@tagged('post_install', '-at_install')
+@tagged("post_install", "-at_install")
 class TestIntakeDateMirroredInRaa(TransactionCase):
     """EPIC-007/TASK-016: el registro RAA del expediente refleja su fecha de ingreso."""
 
     def setUp(self):
         super().setUp()
-        self.dem = self.env['tmc.dependence'].search([('abbreviation', '=', 'DEM')], limit=1)
-        if not self.dem or 'raa.registry_aa' not in self.env:
+        self.dem = self.env["tmc.dependence"].search(
+            [("abbreviation", "=", "DEM")], limit=1
+        )
+        if not self.dem or "raa.registry_aa" not in self.env:
             self.skipTest("Faltan DEM o el módulo raa en esta DB")
-        self.doc_type = self.env['tmc.document_type'].search([('abbreviation', '=', 'EXP')], limit=1)
+        self.doc_type = self.env["tmc.document_type"].search(
+            [("abbreviation", "=", "EXP")], limit=1
+        )
         self.today = fields.Date.today()
         self.number = 79000
 
     def _create(self, intake_date):
         self.number += 1
-        return self.env['tmc.document_exp'].create({
-            'dependence_id': self.dem.id,
-            'document_type_id': self.doc_type.id,
-            'number': self.number,
-            'period': str(self.today.year),
-            'intake_date': intake_date,
-            'date': self.today - timedelta(days=10),
-            'fojas': 1,
-        })
+        return self.env["tmc.document_exp"].create(
+            {
+                "dependence_id": self.dem.id,
+                "document_type_id": self.doc_type.id,
+                "number": self.number,
+                "period": str(self.today.year),
+                "intake_date": intake_date,
+                "date": self.today - timedelta(days=10),
+                "fojas": 1,
+            }
+        )
 
     def _registry(self, exp):
-        return self.env['raa.registry_aa'].search([('document_id', '=', exp.document_id.id)])
+        return self.env["raa.registry_aa"].search(
+            [("document_id", "=", exp.document_id.id)]
+        )
 
     def test_registry_is_created_with_the_intake_date(self):
         intake = self.today - timedelta(days=3)
@@ -4014,27 +4047,34 @@ class TestIntakeDateMirroredInRaa(TransactionCase):
     def test_correcting_intake_date_updates_the_registry(self):
         exp = self._create(self.today - timedelta(days=3))
         new_intake = self.today - timedelta(days=5)
-        exp.write({'intake_date': new_intake})
+        exp.write({"intake_date": new_intake})
         self.assertEqual(self._registry(exp).entry_date, new_intake)
         self.assertEqual(exp.document_id.entry_date, new_intake)
 
     def test_writing_other_fields_keeps_the_registry_date(self):
         exp = self._create(self.today - timedelta(days=3))
-        self._registry(exp).write({'entry_date': self.today})
-        exp.write({'document_object': 'Sin cambio de ingreso'})
+        self._registry(exp).write({"entry_date": self.today})
+        exp.write({"document_object": "Sin cambio de ingreso"})
         self.assertEqual(self._registry(exp).entry_date, self.today)
 
     def test_migration_aligns_existing_registries_and_is_idempotent(self):
         import importlib.util
         import os
+
         intake = self.today - timedelta(days=3)
         exp = self._create(intake)
         registry = self._registry(exp)
-        registry.write({'entry_date': self.today})
+        registry.write({"entry_date": self.today})
         path = os.path.join(
-            os.path.dirname(__file__), '..', 'migrations', '19.0.1.0.3', 'post-migration.py'
+            os.path.dirname(__file__),
+            "..",
+            "migrations",
+            "19.0.1.0.3",
+            "post-migration.py",
         )
-        spec = importlib.util.spec_from_file_location('me_post_migration_19_0_1_0_3', path)
+        spec = importlib.util.spec_from_file_location(
+            "me_post_migration_19_0_1_0_3", path
+        )
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         self.env.flush_all()
@@ -4046,82 +4086,91 @@ class TestIntakeDateMirroredInRaa(TransactionCase):
         self.assertEqual(registry.entry_date, intake)
 
 
-@tagged('post_install', '-at_install')
+@tagged("post_install", "-at_install")
 class TestArchiveLegajoPermissions(TransactionCase):
     """EPIC-007/TASK-017: who can archive, attach to legajo and bring back."""
 
     def setUp(self):
         super().setUp()
-        Dependence = self.env['tmc.dependence']
-        self.doc_type_exp = self.env['tmc.document_type'].search(
-            [('abbreviation', '=', 'EXP')], limit=1
-        ) or self.env['tmc.document_type'].create(
-            {'name': 'Expediente Test', 'abbreviation': 'EXP'}
+        Dependence = self.env["tmc.dependence"]
+        self.doc_type_exp = self.env["tmc.document_type"].search(
+            [("abbreviation", "=", "EXP")], limit=1
+        ) or self.env["tmc.document_type"].create(
+            {"name": "Expediente Test", "abbreviation": "EXP"}
         )
-        self.dep_dem = Dependence.search([('abbreviation', '=', 'DEM')], limit=1) or (
-            Dependence.create({'name': 'DEM Test', 'abbreviation': 'DEM'})
+        self.dep_dem = Dependence.search([("abbreviation", "=", "DEM")], limit=1) or (
+            Dependence.create({"name": "DEM Test", "abbreviation": "DEM"})
         )
         self.dep_int = Dependence.create(
-            {'name': 'Interna 017', 'abbreviation': 'INT017', 'is_internal': True}
+            {"name": "Interna 017", "abbreviation": "INT017", "is_internal": True}
         )
-        self.dep_jur = Dependence.create({'name': 'Jur 017', 'abbreviation': 'J017'})
-        Users = self.env['res.users'].with_context(no_reset_password=True)
-        user_group = self.env.ref('me.group_user')
+        self.dep_jur = Dependence.create({"name": "Jur 017", "abbreviation": "J017"})
+        Users = self.env["res.users"].with_context(no_reset_password=True)
+        user_group = self.env.ref("me.group_user")
         self.operator_a = Users.create(
-            {'name': 'Op A 017', 'login': 'op_a_017@test.com',
-             'group_ids': [(6, 0, [user_group.id])]}
+            {
+                "name": "Op A 017",
+                "login": "op_a_017@test.com",
+                "group_ids": [(6, 0, [user_group.id])],
+            }
         )
         self.operator_b = Users.create(
-            {'name': 'Op B 017', 'login': 'op_b_017@test.com',
-             'group_ids': [(6, 0, [user_group.id])]}
+            {
+                "name": "Op B 017",
+                "login": "op_b_017@test.com",
+                "group_ids": [(6, 0, [user_group.id])],
+            }
         )
         self.manager = Users.create(
-            {'name': 'Manager 017', 'login': 'mgr_017@test.com',
-             'group_ids': [(6, 0, [self.env.ref('me.group_manager').id])]}
+            {
+                "name": "Manager 017",
+                "login": "mgr_017@test.com",
+                "group_ids": [(6, 0, [self.env.ref("me.group_manager").id])],
+            }
         )
         today = fields.Date.today()
-        self.exp = self.env['tmc.document_exp'].create(
+        self.exp = self.env["tmc.document_exp"].create(
             {
-                'dependence_id': self.dep_dem.id,
-                'document_type_id': self.doc_type_exp.id,
-                'number': 37001,
-                'period': str(today.year),
-                'jurisdiction_dependence_id': self.dep_jur.id,
-                'intake_date': today,
-                'date': today,
+                "dependence_id": self.dep_dem.id,
+                "document_type_id": self.doc_type_exp.id,
+                "number": 37001,
+                "period": str(today.year),
+                "jurisdiction_dependence_id": self.dep_jur.id,
+                "intake_date": today,
+                "date": today,
             }
         )
         self.exp.document_movement_ids.unlink()
-        self.env['me.document_movement'].create(
+        self.env["me.document_movement"].create(
             {
-                'document_exp_id': self.exp.id,
-                'date': fields.Datetime.now(),
-                'origin_dependence_id': self.dep_dem.id,
-                'destination_dependence_id': self.dep_int.id,
-                'user_id': self.operator_a.id,
+                "document_exp_id": self.exp.id,
+                "date": fields.Datetime.now(),
+                "origin_dependence_id": self.dep_dem.id,
+                "destination_dependence_id": self.dep_int.id,
+                "user_id": self.operator_a.id,
             }
         )
 
-    def _archive(self, user, movement_type='archive', **extra):
+    def _archive(self, user, movement_type="archive", **extra):
         vals = {
-            'document_exp_id': self.exp.id,
-            'date': fields.Datetime.now(),
-            'origin_dependence_id': self.dep_int.id,
-            'movement_type': movement_type,
+            "document_exp_id": self.exp.id,
+            "date": fields.Datetime.now(),
+            "origin_dependence_id": self.dep_int.id,
+            "movement_type": movement_type,
         }
         vals.update(extra)
-        return self.env['me.document_movement'].with_user(user).create(vals)
+        return self.env["me.document_movement"].with_user(user).create(vals)
 
     def test_holder_can_archive(self):
         mov = self._archive(self.operator_a)
         self.assertFalse(mov.user_id)
-        self.assertEqual(self.exp.state, 'archived')
+        self.assertEqual(self.exp.state, "archived")
 
     def test_holder_can_attach_to_legajo(self):
         legajo = _make_legajo(self.env, 901)
-        mov = self._archive(self.operator_a, 'legajo', legajo_id=legajo.id)
+        mov = self._archive(self.operator_a, "legajo", legajo_id=legajo.id)
         self.assertFalse(mov.user_id)
-        self.assertEqual(self.exp.state, 'in_legajo')
+        self.assertEqual(self.exp.state, "in_legajo")
 
     def test_non_holder_cannot_archive(self):
         with self.assertRaises(AccessError):
@@ -4130,28 +4179,32 @@ class TestArchiveLegajoPermissions(TransactionCase):
     def test_operator_cannot_bring_back_archived(self):
         self._archive(self.operator_a)
         with self.assertRaises(AccessError):
-            self.env['me.document_movement'].with_user(self.operator_a).create(
+            self.env["me.document_movement"].with_user(self.operator_a).create(
                 {
-                    'document_exp_id': self.exp.id,
-                    'date': fields.Datetime.now(),
-                    'origin_dependence_id': self.dep_int.id,
-                    'destination_dependence_id': self.dep_int.id,
-                    'user_id': self.operator_a.id,
+                    "document_exp_id": self.exp.id,
+                    "date": fields.Datetime.now(),
+                    "origin_dependence_id": self.dep_int.id,
+                    "destination_dependence_id": self.dep_int.id,
+                    "user_id": self.operator_a.id,
                 }
             )
 
     def test_manager_can_bring_back_archived(self):
         self._archive(self.operator_a)
-        mov = self.env['me.document_movement'].with_user(self.manager).create(
-            {
-                'document_exp_id': self.exp.id,
-                'date': fields.Datetime.now(),
-                'origin_dependence_id': self.dep_int.id,
-                'destination_dependence_id': self.dep_int.id,
-                'user_id': self.operator_b.id,
-            }
+        mov = (
+            self.env["me.document_movement"]
+            .with_user(self.manager)
+            .create(
+                {
+                    "document_exp_id": self.exp.id,
+                    "date": fields.Datetime.now(),
+                    "origin_dependence_id": self.dep_int.id,
+                    "destination_dependence_id": self.dep_int.id,
+                    "user_id": self.operator_b.id,
+                }
+            )
         )
-        self.assertEqual(self.exp.state, 'at_tribunal')
+        self.assertEqual(self.exp.state, "at_tribunal")
         self.assertEqual(self.exp.current_holder_id, self.operator_b)
         self.assertEqual(mov.origin_dependence_id, self.dep_int)
 
@@ -4160,53 +4213,53 @@ class TestArchiveLegajoPermissions(TransactionCase):
         self.assertFalse(self.exp.current_holder_id)
 
 
-@tagged('post_install', '-at_install')
+@tagged("post_install", "-at_install")
 class TestArchiveLegajoMigration(TransactionCase):
     """EPIC-007/TASK-017: legacy movements to ARCH / LEG become typed movements."""
 
     def setUp(self):
         super().setUp()
-        Dependence = self.env['tmc.dependence']
-        self.dep_arch = Dependence.search([('abbreviation', '=', 'ARCH')], limit=1)
-        self.dep_leg = Dependence.search([('abbreviation', '=', 'LEG')], limit=1)
-        self.dep_dem = Dependence.search([('abbreviation', '=', 'DEM')], limit=1) or (
-            Dependence.create({'name': 'DEM Test', 'abbreviation': 'DEM'})
+        Dependence = self.env["tmc.dependence"]
+        self.dep_arch = Dependence.search([("abbreviation", "=", "ARCH")], limit=1)
+        self.dep_leg = Dependence.search([("abbreviation", "=", "LEG")], limit=1)
+        self.dep_dem = Dependence.search([("abbreviation", "=", "DEM")], limit=1) or (
+            Dependence.create({"name": "DEM Test", "abbreviation": "DEM"})
         )
-        self.dep_jur = Dependence.create({'name': 'Jur 017M', 'abbreviation': 'J017M'})
-        doc_type = self.env['tmc.document_type'].search(
-            [('abbreviation', '=', 'EXP')], limit=1
-        ) or self.env['tmc.document_type'].create(
-            {'name': 'Expediente Test', 'abbreviation': 'EXP'}
+        self.dep_jur = Dependence.create({"name": "Jur 017M", "abbreviation": "J017M"})
+        doc_type = self.env["tmc.document_type"].search(
+            [("abbreviation", "=", "EXP")], limit=1
+        ) or self.env["tmc.document_type"].create(
+            {"name": "Expediente Test", "abbreviation": "EXP"}
         )
         today = fields.Date.today()
-        self.exp = self.env['tmc.document_exp'].create(
+        self.exp = self.env["tmc.document_exp"].create(
             {
-                'dependence_id': self.dep_dem.id,
-                'document_type_id': doc_type.id,
-                'number': 37002,
-                'period': str(today.year),
-                'jurisdiction_dependence_id': self.dep_jur.id,
-                'intake_date': today,
-                'date': today,
+                "dependence_id": self.dep_dem.id,
+                "document_type_id": doc_type.id,
+                "number": 37002,
+                "period": str(today.year),
+                "jurisdiction_dependence_id": self.dep_jur.id,
+                "intake_date": today,
+                "date": today,
             }
         )
         self.exp.document_movement_ids.unlink()
 
     def _legacy_movement(self, destination, legajo=None):
-        movement = self.env['me.document_movement'].create(
+        movement = self.env["me.document_movement"].create(
             {
-                'document_exp_id': self.exp.id,
-                'date': fields.Datetime.now(),
-                'origin_dependence_id': self.dep_dem.id,
-                'movement_type': 'legajo' if legajo else 'archive',
-                'legajo_id': legajo.id if legajo else False,
+                "document_exp_id": self.exp.id,
+                "date": fields.Datetime.now(),
+                "origin_dependence_id": self.dep_dem.id,
+                "movement_type": "legajo" if legajo else "archive",
+                "legajo_id": legajo.id if legajo else False,
             }
         )
         self.env.flush_all()
         self.env.cr.execute(
-            'UPDATE me_document_movement SET movement_type = %s, '
-            'destination_dependence_id = %s, user_id = %s WHERE id = %s',
-            ('transfer', destination.id, self.env.user.id, movement.id),
+            "UPDATE me_document_movement SET movement_type = %s, "
+            "destination_dependence_id = %s, user_id = %s WHERE id = %s",
+            ("transfer", destination.id, self.env.user.id, movement.id),
         )
         self.env.invalidate_all()
         return movement
@@ -4214,10 +4267,17 @@ class TestArchiveLegajoMigration(TransactionCase):
     def _migrate(self):
         import importlib.util
         import os
+
         path = os.path.join(
-            os.path.dirname(__file__), '..', 'migrations', '19.0.1.0.4', 'post-migration.py'
+            os.path.dirname(__file__),
+            "..",
+            "migrations",
+            "19.0.1.0.4",
+            "post-migration.py",
         )
-        spec = importlib.util.spec_from_file_location('me_post_migration_19_0_1_0_4', path)
+        spec = importlib.util.spec_from_file_location(
+            "me_post_migration_19_0_1_0_4", path
+        )
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         self.env.flush_all()
@@ -4229,10 +4289,10 @@ class TestArchiveLegajoMigration(TransactionCase):
         legajo = _make_legajo(self.env, 910)
         attach = self._legacy_movement(self.dep_leg, legajo=legajo)
         self._migrate()
-        self.assertEqual(archive.movement_type, 'archive')
+        self.assertEqual(archive.movement_type, "archive")
         self.assertFalse(archive.destination_dependence_id)
         self.assertFalse(archive.user_id)
-        self.assertEqual(attach.movement_type, 'legajo')
+        self.assertEqual(attach.movement_type, "legajo")
         self.assertFalse(attach.destination_dependence_id)
         self.assertEqual(attach.legajo_id, legajo)
         self.assertIn(legajo, self.exp.related_document_ids)
@@ -4240,36 +4300,36 @@ class TestArchiveLegajoMigration(TransactionCase):
     def test_migration_recalculates_state_and_is_idempotent(self):
         self._legacy_movement(self.dep_arch)
         self._migrate()
-        self.assertEqual(self.exp.state, 'archived')
+        self.assertEqual(self.exp.state, "archived")
         self.assertTrue(self.exp.is_currently_internal)
         self._migrate()
-        self.assertEqual(self.exp.state, 'archived')
+        self.assertEqual(self.exp.state, "archived")
 
 
-@tagged('post_install', '-at_install')
+@tagged("post_install", "-at_install")
 class TestIntakeDatesInLocalTime(TransactionCase):
     """EPIC-007/TASK-015: intake validations use the user's local date, not UTC."""
 
     # 01:00 UTC is 22:00 of the previous day in Buenos Aires
-    NOW_UTC = '2026-06-15 01:00:00'
+    NOW_UTC = "2026-06-15 01:00:00"
     LOCAL_TODAY = date(2026, 6, 14)
     UTC_TODAY = date(2026, 6, 15)
 
     def setUp(self):
         super().setUp()
-        Dependence = self.env['tmc.dependence']
-        self.doc_type_exp = self.env['tmc.document_type'].search(
-            [('abbreviation', '=', 'EXP')], limit=1
-        ) or self.env['tmc.document_type'].create(
-            {'name': 'Expediente Test', 'abbreviation': 'EXP'}
+        Dependence = self.env["tmc.dependence"]
+        self.doc_type_exp = self.env["tmc.document_type"].search(
+            [("abbreviation", "=", "EXP")], limit=1
+        ) or self.env["tmc.document_type"].create(
+            {"name": "Expediente Test", "abbreviation": "EXP"}
         )
-        self.dep_dem = Dependence.search([('abbreviation', '=', 'DEM')], limit=1) or (
-            Dependence.create({'name': 'DEM Test', 'abbreviation': 'DEM'})
+        self.dep_dem = Dependence.search([("abbreviation", "=", "DEM")], limit=1) or (
+            Dependence.create({"name": "DEM Test", "abbreviation": "DEM"})
         )
         self.dep_int = Dependence.create(
-            {'name': 'Interna 015', 'abbreviation': 'INT015', 'is_internal': True}
+            {"name": "Interna 015", "abbreviation": "INT015", "is_internal": True}
         )
-        self.dep_jur = Dependence.create({'name': 'Jur 015', 'abbreviation': 'J015'})
+        self.dep_jur = Dependence.create({"name": "Jur 015", "abbreviation": "J015"})
         self.number = 38000
 
     def _env_tz(self, tz):
@@ -4277,41 +4337,41 @@ class TestIntakeDatesInLocalTime(TransactionCase):
 
     def _create_exp(self, env, intake_date):
         self.number += 1
-        return env['tmc.document_exp'].create(
+        return env["tmc.document_exp"].create(
             {
-                'dependence_id': self.dep_dem.id,
-                'document_type_id': self.doc_type_exp.id,
-                'number': self.number,
-                'period': '2026',
-                'jurisdiction_dependence_id': self.dep_jur.id,
-                'intake_date': intake_date,
-                'date': date(2026, 6, 1),
+                "dependence_id": self.dep_dem.id,
+                "document_type_id": self.doc_type_exp.id,
+                "number": self.number,
+                "period": "2026",
+                "jurisdiction_dependence_id": self.dep_jur.id,
+                "intake_date": intake_date,
+                "date": date(2026, 6, 1),
             }
         )
 
     def _create_movement(self, env, exp, when):
-        return env['me.document_movement'].create(
+        return env["me.document_movement"].create(
             {
-                'document_exp_id': exp.id,
-                'date': when,
-                'origin_dependence_id': self.dep_dem.id,
-                'destination_dependence_id': self.dep_int.id,
+                "document_exp_id": exp.id,
+                "date": when,
+                "origin_dependence_id": self.dep_dem.id,
+                "destination_dependence_id": self.dep_int.id,
             }
         )
 
     def test_intake_date_of_local_tomorrow_is_rejected(self):
-        env = self._env_tz('America/Argentina/Buenos_Aires')
+        env = self._env_tz("America/Argentina/Buenos_Aires")
         with freeze_time(self.NOW_UTC), self.assertRaises(ValidationError):
             self._create_exp(env, self.UTC_TODAY)
 
     def test_intake_date_of_local_today_is_accepted(self):
-        env = self._env_tz('America/Argentina/Buenos_Aires')
+        env = self._env_tz("America/Argentina/Buenos_Aires")
         with freeze_time(self.NOW_UTC):
             exp = self._create_exp(env, self.LOCAL_TODAY)
         self.assertEqual(exp.intake_date, self.LOCAL_TODAY)
 
     def test_movement_with_local_date_before_intake_is_rejected(self):
-        env = self._env_tz('America/Argentina/Buenos_Aires')
+        env = self._env_tz("America/Argentina/Buenos_Aires")
         with freeze_time(self.NOW_UTC):
             exp = self._create_exp(env, self.LOCAL_TODAY)
             exp.document_movement_ids.unlink()
@@ -4320,7 +4380,7 @@ class TestIntakeDatesInLocalTime(TransactionCase):
                 self._create_movement(env, exp, datetime(2026, 6, 14, 1, 0, 0))
 
     def test_movement_with_local_date_equal_to_intake_is_accepted(self):
-        env = self._env_tz('America/Argentina/Buenos_Aires')
+        env = self._env_tz("America/Argentina/Buenos_Aires")
         with freeze_time(self.NOW_UTC):
             exp = self._create_exp(env, self.LOCAL_TODAY)
             exp.document_movement_ids.unlink()
@@ -4328,13 +4388,13 @@ class TestIntakeDatesInLocalTime(TransactionCase):
         self.assertTrue(movement)
 
     def test_automatic_movements_are_created_near_local_midnight(self):
-        env = self._env_tz('America/Argentina/Buenos_Aires')
-        with freeze_time('2026-06-15 02:59:59'):
+        env = self._env_tz("America/Argentina/Buenos_Aires")
+        with freeze_time("2026-06-15 02:59:59"):
             exp = self._create_exp(env, self.LOCAL_TODAY)
         self.assertEqual(len(exp.document_movement_ids), 2)
 
     def test_utc_user_keeps_the_utc_date(self):
-        env = self._env_tz('UTC')
+        env = self._env_tz("UTC")
         with freeze_time(self.NOW_UTC):
             exp = self._create_exp(env, self.UTC_TODAY)
         self.assertEqual(exp.intake_date, self.UTC_TODAY)
