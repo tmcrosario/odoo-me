@@ -9,8 +9,8 @@ Mesa de Entrada y Registro de Actos Administrativos del Tribunal Municipal de Cu
 
 | Módulo        | Versión    | Descripción                                  |
 | ------------- | ---------- | -------------------------------------------- |
-| [`me`](me/)   | 19.0.1.0.0 | Sistema de Mesa de Entrada                   |
-| [`raa`](raa/) | 19.0.1.0.2 | Sistema de Registro de Actos Administrativos |
+| [`me`](me/)   | 19.0.1.0.4 | Sistema de Mesa de Entrada                   |
+| [`raa`](raa/) | 19.0.1.0.3 | Sistema de Registro de Actos Administrativos |
 
 ## Instalación
 
